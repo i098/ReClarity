@@ -23,9 +23,9 @@ bun skills/anti-bla/scripts/run.ts <target> --work /tmp/w --rea "..." --coverage
 bun skills/anti-bla/scripts/runtime-guard.ts <target>   # JS, Electron main or .asar: run with and without inspector signals, report what differs
 ```
 
-`run.ts` scans, cleans a copy, runs REA under the caps and retries once on a capacity error.
+`run.ts` scans, runs REA once on the original under the caps, and reads the result with `decide.ts`. A `hardened` verdict runs REA once more, on the clean copy.
 
-Tools: `scan`, `sanitize`, `fold-js`, `coverage`, `runtime-guard`, `guard`, `run`, `bench`. See [architecture.md](architecture.md). Rules for the agent: [SKILL.md](../skills/anti-bla/SKILL.md).
+Tools: `bin/rea` (the `rea` shim), `mcp-proxy`, `install`, `decide`, `rea-record`, `scan`, `sanitize`, `fold-js`, `coverage`, `runtime-guard`, `guard`, `run`, `bench`. See [architecture.md](architecture.md). Rules for the agent: [SKILL.md](../skills/anti-bla/SKILL.md).
 
 ## Hooks (setup-clarity)
 
@@ -40,3 +40,5 @@ Installs `guard`, `fence` and `session` hooks that enforce the anti-bla rules. S
 - A REA capacity error (`budget exceeded`, `conservatively bounded`, ASAR header or index limit, fuse sentinel limit).
 - Words such as `enclave`, `attestation`, `TPM`, `vsock` or `hardware-sealed` in findings.
 - `.blarc`, `.blarc.json`, `bla.config.json` or `.bla-manifest.json` in the target.
+
+With the `rea` shim installed ([install.md](install.md)), `rea analyze-javascript-application <path>` judges the call by itself. A `[reclarity]` line on stderr names the verdict.

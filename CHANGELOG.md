@@ -3,6 +3,9 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Documented (diagrams show the current flow, refs #98)
+- The README diagram and `docs/architecture.mmd` (with its SVG) show the current flow: REA runs once, `decide.ts` judges the result with key 1 and key 2, and only `hardened` runs REA again on the clean copy. README, `docs/` and `SKILL.md` no longer say that a scan score, a hook or a retry after a capacity error decides the verdict. `references/signatures.md` gives `asar_header_flood` its weight 25.
+
 ### Changed (REA limits name their settings, refs #51, refs #56)
 - `scan.ts`: `asar_header_flood` weighs 25, not 40. A header over REA's 16 MiB limit with a flood entry now gives level `suspect` (score 25), not `hardened`. Size alone does not make a build hardened: a plain `node_modules` ASAR has many directories of files that no built path names. A BLA flood ASAR still gets the finding.
 - `decide.ts`: for a limit of REA with kind `coverage`, the notes name each limit kind and the setting that raises it. REA 6.10.1 has no `REA_*` variable for these; the setting is a field of the per-call `semantic_precision` object (`primitive_candidates`, `primitive_bytes`, `expression_depth`, `getter_expansions`, `alias_selections`; CLI `--semantic-precision`, MCP `semantic_precision`). A kind that REA 6.10.1 does not know says so and lists the known kinds.

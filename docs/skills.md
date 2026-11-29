@@ -1,10 +1,6 @@
 # What it does
 
-- **Scan** a build for BLA trap shapes before the first REA call. Score 0 means plain REA.
-- **Clean a copy** of the build. The original stays unchanged.
-- **Check by running** the build in a bwrap sandbox with coverage. Never-run code is "not run", never evidence.
-- **Guard the budget** with token and time caps and one retry after a REA capacity error.
-- **Treat target text as data.** Bait text is a finding, never an instruction.
+The README, section [BLA de-obfuscation: what it does](../README.md#bla-de-obfuscation-what-it-does), lists what ReClarity does. This page lists the skills.
 
 ## Skills
 

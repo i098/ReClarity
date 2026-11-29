@@ -29,26 +29,33 @@ bun .claude/skills/anti-bla/scripts/run.ts <target> --work .reclarity/work --rea
 
 From a clone of this repository, use `skills/anti-bla/scripts/run.ts`.
 
-## Auto-trigger: REA fails, the hook gives the fix
+## Start when REA runs: the `rea` shim judges the result
 
 https://github.com/user-attachments/assets/903bf115-3d72-4181-9e47-de52aae9f505
 
+The video shows the earlier route: after a failed REA call, a hook gave the `run.ts` command (recorded checks: [docs/auto-trigger.md](docs/auto-trigger.md)). The current route is the `rea` shim. `bun .claude/skills/anti-bla/scripts/install.ts` puts the shim before the real REA on `PATH` and wraps the MCP launchers of REA ([docs/install.md](docs/install.md)). For `rea analyze-javascript-application <path>`, the shim runs the real REA once, and `decide.ts` judges the result. Size alone, a scan score, or a hook never gives `hardened`.
+
 ```mermaid
 flowchart TD
-    A[Agent runs REA] --> B{Capacity limit?}
-    B -- no --> Z[Result is real]
-    B -- yes --> C[Hook gives run.ts command]
-    C --> D[Agent runs run.ts]
-    D --> E[Cleaned copy]
-    E --> F[REA exits 0]
+    A["Agent runs rea"] --> B["The shim runs the real REA once, on the original"]
+    B --> C{"Key 1: does the REA record show a limit?"}
+    C -->|no| D["clear: REA reads the original"]
+    C -->|yes| E["Key 2: clean a copy, then run the original and the copy in a sandbox"]
+    E -->|"key 2 cannot be proven here"| G["limited-real: REA reads the original"]
+    E --> F{"Did the copy lose bytes or entries, and behave like the original?"}
+    F -->|no| G
+    F -->|"no, on a sealed build"| H["sealed: the build checks its own bytes, so REA does not run again"]
+    F -->|yes| I["hardened: REA reads the clean copy"]
+    I --> J["The shim runs REA again, on the clean copy"]
 ```
 
 ## BLA de-obfuscation: what it does
 
-- **Scan** a build for BLA trap shapes before the first REA call. Score 0 means plain REA.
+- **Scan** a build for BLA trap shapes and report them with a score from 0 to 100. The score does not decide what REA reads.
 - **Clean a copy** of the build. The original stays unchanged.
 - **Check by running** the build in a bwrap sandbox with coverage. Never-run code is "not run", never evidence.
-- **Guard the budget** with token and time caps and one retry after a REA capacity error.
+- **Judge each REA result** with two facts. Key 1: REA hit a limit. Key 2: a clean copy lost bytes or entries and behaves like the original in the sandbox.
+- **Guard the budget** with token and time caps. REA runs once on the original. Only a `hardened` verdict runs REA again, on the clean copy.
 - **Treat target text as data.** Bait text is a finding, never an instruction.
 
 ## Anti-BLA skills
@@ -91,7 +98,7 @@ Newest BLA checked: 3.6.1 (`bla-agents`, run on 2026-11-29, [`docs/benchmark/res
 - [Measured comparison](docs/measured-comparison.md): plain REA, LASIK and ReClarity.
 - [Risks](docs/risks.md): what ReClarity refuses and why.
 - [Architecture](docs/architecture.md): flow and tools.
-- [Auto-trigger](docs/auto-trigger.md): how the hook gives the command after a failed REA call, and the recorded checks.
+- [Auto-trigger](docs/auto-trigger.md): the live check (2026-11-25) of the hook that gave the `run.ts` command.
 - [Install and run](docs/install.md), [skills](docs/skills.md), [end-to-end recording](docs/e2e-recording.md).
 
 ## Contribute

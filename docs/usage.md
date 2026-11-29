@@ -20,7 +20,7 @@ For the tests, run `bun install` at the repo root, then `bun test`.
 bun skills/anti-bla/scripts/scan.ts <target>            # findings and a score 0-100: hints only, reads only
 bun skills/anti-bla/scripts/run.ts <target> --work /tmp/w --rea "rea analyze-javascript-application {target}"
 bun skills/anti-bla/scripts/run.ts <target> --work /tmp/w --rea "..." --coverage   # plain JS or Python source
-bun .claude/skills/anti-bla/scripts/run.ts <target> --work .reclarity/work --rea "rea analyze-javascript-application {target}"   # installed skill
+bun <skill>/scripts/run.ts <target> --work .reclarity/work --rea "rea analyze-javascript-application {target}"   # installed skill
 bun skills/anti-bla/scripts/runtime-guard.ts <target>   # JS, Electron main or .asar: run with and without inspector signals, report what differs
 ```
 
@@ -48,10 +48,11 @@ Tools: `bin/rea` (the `rea` shim), `mcp-proxy`, `install`, `decide`, `rea-record
 ## Optional hooks (setup-clarity)
 
 ```bash
-bun skills/setup-clarity/hooks/install.ts --target dist [--agent claude|codex|gemini]
+bun skills/setup-clarity/hooks/install.ts --target dist [--agent claude|codex|gemini|generic]
+git config core.hooksPath .reclarity/hooks   # --agent generic: any agent, a commit of a target file is blocked
 ```
 
-Opt-in, by choice. The `rea` shim sees REA calls only. These hooks do a job that the shim does not do. They do not start ReClarity.
+Opt-in, by choice. The `rea` shim sees REA calls only. These hooks do a job that the shim does not do. They do not start ReClarity. `--agent generic` writes no settings file of an agent; it runs the same write check as `guard` through `git`.
 
 Installs `fence` (it flags planted text in the result of any tool), `guard` (it blocks a write into a target and a raw run of a target) and `session` (it puts the rules in context at session start). See [SKILL.md](../skills/setup-clarity/SKILL.md).
 

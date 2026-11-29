@@ -10,12 +10,19 @@ ReClarity is an **anti-BLA** toolkit. [BLA](https://github.com/qybaihe/bla) (Bli
 ## Install
 
 ```bash
-npx skills add i098/ReClarity --skill anti-bla -a claude-code -y
-(cd .claude/skills/anti-bla && bun install)
-bun .claude/skills/anti-bla/scripts/install.ts
+agent=claude-code   # or codex, cursor, opencode, gemini-cli: any agent that `npx skills add` lists
+npx skills add i098/ReClarity --skill anti-bla -a "$agent" -y
+# <skill>: the anti-bla folder that the command printed
+(cd <skill> && bun install)
+bun <skill>/scripts/install.ts
 ```
 
-Needs [Bun](https://bun.sh) and REA on `PATH`; coverage needs `bwrap`. The last command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. Details: [docs/install.md](docs/install.md).
+| Agent | `-a` value | Skill folder |
+| --- | --- | --- |
+| Claude Code | `claude-code` | `.claude/skills/anti-bla` |
+| Codex, Cursor, opencode, Gemini CLI | `codex`, `cursor`, `opencode`, `gemini-cli` | `.agents/skills/anti-bla` |
+
+Needs [Bun](https://bun.sh) and REA on `PATH`; coverage needs `bwrap`. The last command needs no agent and no hook: it puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA, for a shell and for the MCP tools of any client. Details: [docs/install.md](docs/install.md).
 
 ## Run
 
@@ -66,11 +73,14 @@ flowchart TD
 The `setup-clarity` hooks are optional. They stop an agent that obeys text in a target, and they do not start ReClarity:
 
 ```bash
-npx skills add i098/ReClarity --skill setup-clarity -a claude-code -y
-bun .claude/skills/setup-clarity/hooks/install.ts --target app.asar
+npx skills add i098/ReClarity --skill setup-clarity -a "$agent" -y
+# <skill>: the setup-clarity folder that the command printed; run these from the project root
+bun <skill>/hooks/install.ts --target app.asar                  # Claude Code: writes .claude/settings.json
+bun <skill>/hooks/install.ts --target app.asar --agent generic  # no agent settings: writes .reclarity/hooks
+git config core.hooksPath .reclarity/hooks                      # any agent: a commit of a target file is blocked
 ```
 
-The last command adds the hooks to `.claude/settings.json`. Details: [docs/usage.md](docs/usage.md#optional-hooks-setup-clarity).
+`--agent claude`, `codex` and `gemini` merge the hook entries into the settings file of that agent. `--agent generic` writes no settings file: it installs a `git` `pre-commit` that runs the same write check, and the hooks for a harness whose events you map by hand. Details: [docs/usage.md](docs/usage.md#optional-hooks-setup-clarity).
 
 ## BLA de-obfuscation: what it does
 

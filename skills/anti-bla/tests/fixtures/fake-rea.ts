@@ -46,14 +46,16 @@ if (args[0] === "analyze-javascript-application") {
   const rea = existsSync(config) ? JSON.parse(readFileSync(config, "utf8")).mcpServers?.rea : undefined;
   const command: string[] = rea ? [rea.command, ...rea.args] : [];
   const proxied = command.some((w) => w.endsWith("mcp-proxy.ts"));
-  const registrations = rea ? [{ client: "claude_code", config_path: config, command, command_identity: proxied ? "foreign" : "owned", state: "aligned" }] : [];
+  const client = env.FAKE_CLIENT ?? "claude_code";
+  const registrations = rea ? [{ client, config_path: config, command, command_identity: proxied ? "foreign" : "owned", state: "aligned" }] : [];
   console.log(JSON.stringify({ status: "planned", doctor: { identity: { registrations } } }));
   process.exit(proxied ? 1 : 0); // REA exits 1 when a registration needs a human
 } else if (args[0] === "mcp" && args[1] === "add") {
   // the shell reads the launcher text the way REA does: words, with single and double quote fragments
   const words = Bun.spawnSync(["sh", "-c", `for w in ${args[args.indexOf("--command") + 1]}; do printf '%s\\0' "$w"; done`]).stdout.toString().split("\0").slice(0, -1);
-  // the real `rea mcp add --agent` knows `claude-code`, not the `claude_code` of the setup report
-  if (args[args.indexOf("--agent") + 1] !== "claude-code") {
+  // the real `rea mcp add --agent` knows `claude-code` and `cline`, not the `claude_code` and `cline_vscode` of the setup report
+  const agent = args[args.indexOf("--agent") + 1];
+  if (agent !== "claude-code" && agent !== "cline") {
     console.error("Unknown MCP client. Select a supported --agent value.");
     process.exit(1);
   }

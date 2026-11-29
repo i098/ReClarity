@@ -10,6 +10,7 @@
 import { accessSync, chmodSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
+import { mcpAgent } from "./lib/mcp-clients.ts";
 
 const SKILL = resolve(import.meta.dir, "..");
 const SHIM = join(SKILL, "bin", "rea");
@@ -69,12 +70,12 @@ const word = (w: string): string => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.repl
 
 /**
  * Register `command` for `client` through REA. Returns the error text, or `undefined` on success.
- * shortcut: the report says `claude_code` and `rea mcp add --agent` says `claude-code`; only the underscore/hyphen spelling is mapped,
- * so a client with a different id (`cline_vscode` is `cline`) is reported as not wrapped. Upgrade: read REA's own client table.
+ * The setup report and `rea mcp add --agent` name the same client differently (`claude_code` and `claude-code`);
+ * `MCP_AGENTS` holds the pairs of REA 6.10.1. The raw name is a last try, for a client the map does not know.
  */
 function mcpAdd(real: string, client: string, command: string[]): string | undefined {
   let why = "";
-  for (const id of new Set([client.replaceAll("_", "-"), client])) {
+  for (const id of new Set([mcpAgent(client), client])) {
     const p = Bun.spawnSync([real, "mcp", "add", "--agent", id, "--command", command.map(word).join(" ")], { stdout: "pipe", stderr: "pipe" });
     if (p.exitCode === 0) return undefined;
     why = `${p.stderr.toString()}${p.stdout.toString()}`.trim().slice(0, 300);

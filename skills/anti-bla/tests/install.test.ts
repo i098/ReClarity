@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { MCP_AGENTS, mcpAgent } from "../scripts/lib/mcp-clients.ts";
 
 const SKILL = join(import.meta.dir, "..");
 const INSTALL = join(SKILL, "scripts", "install.ts");
@@ -10,7 +11,7 @@ const tmp = mkdtempSync(join(tmpdir(), "antibla-install-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 /** A throwaway HOME and PATH: an empty folder in front, the fake REA behind it, and the folder of bun. Nothing of the host is touched. */
-function machine(name: string) {
+function machine(name: string, extraEnv: Record<string, string> = {}) {
   const root = join(tmp, name);
   const [home, front, reaDir] = ["home", "front", "rea-bin"].map((d) => join(root, d)) as [string, string, string];
   for (const d of [home, front, reaDir]) mkdirSync(d, { recursive: true });
@@ -19,7 +20,7 @@ function machine(name: string) {
   chmodSync(fake, 0o755);
   const claude = join(home, ".claude.json");
   writeFileSync(claude, JSON.stringify({ mcpServers: { rea: { command: "node", args: ["/abs/rea.mjs", "mcp"] } } }));
-  const env = { HOME: home, PATH: `${front}:${reaDir}:${dirname(process.execPath)}:/usr/bin:/bin`, FAKE_LOG: join(root, "calls") };
+  const env = { HOME: home, PATH: `${front}:${reaDir}:${dirname(process.execPath)}:/usr/bin:/bin`, FAKE_LOG: join(root, "calls"), ...extraEnv };
   const install = (...args: string[]) => {
     const p = Bun.spawnSync(["bun", INSTALL, ...args], { env, stdout: "pipe", stderr: "pipe" });
     return { code: p.exitCode, out: p.stdout.toString() + p.stderr.toString() };
@@ -29,6 +30,21 @@ function machine(name: string) {
 }
 
 describe("install.ts", () => {
+  test("every setup client name maps to its own `rea mcp add --agent` id, and a client is wrapped for any agent", () => {
+    expect(Object.keys(MCP_AGENTS)).toHaveLength(26);
+    expect(new Set(Object.values(MCP_AGENTS)).size).toBe(26);
+    for (const id of Object.values(MCP_AGENTS)) expect(id).toMatch(/^[a-z][a-z0-9-]*$/);
+    expect(mcpAgent("claude_code")).toBe("claude-code");
+    expect(mcpAgent("cline_vscode")).toBe("cline");
+    expect(mcpAgent("not_in_rea")).toBe("not-in-rea");
+
+    const m = machine("cline", { FAKE_CLIENT: "cline_vscode" });
+    const r = m.install();
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("mcp: cline_vscode wrapped");
+    expect(m.launcher().args).toContain(PROXY);
+  });
+
   test("install finds the REA entry, wraps it, and puts the shim in the first folder on PATH; --check reports it", () => {
     const m = machine("full");
     expect(m.install("--check").code).toBe(1);

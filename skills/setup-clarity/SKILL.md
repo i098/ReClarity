@@ -15,7 +15,7 @@ Optional, by choice. Installs three small Bun hooks into the agent's hooks folde
 
 The current route is the `rea` shim of anti-bla: it runs REA once and `decide.ts` judges the result. The shim sees REA calls only. Each hook does a job that the shim does not do: `session.ts` states the rules before the first tool call, `guard.ts` blocks a tool call before it runs, and `fence.ts` reads the result of the tools that are not REA.
 
-Each hook reads the tool event as JSON on stdin. Claude Code, Codex and Gemini CLI use the same fields. A block is exit code 2 with the reason on stderr. Context goes out as `hookSpecificOutput.additionalContext`. Hook events are logged to `.reclarity/hooks.jsonl`.
+Each hook reads the tool event as JSON on stdin. Claude Code, Codex and Gemini CLI use the same fields. A block is exit code 2 with the reason on stderr. Context goes out as `hookSpecificOutput.additionalContext`. Hook events are logged to `.reclarity/hooks.jsonl`. For another agent, `--agent generic` installs `pre-commit.ts` into `.reclarity/hooks/`: it checks the staged files of a `git` commit with the same rule as `guard.ts`, and needs no agent settings. The other three hooks still need their events mapped by hand.
 
 ## Set up
 
@@ -25,13 +25,13 @@ Needs [Bun](https://bun.sh) and the `anti-bla` skill in the same project (`npx s
 2. Run, from the project root:
 
    ```bash
-   bun <this skill>/hooks/install.ts --target dist [--target other] [--agent claude|codex|gemini]
+   bun <this skill>/hooks/install.ts --target dist [--target other] [--agent claude|codex|gemini|generic]
    ```
 
    `--agent` defaults to `claude`. Other flags: `--project <dir>` (default: cwd), `--anti-bla <dir>` (default: found in `skills/`, `.claude/skills/`, `.agents/skills/`, `.codex/skills/` or `.gemini/skills/`).
-3. The installer copies `lib.ts fence.ts guard.ts session.ts` to `.claude/hooks/reclarity/` (`.codex/hooks/reclarity/`, `.gemini/hooks/reclarity/`), writes `config.json` there, and merges the hook entries into `.claude/settings.json` (`.codex/hooks.json`, `.gemini/settings.json`). Your own hooks stay, including files named `guard.ts` or `lib.ts` in `hooks/`. A second run replaces only entries that point into `hooks/reclarity/`.
+3. The installer copies `lib.ts fence.ts guard.ts session.ts pre-commit.ts` and `config.json` to the hooks folder: `.claude/hooks/reclarity/` (`.codex/hooks/reclarity/`, `.gemini/hooks/reclarity/`), or `.reclarity/hooks/` for `--agent generic`. For the three agents it merges the hook entries into `.claude/settings.json` (`.codex/hooks.json`, `.gemini/settings.json`); your own hooks stay, including files named `guard.ts` or `lib.ts` in `hooks/`. A second run replaces only entries that point into `hooks/reclarity/`. `--agent generic` writes no settings file: it adds `.reclarity/hooks/pre-commit` for `git`.
 4. Restart the agent session. Codex asks you to trust the new hooks once.
-5. Check: `echo '{"cwd":"'$PWD'","tool_name":"Write","tool_input":{"file_path":"dist/x"}}' | bun .claude/hooks/reclarity/guard.ts; echo $?` prints `2`.
+5. Check: `echo '{"cwd":"'$PWD'","tool_name":"Write","tool_input":{"file_path":"dist/x"}}' | bun <hooks folder>/guard.ts; echo $?` prints `2`. For the generic route, stage a file in the target and run `git commit`; the commit is blocked.
 
 `CLARITY_TARGETS=a:b` adds targets for one session without a re-install.
 
@@ -51,4 +51,4 @@ Needs [Bun](https://bun.sh) and the `anti-bla` skill in the same project (`npx s
 - Target names match on path boundaries (`dist` matches `dist/a.js`, not `distant/a.js`). Only `bun <anti-bla folder>/scripts/<tool>.ts` is exempt. Your own `bun scripts/build.ts dist` is judged.
 - `fence.ts` reads the first 4 MB of a result. It cannot rewrite what the agent already received. It adds a warning next to it.
 - Signals match BLA 3.2.2 text. A newer BLA may use other words. When the shapes change, edit `SIGNALS` in `hooks/lib.ts` and re-run `skills/anti-bla/tests/fixtures/bla322/regen.sh`.
-- Hook formats checked against Claude Code, Codex and Gemini CLI docs (Nov 2026). Other harnesses: copy the three scripts and map their events by hand.
+- Hook formats checked against Claude Code, Codex and Gemini CLI docs (Nov 2026). Other agents: `--agent generic` checks a `git` commit, and the other three hooks need their events mapped by hand.

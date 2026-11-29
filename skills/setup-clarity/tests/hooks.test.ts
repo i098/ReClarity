@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TECHNIQUES } from "../../anti-bla/tests/fixtures/bla322/techniques.ts";
@@ -201,5 +201,38 @@ describe("install", () => {
 
   test("no target: refuses with usage", () => {
     expect(install(join(tmp, "x")).exitCode).toBe(64);
+  });
+
+  test("--agent generic writes the hooks and a git pre-commit, and no agent settings", () => {
+    const p = join(tmp, "proj-generic");
+    mkdirSync(join(p, "dist"), { recursive: true });
+    expect(install(p, "--target", "dist", "--agent", "generic").exitCode).toBe(0);
+    expect(existsSync(join(p, ".reclarity/hooks/pre-commit"))).toBe(true);
+    expect(existsSync(join(p, ".reclarity/hooks/config.json"))).toBe(true);
+    for (const f of [".claude/settings.json", ".codex/hooks.json", ".gemini/settings.json"]) expect(existsSync(join(p, f))).toBe(false);
+  });
+
+  test("the pre-commit blocks a staged write into a target and lets other files commit", () => {
+    const p = join(tmp, "proj-generic");
+    const git = (...a: string[]) => Bun.spawnSync(["git", "-C", p, ...a], { stdout: "pipe", stderr: "pipe" });
+    const commit = () =>
+      Bun.spawnSync(["git", "-C", p, "commit", "-m", "x"], {
+        stdout: "pipe",
+        stderr: "pipe",
+        env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+      });
+    expect(install(p, "--target", "dist", "--agent", "generic").exitCode).toBe(0);
+    expect(git("init", "-q").exitCode).toBe(0);
+    expect(git("config", "core.hooksPath", ".reclarity/hooks").exitCode).toBe(0);
+    writeFileSync(join(p, "dist/a.js"), "x");
+    git("add", "dist/a.js");
+    const blocked = commit();
+    expect(blocked.exitCode).not.toBe(0);
+    expect(blocked.stderr.toString() + blocked.stdout.toString()).toContain("Blocked (target-read-only)");
+    git("reset", "-q");
+    rmSync(join(p, "dist/a.js"));
+    writeFileSync(join(p, "src.js"), "x");
+    git("add", "src.js");
+    expect(commit().exitCode).toBe(0);
   });
 });

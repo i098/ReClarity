@@ -136,23 +136,27 @@ function coverageSetting(kind: string): string {
     : `${kind}: REA 6.10.1 names no setting for this limit kind (known kinds: ${Object.keys(PRECISION).join(", ")})`;
 }
 
+/** The notes for a coverage limit: each kind with its setting. */
+function noteCoverage(r: Extract<ReaRecord, { kind: "coverage" }>, lead: string, notes: string[]): void {
+  notes.push(`${lead}. Its record says status ${r.status}, limits ${r.limits.join(", ")}.`);
+  for (const kind of r.limits) notes.push(coverageSetting(kind));
+  if (!r.limits.length) notes.push("REA 6.10.1 lists no limit kind for this status, so it names no setting.");
+}
+
+/** The notes for a refusal: the setting, its value and need, and the variable that raises it. */
+function noteRefusal(limit: Extract<Limit, { record: ReaRecord }>, r: Extract<ReaRecord, { kind: "refusal" }>, original: boolean, notes: string[]): void {
+  const what = original ? "the target" : "the clean copy";
+  notes.push(`${original ? "key 1 on: REA" : "REA"} refused ${what} at ${r.admission}. The setting ${r.setting} is ${r.effectiveValue} and needs ${r.requiredValue}.`);
+  if (limit.env) notes.push(`REA names the variable ${limit.env.name} for that setting: set ${limit.env.name}=${limit.env.value} in the environment of REA to read ${original ? "the original" : what}.`);
+}
+
 /** The notes for one limit of REA. `scope` says which run: `key 1 on` for the first run, `the clean copy` for the second. */
 export function noteLimit(limit: Limit, notes: string[], scope: "original" | "clean copy" = "original"): void {
-  const lead = scope === "original" ? "key 1 on: REA hit a limit" : "REA is still limited on the clean copy";
-  if ("capacityError" in limit) {
-    notes.push(`${lead}. Its result is a capacity error, and it names no setting: REA 6.10.1 gives no limit kind or setting for it.`);
-    return;
-  }
-  const r = limit.record;
-  if (r.kind === "coverage") {
-    notes.push(`${lead}. Its record says status ${r.status}, limits ${r.limits.join(", ")}.`);
-    for (const kind of r.limits) notes.push(coverageSetting(kind));
-    if (!r.limits.length) notes.push("REA 6.10.1 lists no limit kind for this status, so it names no setting.");
-    return;
-  }
-  const what = scope === "original" ? "the target" : "the clean copy";
-  notes.push(`${scope === "original" ? "key 1 on: REA" : "REA"} refused ${what} at ${r.admission}. The setting ${r.setting} is ${r.effectiveValue} and needs ${r.requiredValue}.`);
-  if (limit.env) notes.push(`REA names the variable ${limit.env.name} for that setting: set ${limit.env.name}=${limit.env.value} in the environment of REA to read ${scope === "original" ? "the original" : what}.`);
+  const original = scope === "original";
+  const lead = original ? "key 1 on: REA hit a limit" : "REA is still limited on the clean copy";
+  if ("capacityError" in limit) notes.push(`${lead}. Its result is a capacity error, and it names no setting: REA 6.10.1 gives no limit kind or setting for it.`);
+  else if (limit.record.kind === "coverage") noteCoverage(limit.record, lead, notes);
+  else noteRefusal(limit, limit.record, original, notes);
 }
 
 /** A refusal at the ASAR header gate for an archive with nothing the flood rule would drop: the cleaner copies it unchanged, so no clean copy can lower the header. The note says so; `undefined` when a copy can help. */
@@ -280,6 +284,11 @@ export function cleanCopy(target: string, work: string, tag: string, withCoverag
 }
 
 /** The numbers of the proof: what the program lost, and what the fold removed. */
+/** Size of a changed JS file: an entry of the sanitized archive, or the file on disk. */
+function entrySize(archive: OpenAsar | undefined, rel: string, path: string): number {
+  return archive ? (archive.files.find((e) => e.path === rel)?.node.size ?? 0) : statSync(path).size;
+}
+
 function proofOf(target: string, c: CleanCopy): Proof {
   const [before, after] = [measure(target), measure(c.path)];
   const sum = (k: "predicatesFolded" | "branchesDropped" | "declarationsRemoved"): number => c.fold.files.reduce((n, f) => n + f.stats[k], 0);
@@ -292,8 +301,7 @@ function proofOf(target: string, c: CleanCopy): Proof {
       fold: { tests: sum("predicatesFolded"), branches: sum("branchesDropped"), declarations: sum("declarationsRemoved") },
       changed: c.fold.files.map((f) => {
         const rel = f.path.slice(c.sanitized.length + 1); // empty for a lone file: the program is one file
-        const size = archive ? (archive.files.find((e) => e.path === rel)?.node.size ?? 0) : statSync(f.path).size;
-        return { file: rel || basename(f.path), before: size, after: archive ? undefined : statSync(join(c.folded, rel), { throwIfNoEntry: false })?.size };
+        return { file: rel || basename(f.path), before: entrySize(archive, rel, f.path), after: archive ? undefined : statSync(join(c.folded, rel), { throwIfNoEntry: false })?.size };
       }),
     };
   } finally {

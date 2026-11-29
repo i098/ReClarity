@@ -3,6 +3,9 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Added (proof of the 11 checks, refs #71)
+- `docs/proof/`: the proof of the checks V1 to V11 of issue 71. Each file gives the subject, the command, the measured values and the verdict. The index names the findings: a plain ASAR with a large header gets a clean copy (V2, finding F1), and the four self-seal fixtures give `sealed`, not `hardened` (V6, finding F2).
+
 ### Documented (diagrams show the current flow, refs #98)
 - The README diagram and `docs/architecture.mmd` (with its SVG) show the current flow: REA runs once, `decide.ts` judges the result with key 1 and key 2, and only `hardened` runs REA again on the clean copy. README, `docs/` and `SKILL.md` no longer say that a scan score, a hook or a retry after a capacity error decides the verdict. `references/signatures.md` gives `asar_header_flood` its weight 25.
 

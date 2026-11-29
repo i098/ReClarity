@@ -74,6 +74,15 @@ Correct means the program output equals the unhardened app's output (5 JS seeds,
 
 Newest BLA checked: 3.6.1 (`bla-agents`, run on 2026-11-29, [`docs/benchmark/results/bla-3.6.1.json`](docs/benchmark/results/bla-3.6.1.json)). A weekly workflow runs the benchmark, with REA 6.10.1, on the newest `bla-agents` release and fails when a correct answer is lost or REA's status on the clean copy is worse. In the 3.6.1 run, the `s4all` seed (`--self-seal`) gives ReClarity's read view, which does not run, so it counts as wrong. One run per cell, no agent run; plain REA, method and limits are in [docs/measured-comparison.md](docs/measured-comparison.md).
 
+## Verdicts of `run.ts`
+
+| Verdict | Meaning |
+| --- | --- |
+| `clear` | REA shows no limit. REA reads the original, with no clean copy. |
+| `limited-real` | REA hit a limit and the target is not proven hardened. The notes name each limit with the REA setting that raises it (`REA_ASAR_MAX_HEADER_BYTES`, or a `semantic_precision.*` field), or say that REA 6.10.1 names none. A plain ASAR with a large header gets no clean copy. |
+| `hardened` | The clean copy lost bytes or entries and behaves like the original. REA reads the copy; a limit that stays is named in the notes. |
+| `sealed` | The program checks its own bytes, so the clean copy is a read view. |
+
 ## Docs
 
 - [Usage](docs/usage.md): requirements, all commands, when REA runs call the skill.

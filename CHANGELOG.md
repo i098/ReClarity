@@ -4,6 +4,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+### Documented (BLA 3.3.0 to 3.6.1 additions, refs #63)
+
+- `docs/techniques.md` has one table with one row per shield that issue #63 lists (MBA forms, `Uint32Array` digest, ESM seal carrier, `scn1` tag, JVM attribute, `.enclave` in PE and ELF, the SQLite, DEX, GGUF, safetensors, `.pyc` and WASM hooks, the SQLite trap function, BPE amplifier, labyrinth, regex tarpit), each with its measured result and fixture or PR; `docs/risks.md` has the row for what stays open (83 `Math.imul` forms, hooks not measured, no scan id for the exhaustion shields).
+
 ### Added (start when REA runs, refs #53)
 
 - `skills/anti-bla/bin/rea`, a `rea` shim that runs the real REA once, judges the result with `decide.ts`, and runs REA again on the clean copy only for a `hardened` verdict. All other results keep the stdout and the exit code of REA. It adds one `[reclarity]` line on stderr. `RECLARITY=off` gives plain REA.

@@ -4,7 +4,7 @@
 
 Source: [architecture.mmd](architecture.mmd). Re-render with `ondine docs/architecture.mmd`.
 
-Three entry points judge a REA result with `decide.ts`: the `rea` shim (`bin/rea`), the MCP proxy (`scripts/mcp-proxy.ts`) and the wrapper (`scripts/run.ts --rea`). Size alone, a scan score, or a hook never gives `hardened`. The README defines the four verdicts (`clear`, `limited-real`, `hardened`, `sealed`) in "Verdicts of `run.ts`".
+Three entry points judge a REA result with `decide.ts`: the `rea` shim (`bin/rea`), the MCP proxy (`scripts/mcp-proxy.ts`) and the wrapper (`scripts/run.ts --rea`). Size alone, a scan score, or a hook never gives `hardened`. [usage.md](usage.md#verdicts-of-runts) defines the four verdicts (`clear`, `limited-real`, `hardened`, `sealed`) in "Verdicts of `run.ts`".
 
 | Step | Tool | Writes |
 | --- | --- | --- |

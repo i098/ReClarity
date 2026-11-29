@@ -126,7 +126,8 @@ export interface ScanReport {
 // weight: points when the finding fires; min: count needed to fire
 const RULES: Record<string, { weight: number; min: number }> = {
   config_file: { weight: 25, min: 1 },
-  asar_header_flood: { weight: 40, min: 1 },
+  // a header over REA's limit holds many dirs of uncited files on a plain build too (assets read by a built path), so this alone is `suspect`
+  asar_header_flood: { weight: 25, min: 1 },
   fuse_decoy: { weight: 40, min: 1 },
   opaque_predicate: { weight: 25, min: 3 },
   ternary_chunks: { weight: 15, min: 1 },

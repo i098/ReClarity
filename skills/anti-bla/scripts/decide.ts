@@ -7,13 +7,15 @@
 // Nothing here decides from names or text of the target.
 import { appendFileSync, closeSync, copyFileSync, cpSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, extname, join } from "node:path";
 import { coverage, hasSandbox, jsFiles, mainOf, quarantineCopy } from "./coverage.ts";
 import { foldPath, type FoldReport } from "./fold-js.ts";
 import { isReaCapacityError } from "./guard.ts";
 import { readReaRecord, type ReaRecord } from "./rea-record.ts";
+import { openAsar, type OpenAsar } from "./lib/asar.ts";
 import { diffChannels, extractAsar, runAlone, type AloneRun } from "./runtime-guard.ts";
 import { sanitize } from "./sanitize.ts";
+import { FLOOD_MIN, floodEntries } from "./scan.ts";
 
 export type Verdict = "clear" | "limited-real" | "hardened" | "sealed";
 
@@ -112,18 +114,60 @@ export function reaLimit(rea: ReaResult): Limit | undefined {
   return rea.exitCode !== 0 && isReaCapacityError(rea.exitCode, edges(rea.spool).head, rea.stderr) ? { capacityError: true } : undefined;
 }
 
-function noteLimit(limit: Limit, notes: string[]): void {
+/**
+ * The setting that raises each limit kind that REA 6.10.1 can write in `semantic_resource_limits`: a field of the per-call
+ * `semantic_precision` object (CLI: `--semantic-precision '{"alias_selections":1024}'`, MCP: `semantic_precision.alias_selections`), not an
+ * `REA_*` environment variable. Source in rea-agents 6.10.1: `dist/domain/javascript/javascriptSemanticResourceLimits.js:2-12` (kind to field),
+ * `javascriptSemanticPrecision.js:3-11` (defaults). REA writes no required value for these: it only says that the budget was reached.
+ */
+const PRECISION: Record<string, { field: string; dflt: number }> = {
+  "primitive-candidates": { field: "primitive_candidates", dflt: 256 },
+  "primitive-bytes": { field: "primitive_bytes", dflt: 1048576 },
+  "expression-depth": { field: "expression_depth", dflt: 256 },
+  "getter-expansion": { field: "getter_expansions", dflt: 512 },
+  "alias-selections": { field: "alias_selections", dflt: 512 },
+};
+
+/** One line for a coverage limit: its kind, and the REA setting that raises it, or the fact that REA 6.10.1 has none. */
+function coverageSetting(kind: string): string {
+  const p = Object.hasOwn(PRECISION, kind) ? PRECISION[kind] : undefined;
+  return p
+    ? `${kind}: raise the budget semantic_precision.${p.field} (default ${p.dflt}; CLI --semantic-precision '{"${p.field}":N}', MCP semantic_precision.${p.field}); REA 6.10.1 has no REA_* environment variable for it`
+    : `${kind}: REA 6.10.1 names no setting for this limit kind (known kinds: ${Object.keys(PRECISION).join(", ")})`;
+}
+
+/** The notes for one limit of REA. `scope` says which run: `key 1 on` for the first run, `the clean copy` for the second. */
+export function noteLimit(limit: Limit, notes: string[], scope: "original" | "clean copy" = "original"): void {
+  const lead = scope === "original" ? "key 1 on: REA hit a limit" : "REA is still limited on the clean copy";
   if ("capacityError" in limit) {
-    notes.push("key 1 on: REA hit a limit. Its result is a capacity error, and it names no setting.");
+    notes.push(`${lead}. Its result is a capacity error, and it names no setting: REA 6.10.1 gives no limit kind or setting for it.`);
     return;
   }
   const r = limit.record;
   if (r.kind === "coverage") {
-    notes.push(`key 1 on: REA hit a limit. Its record says status ${r.status}, limits ${r.limits.join(", ")}. It names no setting for them.`);
+    notes.push(`${lead}. Its record says status ${r.status}, limits ${r.limits.join(", ")}.`);
+    for (const kind of r.limits) notes.push(coverageSetting(kind));
+    if (!r.limits.length) notes.push("REA 6.10.1 lists no limit kind for this status, so it names no setting.");
     return;
   }
-  notes.push(`key 1 on: REA refused the target at ${r.admission}. The setting ${r.setting} is ${r.effectiveValue} and needs ${r.requiredValue}.`);
-  if (limit.env) notes.push(`REA names the variable ${limit.env.name} for that setting: set ${limit.env.name}=${limit.env.value} in the environment of REA to read the original.`);
+  const what = scope === "original" ? "the target" : "the clean copy";
+  notes.push(`${scope === "original" ? "key 1 on: REA" : "REA"} refused ${what} at ${r.admission}. The setting ${r.setting} is ${r.effectiveValue} and needs ${r.requiredValue}.`);
+  if (limit.env) notes.push(`REA names the variable ${limit.env.name} for that setting: set ${limit.env.name}=${limit.env.value} in the environment of REA to read ${scope === "original" ? "the original" : what}.`);
+}
+
+/** A refusal at the ASAR header gate for an archive with nothing the flood rule would drop: the cleaner copies it unchanged, so no clean copy can lower the header. The note says so; `undefined` when a copy can help. */
+function plainHeaderNote(target: string, limit: Limit): string | undefined {
+  if ("capacityError" in limit || limit.record.kind !== "refusal" || limit.record.admission !== "asar-header") return undefined;
+  let asar: OpenAsar | undefined;
+  try {
+    asar = openAsar(target);
+    if (floodEntries(asar.files, asar.headerBytes, (f) => asar!.read(f)).entries.length >= FLOOD_MIN) return undefined;
+    return `key 2 off: the ASAR header is ${asar.headerBytes} B and REA admits ${limit.record.effectiveValue} B. The flood rule finds fewer than ${FLOOD_MIN} entries to drop, so size alone is no sign of a hardened build, and no clean copy is made. Set REA_ASAR_MAX_HEADER_BYTES to at least ${asar.headerBytes} (REA 6.10.1 accepts up to 268435456) to read the original.`;
+  } catch {
+    return undefined;
+  } finally {
+    asar?.close();
+  }
 }
 
 interface Program {
@@ -239,15 +283,22 @@ export function cleanCopy(target: string, work: string, tag: string, withCoverag
 function proofOf(target: string, c: CleanCopy): Proof {
   const [before, after] = [measure(target), measure(c.path)];
   const sum = (k: "predicatesFolded" | "branchesDropped" | "declarationsRemoved"): number => c.fold.files.reduce((n, f) => n + f.stats[k], 0);
-  return {
-    files: [before.files, after.files],
-    bytes: [before.bytes, after.bytes],
-    fold: { tests: sum("predicatesFolded"), branches: sum("branchesDropped"), declarations: sum("declarationsRemoved") },
-    changed: c.fold.files.map((f) => {
-      const rel = f.path.slice(c.sanitized.length + 1); // empty for a lone file: the program is one file
-      return { file: rel || basename(f.path), before: statSync(f.path).size, after: statSync(join(c.folded, rel), { throwIfNoEntry: false })?.size };
-    }),
-  };
+  // a JS file inside an ASAR has no path on disk: its size before is the size of the entry in the sanitized archive
+  const archive = extname(c.sanitized) === ".asar" ? openAsar(c.sanitized) : undefined;
+  try {
+    return {
+      files: [before.files, after.files],
+      bytes: [before.bytes, after.bytes],
+      fold: { tests: sum("predicatesFolded"), branches: sum("branchesDropped"), declarations: sum("declarationsRemoved") },
+      changed: c.fold.files.map((f) => {
+        const rel = f.path.slice(c.sanitized.length + 1); // empty for a lone file: the program is one file
+        const size = archive ? (archive.files.find((e) => e.path === rel)?.node.size ?? 0) : statSync(f.path).size;
+        return { file: rel || basename(f.path), before: size, after: archive ? undefined : statSync(join(c.folded, rel), { throwIfNoEntry: false })?.size };
+      }),
+    };
+  } finally {
+    archive?.close();
+  }
 }
 
 /**
@@ -266,6 +317,11 @@ export function decide(target: string, rea: ReaResult, opts: { work: string; cov
   }
   noteLimit(d.limit, d.notes);
   d.verdict = "limited-real";
+  const plainHeader = plainHeaderNote(target, d.limit);
+  if (plainHeader) {
+    d.notes.push(plainHeader);
+    return d;
+  }
   if (!hasSandbox()) {
     d.notes.push("key 2 off: this host has no sandbox (bwrap), so no clean copy can be proven. REA reads the original.");
     return d;

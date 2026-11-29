@@ -3,10 +3,11 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { edges } from "../scripts/decide.ts";
+import { buildAsar } from "../scripts/lib/asar.ts";
+import { edges, noteLimit, type Limit } from "../scripts/decide.ts";
 import { run } from "../scripts/run.ts";
 import { scan } from "../scripts/scan.ts";
-import { FIXTURES, SIDECAR_SEALED_ENTRY, readFixture } from "./fixtures/make.ts";
+import { FIXTURES, SIDECAR_SEALED_ENTRY, plainAsar, readFixture } from "./fixtures/make.ts";
 
 const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-decide-"));
@@ -61,7 +62,41 @@ describe("decide", () => {
     expect(r.verdict).toBe("limited-real");
     expect(r.attempts).toHaveLength(1);
     expect(r.decision?.limit).toMatchObject({ record: { kind: "coverage", status: "limited", limits: ["alias-selections", "primitive-bytes", "primitive-candidates"] } });
-    expect(r.notes.join("\n")).toContain("status limited");
+    const notes = r.notes.join("\n");
+    expect(notes).toContain("status limited");
+    for (const field of ["alias_selections", "primitive_bytes", "primitive_candidates"]) expect(notes).toContain(`semantic_precision.${field}`);
+  });
+
+  test("each limit kind of REA 6.10.1 names its setting; an unknown kind says that REA names none (#56)", () => {
+    const fields = { "primitive-candidates": ["primitive_candidates", 256], "primitive-bytes": ["primitive_bytes", 1048576], "expression-depth": ["expression_depth", 256], "getter-expansion": ["getter_expansions", 512], "alias-selections": ["alias_selections", 512] } as const;
+    for (const [kind, [field, dflt]] of Object.entries(fields)) {
+      const notes: string[] = [];
+      noteLimit({ record: { limitHit: true, kind: "coverage", status: "limited", limits: [kind] } }, notes);
+      expect(notes.join("\n")).toContain(`${kind}: raise the budget semantic_precision.${field} (default ${dflt};`);
+    }
+    const unknown: string[] = [];
+    noteLimit({ record: { limitHit: true, kind: "coverage", status: "limited", limits: ["wrapper-visits"] } }, unknown, "clean copy");
+    expect(unknown.join("\n")).toContain("REA is still limited on the clean copy");
+    expect(unknown.join("\n")).toContain("wrapper-visits: REA 6.10.1 names no setting for this limit kind (known kinds: primitive-candidates,");
+    const capacity: string[] = [];
+    noteLimit({ capacityError: true } satisfies Limit, capacity);
+    expect(capacity.join("\n")).toContain("names no setting");
+  });
+
+  test("a plain ASAR over REA's header limit with nothing to drop: limited-real, no clean copy, the notes name the setting, the header and the limit (#51)", () => {
+    const asar = join(tmp, "plain-big.asar");
+    writeFileSync(asar, plainAsar(3000, 100, "node_modules"));
+    const header = readFileSync(asar).readUInt32LE(12);
+    const work = join(tmp, "w-plain-big");
+    const r = run(asar, { work, rea: reaPrinting("refusal.json", 1) });
+    expect(r.verdict).toBe("limited-real");
+    expect(r.prepared).toBe(asar);
+    expect(r.attempts).toHaveLength(1);
+    expect(existsSync(join(work, "a-clean"))).toBe(false);
+    const notes = r.notes.join("\n");
+    expect(notes).toContain(`the ASAR header is ${header} B and REA admits 16777216 B`);
+    expect(notes).toContain(`Set REA_ASAR_MAX_HEADER_BYTES to at least ${header}`);
+    expect(notes).toContain("no clean copy is made");
   });
 
   test("the stdout of REA goes to a file in the work folder, and the report keeps only its tail", () => {
@@ -100,6 +135,21 @@ describe.skipIf(!sandboxWorks)("key 2", () => {
     });
     expect(r.attempts.map((a) => a.exitCode)).toEqual([0, 0]);
     expect(scan(join(work, "a-clean")).score).toBeLessThan(scan(dir).score);
+    // the fake REA answers `limited` on the copy too: each limit that stays is named with its setting (#56)
+    expect(r.notes.join("\n")).toMatch(/REA is still limited on the clean copy[^\n]*\n[^\n]*semantic_precision\./);
+  });
+
+  test("hardened inside an ASAR: the proof lists the folded JS entry", () => {
+    const asar = join(tmp, "bla-app.asar");
+    const main = readFixture("main.bla.js");
+    writeFileSync(asar, buildAsar([
+      { path: "package.json", node: {}, data: Buffer.from('{"name":"bla-app","main":"main.js"}') },
+      { path: "main.js", node: {}, data: main },
+    ]));
+    const r = run(asar, { work: join(tmp, "w-asar-hardened"), rea: LIMITED });
+    expect(r.verdict).toBe("hardened");
+    expect(r.decision?.proof?.changed).toEqual([{ file: "main.js", before: main.length, after: undefined }]);
+    expect(r.decision?.proof?.runs).toBe("equal");
   });
 
   test("sealed: one added newline in a copy breaks the program, so nothing is folded and REA ran one time", () => {

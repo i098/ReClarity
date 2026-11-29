@@ -35,9 +35,9 @@ The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usa
 
 ## ReClarity and LASIK
 
-![ReClarity and LASIK on BLA 3.6.1: of 5 JS seeds, LASIK gives 0 correct copies and ReClarity 4; of 3 release files, LASIK gives 2 and ReClarity 3](docs/lasik-vs-reclarity.svg)
+![ReClarity and LASIK on BLA 3.6.1: of 5 JS seeds, LASIK gives 0 correct copies and ReClarity 5; of 3 release files, LASIK gives 2 and ReClarity 3](docs/lasik-vs-reclarity.svg)
 
-On BLA 3.2.1 and 3.5.9, [LASIK](https://github.com/pktq/lasik) gives the same counts (0 of 5, 2 of 3) and ReClarity gives 5 of 5 and 3 of 3. The 3.6.1 numbers are from the run on 2026-11-29 ([`bla-3.6.1.json`](docs/benchmark/results/bla-3.6.1.json)). In the 3.6.1 run, the `s4all` seed (`--self-seal`) gives ReClarity's read view, which does not run, so it counts as wrong. A weekly workflow runs the benchmark, with REA 6.10.1, on the newest `bla-agents` release and fails when a correct answer is lost or REA's status on the clean copy is worse. One run per cell, no agent run. The tables, plain REA, the method and the limits are in [docs/measured-comparison.md](docs/measured-comparison.md).
+On BLA 3.2.1 and 3.5.9, [LASIK](https://github.com/pktq/lasik) gives the same counts (0 of 5, 2 of 3) and ReClarity gives 5 of 5 and 3 of 3. The 3.6.1 numbers are from the run on 2026-11-29 ([`bla-3.6.1.json`](docs/benchmark/results/bla-3.6.1.json)). A weekly workflow runs the benchmark, with REA 6.10.1, on the newest `bla-agents` release and fails when a correct answer is lost or REA's status on the clean copy is worse. One run per cell, no agent run. The tables, plain REA, the method and the limits are in [docs/measured-comparison.md](docs/measured-comparison.md).
 
 ## Side by side: REA with BLA, and REA with BLA + ReClarity
 

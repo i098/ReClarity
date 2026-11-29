@@ -3,6 +3,9 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Documented (benchmark numbers of the newest run, refs #106)
+- `docs/benchmark/results/bla-3.6.1.json` holds the newest run of the weekly job, on `main` at `d46c05f` ([run 46242815411](https://github.com/i098/ReClarity/actions/runs/46242815411)). ReClarity: 5 of 5 JS seeds correct (the copy of the self-sealed seed `s4all` runs: 694173 B to 464544 B), 3 of 3 release files correct, release ASAR header 685 B. LASIK: 0 of 5 and 2 of 3. REA 6.10.1 on the hardened `s1` build: verdict `limited-real`, status `limit`. The README picture and `docs/measured-comparison.md` quote these numbers.
+
 ### Added (proof of the 11 checks, refs #71)
 - `docs/proof/`: the proof of the checks V1 to V11 of issue 71. Each file gives the subject, the command, the measured values and the verdict. The index names the findings: a plain ASAR with a large header gets a clean copy (V2, finding F1), and the four self-seal fixtures give `sealed`, not `hardened` (V6, finding F2).
 

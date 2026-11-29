@@ -4,6 +4,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+### Added (start when REA runs, refs #53)
+
+- `skills/anti-bla/bin/rea`, a `rea` shim that runs the real REA once, judges the result with `decide.ts`, and runs REA again on the clean copy only for a `hardened` verdict. All other results keep the stdout and the exit code of REA. It adds one `[reclarity]` line on stderr. `RECLARITY=off` gives plain REA.
+- `skills/anti-bla/scripts/mcp-proxy.ts`, the same decision for the `analyze_javascript_application` result of the REA MCP server, for agents that never run `rea` in a shell.
+- `skills/anti-bla/scripts/install.ts` copies the shim before the real REA on `PATH`, wraps the MCP launchers that `rea setup` registered (through `rea mcp add --command`), reports both with `--check`, and undoes both with `--remove`. No hook, no agent settings, and no shell profile change.
+- `decide.ts` exports `summary()`, the one line for a verdict.
+
 ### Fixed (text formats of BLA 3.2 and later)
 
 - `sanitize.ts` cleans a source map, an Apple plist, a PTX file, a UF2 file, a JVM class file and a `.pyc` honey trailer of `u` records, or says "reported, not cleaned" (refs #81). Before, each of these was found by `scan.ts` and copied unchanged, so each scored 20 to 60 after the clean.

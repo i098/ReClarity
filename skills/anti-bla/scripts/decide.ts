@@ -352,3 +352,14 @@ export function decide(target: string, rea: ReaResult, opts: { work: string; cov
     if (d.verdict !== "hardened" && !d.readView) for (const x of copyParts("a")) rmSync(join(opts.work, x), { recursive: true, force: true });
   }
 }
+
+/** The one stderr line of the shim and the MCP proxy for a verdict. `undefined` for `clear`: nothing is added to the output of REA. */
+export function summary(d: Decision): string | undefined {
+  if (d.verdict === "clear") return undefined;
+  const l = d.limit;
+  const limit = !l ? "no limit" : "capacityError" in l ? "REA hit a capacity limit" : l.record.kind === "coverage" ? `REA status ${l.record.status} (${l.record.limits.join(", ")})` : `REA refused at ${l.record.admission}${l.env ? `; set ${l.env.name}=${l.env.value} to read the original` : ""}`;
+  const p = d.proof;
+  if (d.verdict === "hardened" && p) return `hardened: ${p.fold.declarations} declarations, ${p.fold.tests} tests, ${p.fold.branches} branches and ${p.bytes[0] - p.bytes[1]} bytes removed; the program output is equal (${limit})`;
+  if (d.verdict === "sealed") return `sealed: the program checks its own bytes, so nothing was changed (${limit})`;
+  return `limited-real: ${limit}; the target is not proven hardened, so nothing was changed`;
+}

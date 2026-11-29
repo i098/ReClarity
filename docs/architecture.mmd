@@ -1,11 +1,16 @@
 flowchart TD
-  T[Target build] --> S[scan: score 0-100]
-  S -->|score 0| P[Plain REA]
-  S -->|score above 0| SAN[sanitize: ASAR flood, fuse decoys, config files]
-  SAN --> F[fold-js: opaque predicates, dead code]
-  F --> C[coverage: bwrap run, live set, decoy quarantine]
-  C --> R[REA on the clean copy]
-  R -->|capacity error| M{same bytes as before?}
-  M -->|no, first retry| SAN
-  M -->|yes, or second retry| X[Stop and report]
-  G[guard: token and time caps, ledger] -.-> R
+  E["rea shim, MCP proxy, run.ts"] --> R1["REA runs once, on the original"]
+  R1 --> K1{"Key 1: REA hit a limit?"}
+  K1 -->|no| CLEAR["clear: REA reads the original"]
+  K1 -->|yes| GATE{"Can key 2 be proven?"}
+  GATE -->|no| LIMITED["limited-real: REA reads the original"]
+  GATE -->|yes| CLEAN["Clean a copy: sanitize, fold-js, coverage (run.ts --coverage only)"]
+  CLEAN --> RUN["Sandbox: run the original and the copy"]
+  RUN --> K2{"Key 2: did the copy lose bytes or entries, and behave like the original?"}
+  K2 -->|no| LIMITED
+  K2 -->|"no, on a sealed build"| SEALED["sealed: the copy is a read view"]
+  K2 -->|yes| HARDENED["hardened: REA reads the clean copy"]
+  HARDENED --> R2["REA runs again, on the clean copy"]
+  SCAN["scan.ts, run.ts only: a report. It decides nothing"] -.-> E
+  GUARD["guard.ts, run.ts only: caps and tried input hashes"] -.-> R1
+  GUARD -.-> R2

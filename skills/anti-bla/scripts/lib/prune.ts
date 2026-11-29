@@ -22,6 +22,15 @@ export interface PageScript {
   rest: string;
 }
 
+/**
+ * One JS file of a folder tree (`foldPath` in `fold-js.ts`): `rest` is the text of the other JS and HTML files of the tree,
+ * and `classic` says that a `<script src>` of a page loads this file as a classic script, so its top-level names are page globals.
+ */
+export interface FileContext {
+  rest: () => string;
+  classic: boolean;
+}
+
 /** Identifier uses that read or write a binding; property names and labels are not uses. */
 export function uses(n: AnyNode, out: string[] = []): string[] {
   switch (n.type) {
@@ -242,11 +251,10 @@ const PLATFORM = new Set(["globalThis", "window", "process", "Object", "Array", 
  * the platform method: the only outside names it reads are platform globals), and its only outside effects
  * are a global property and event listeners whose names appear nowhere else outside the block (`rest`).
  * Its loops count up to a literal or to the length of its own array literal.
- * BLA 3.6.1 also reads the inspector URL in the block. `inline` accepts that read: in an inline script of
- * a browser page `process` is not defined, so that part does not run there.
- * shortcut: the copy of a JS file keeps the block of BLA 3.6.1; issue 59 (lure text in JS files) owns it.
+ * BLA 3.6.1 also reads the inspector URL in the block (`getBuiltinModule("node:inspector")`, `.url()`): a read of platform state with no effect.
+ * shortcut: the global property and the event names are looked up as text in this file and in the other JS and HTML files of the tree (`FileContext.rest`), not in `node_modules`; a dependency that lists the global object by name would still see the property.
  */
-function decorativeInit(call: AnyNode, rest: string, inline: boolean): boolean {
+function decorativeInit(call: AnyNode, rest: string): boolean {
   if (call.type !== "CallExpression" || call.arguments.length) return false;
   const fn = call.callee;
   if (fn.type !== "FunctionExpression" || fn.params.length || fn.async || fn.generator) return false;
@@ -307,7 +315,12 @@ function decorativeInit(call: AnyNode, rest: string, inline: boolean): boolean {
     }
   }
   const isGlobalRef = (n: AnyNode | undefined) => n?.type === "Identifier" && ((galias.has(n.name) && !tainted.has(n.name)) || (!local.has(n.name) && (n.name === "window" || n.name === "globalThis")));
-  const privateName = (a?: AnyNode) => a?.type === "Literal" && typeof a.value === "string" && !rest.includes(a.value);
+  // a listener on a name that other code only listens on too never runs: a listener starts no event
+  const privateName = (a?: AnyNode, listener = false) => {
+    if (a?.type !== "Literal" || typeof a.value !== "string") return false;
+    const text = listener ? rest.replace(new RegExp(`addEventListener\\(\\s*(["'\`])${a.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`, "g"), "") : rest;
+    return !text.includes(a.value);
+  };
   const counted = (x: AnyNode): boolean => {
     if (x.type !== "ForStatement" || x.init?.type !== "VariableDeclaration" || x.init.declarations.length !== 1) return false;
     const { id, init } = x.init.declarations[0]!;
@@ -329,8 +342,8 @@ function decorativeInit(call: AnyNode, rest: string, inline: boolean): boolean {
     if (m === "defineProperty") return onObject && privateName(b) && isGlobalRef(a);
     if (m === "freeze") return onObject && (a?.type === "ObjectExpression" || a?.type === "ArrayExpression");
     const recv = c.object.type === "Identifier" ? c.object.name : "";
-    if (m === "addEventListener") return isGlobalRef(c.object) && privateName(a);
-    if (m === "getBuiltinModule") return recv === "process" && !local.has(recv) && a?.type === "Literal" && (a.value === "node:crypto" || a.value === "crypto" || (inline && a.value === "node:inspector"));
+    if (m === "addEventListener") return isGlobalRef(c.object) && privateName(a, true);
+    if (m === "getBuiltinModule") return recv === "process" && !local.has(recv) && a?.type === "Literal" && (a.value === "node:crypto" || a.value === "crypto" || a.value === "node:inspector");
     const ea = c.object;
     if ((m === "join" || m === "includes") && ea.type === "MemberExpression" && !ea.computed && ea.property.type === "Identifier" && ea.property.name === "execArgv" && ea.object.type === "Identifier" && ea.object.name === "process" && !local.has("process")) return true;
     let n: AnyNode = c.object;
@@ -343,7 +356,7 @@ function decorativeInit(call: AnyNode, rest: string, inline: boolean): boolean {
       } else break;
     }
     const rooted = n.type === "CallExpression" || (n.type === "ArrayExpression" && clean(n)) || n.type === "Literal" || (n.type === "Identifier" && ((local.has(n.name) && !tainted.has(n.name) && !galias.has(n.name)) || (n.name === "Array" && m === "isArray")));
-    return rooted && (COMPUTE_ONLY.has(m) || (inline && m === "url"));
+    return rooted && (COMPUTE_ONLY.has(m) || m === "url");
   };
   let ok = true;
   walk(fn, (x) => {
@@ -388,12 +401,12 @@ const CHURN_ROUNDS = 1000;
  *   never throws, keeps H's shape and leaves the builtins and globals alone.
  * `other` are the names used by code outside this file (the other scripts of a page).
  */
-function shadowCuts(code: string, seedNames: string[], other: string[], page?: PageScript): AnyNode[] {
+function shadowCuts(code: string, seedNames: string[], other: string[], page?: PageScript, file?: FileContext): AnyNode[] {
   const ast = parseJs(code);
   const { decls, roots } = classify(ast, seedNames);
   const out = roots.flatMap((st) => {
     const call = initCall(st, ast, !!page, other);
-    return call && decorativeInit(call, (page?.rest ?? "") + code.slice(0, call.start) + code.slice(call.end), !!page) ? [st] : [];
+    return call && decorativeInit(call, (page?.rest ?? file?.rest() ?? "") + code.slice(0, call.start) + code.slice(call.end)) ? [st] : [];
   });
   const rebound = reboundNames(ast);
   const declared = declaredIn(ast);
@@ -482,7 +495,7 @@ export const isModule = (ast: Program): boolean =>
 /** Constructors of arrays. A call statement of an inline script may construct only these. */
 const ARRAY_CONSTRUCTOR = new Set(["Array", "Uint8Array", "Int8Array", "Uint16Array", "Int16Array", "Uint32Array", "Int32Array", "Float32Array", "Float64Array"]);
 /** Builtins that only compute a value: they cannot reach a host object, another global or the clock. */
-const COMPUTE_BUILTINS = new Set(["Math", "Number", "String", "Boolean", "JSON", "parseInt", "parseFloat", "isNaN", "isFinite", "undefined", "NaN", "Infinity", ...ARRAY_CONSTRUCTOR]);
+const COMPUTE_BUILTINS = new Set(["Math", "Number", "String", "Boolean", "JSON", "Map", "Set", "parseInt", "parseFloat", "isNaN", "isFinite", "undefined", "NaN", "Infinity", ...ARRAY_CONSTRUCTOR]);
 
 /**
  * Start of a probe: every builtin is frozen, so a write to one throws. The global object is not frozen, because
@@ -494,33 +507,93 @@ const antiBlaSnap = () => { const names = Object.getOwnPropertyNames(globalThis)
 `;
 const PROBE_CHECK = `if (antiBlaSnap().some((v, i) => !Object.is(v, antiBlaS0[i]))) throw 0;`;
 
+/** The name at the root of a member chain: `a.b[c].d` gives `a`. */
+function rootName(n: AnyNode): string | undefined {
+  let r = n;
+  while (r.type === "MemberExpression") r = r.object;
+  return r.type === "Identifier" ? r.name : undefined;
+}
+
+/** A literal that holds no object, or a flat array of them, or `Object.freeze` of one: nothing can change it through a name. */
+function flatConstant(e: AnyNode | null | undefined): boolean {
+  if (!e) return false;
+  if (e.type === "Literal") return !("regex" in e);
+  if (e.type === "ArrayExpression") return e.elements.every((x) => x?.type === "Literal" && !("regex" in x));
+  const c = e.type === "CallExpression" ? e.callee : undefined;
+  return e.type === "CallExpression" && c?.type === "MemberExpression" && !c.computed && c.object.type === "Identifier" && c.object.name === "Object" && c.property.type === "Identifier" && c.property.name === "freeze" && e.arguments.length === 1 && flatConstant(e.arguments[0]);
+}
+
 /**
- * Statements of an inline classic script that run a call whose result nothing reads: `var X = f(1) ^ g(2);`
- * (BLA 3.6.1: the digest that the seed checks, and an exclusive or of two decoy calls). X is cut only when
- * each proof holds:
- * - nothing reads X, in this script or in another one;
- * - every callee is a function of this script that is bound once. It has no `this`, and it constructs only an
- *   array. Its free names are declarations of this script that stand before X, or builtins that only compute;
+ * `fn` has no `this`, no `with`, no dynamic `import()`, no tagged template, and it constructs only an array.
+ * `strict` (a call statement inside a function, which can run any number of times) also needs: no `await`, no `yield`,
+ * no clock or dice (`Math.random`), no write to a name outside it (a member write counts as a write to the root of the
+ * member chain), no `delete`, and every call on a member rooted in a local or in a builtin that only computes.
+ * A statement at the top of the code runs once, so the probe run is its proof and `strict` is off.
+ */
+function computeOnly(fn: AnyNode, local: Set<string>, strict: boolean): boolean {
+  if (fn.type !== "FunctionDeclaration" || (strict && (fn.async || fn.generator))) return false;
+  let ok = true;
+  walk(fn, (x) => {
+    if (["ThisExpression", "WithStatement", "ImportExpression", "TaggedTemplateExpression"].includes(x.type) || (strict && (x.type === "AwaitExpression" || x.type === "YieldExpression"))) ok = false;
+    else if (x.type === "NewExpression") ok &&= x.callee.type === "Identifier" && !local.has(x.callee.name) && ARRAY_CONSTRUCTOR.has(x.callee.name) && x.arguments.every((a) => a.type === "Literal");
+    else if (!strict) return;
+    else if (x.type === "AssignmentExpression" || x.type === "UpdateExpression") {
+      const target = x.type === "AssignmentExpression" ? x.left : x.argument;
+      const root = target.type === "Identifier" || target.type === "MemberExpression" ? rootName(target) : undefined;
+      ok &&= root !== undefined && local.has(root);
+    } else if (x.type === "UnaryExpression" && x.operator === "delete") ok = false;
+    else if (x.type === "MemberExpression" && !x.computed && x.object.type === "Identifier" && x.object.name === "Math" && x.property.type === "Identifier" && x.property.name === "random") ok = false;
+    else if (x.type === "CallExpression" && x.callee.type === "MemberExpression") {
+      const root = rootName(x.callee);
+      ok &&= root !== undefined && (local.has(root) || COMPUTE_BUILTINS.has(root));
+    }
+  });
+  return ok;
+}
+
+/** Every use of a name in `data` inside `fn` reads a member of it: `data[i]`, `data.length`. Nothing passes the value on or calls it. */
+function readsMembersOnly(fn: AnyNode, data: Set<string>): boolean {
+  const visit = (n: AnyNode, parent?: AnyNode): boolean => (n.type === "Identifier" && data.has(n.name) && !(parent?.type === "MemberExpression" && parent.object === n)) ? false : kids(n).every((k) => visit(k, n));
+  return visit(fn);
+}
+
+/**
+ * Every use of the free name `name` in `fn` is the callee of a call (`fetch("/x")`). The probe context defines no such
+ * name, so a run that ends without a throw never reached that call; the name cannot steer a branch.
+ */
+function onlyCalled(fn: AnyNode, name: string): boolean {
+  const visit = (n: AnyNode, parent?: AnyNode): boolean => (n.type === "Identifier" && n.name === name && !(parent?.type === "CallExpression" && parent.callee === n)) ? false : kids(n).every((k) => visit(k, n));
+  return visit(fn);
+}
+
+/**
+ * Statements that run a call whose result nothing reads: `var X = f(1) ^ g(2);` (BLA 3.6.1: the digest that the seed
+ * checks, and an exclusive or of two decoy calls), or a call statement `f(1) ^ g(2);` in any statement list. X is cut
+ * only when each proof holds:
+ * - nothing reads X, in this script or in another one (a declaration; a call statement has no X);
+ * - every callee is a function of this code that is bound once (`computeOnly`). Its free names are functions of this
+ *   code that are bound once, declarations of this code, or builtins that only compute;
  * - no kept statement and no other script of the page names a function or a value of that closure;
  * - a run of the statements with those declarations ends without a throw: strict mode, every builtin frozen,
  *   and the global object unchanged.
+ * A call statement inside a function can run any number of times, so its closure must also be a constant: each
+ * declaration it reads is a `const` flat literal (`flatConstant`), and the functions only read members of it.
  * Candidates that share a name form one group. A group is cut together or not at all.
  * shortcut: the run is bounded in time, not in memory; upgrade to a shape analysis if a sample makes the probe grow.
+ * shortcut: a call statement inside a function is probed at the top of the code, so a call that runs before the declarations it reads would throw there; ignored.
  */
 function unusedCalls(code: string, seedNames: string[], other: string[]): AnyNode[] {
   const ast = parseJs(code);
-  const { decls, roots } = classify(ast, seedNames);
+  const { roots } = classify(ast, seedNames);
   const rebound = reboundNames(ast);
   const fnOf = new Map<string, AnyNode>(ast.body.flatMap((st) => (st.type === "FunctionDeclaration" && st.id ? [[st.id.name, st] as const] : [])));
   const stateOf = new Map<string, AnyNode>(ast.body.flatMap((st) => (st.type === "VariableDeclaration" ? st.declarations.flatMap((d) => (d.id.type === "Identifier" ? [[d.id.name, st] as const] : [])) : [])));
   const src = (n: AnyNode) => code.slice(n.start, n.end);
-  const cands: { st: AnyNode; names: Set<string>; fns: Set<string>; data: Set<AnyNode> }[] = [];
-  for (const st of roots) {
-    const d = st.type === "VariableDeclaration" && st.declarations.length === 1 ? st.declarations[0]! : undefined;
-    if (!d?.init || d.id.type !== "Identifier" || other.includes(d.id.name) || !neverRead(ast, d.id.name)) continue;
-    const c = { st, names: new Set<string>(), fns: new Set<string>(), data: new Set<AnyNode>() };
+  const cands: { st: AnyNode; names: Set<string>; fns: Set<string>; data: Set<AnyNode>; nested: boolean }[] = [];
+  const consider = (st: AnyNode, init: AnyNode): void => {
+    const c = { st, names: new Set<string>(), fns: new Set<string>(), data: new Set<AnyNode>(), nested: !(ast.body as AnyNode[]).includes(st) };
     let ok = true;
-    // the initializer is calls of top-level functions with literal arguments, joined by arithmetic
+    // the expression is calls of top-level functions with literal arguments, joined by arithmetic
     const call = (e: AnyNode): void => {
       if (e.type === "Literal") return;
       const { callee, arguments: args } = e.type === "CallExpression" ? e : { callee: undefined, arguments: [] };
@@ -532,24 +605,32 @@ function unusedCalls(code: string, seedNames: string[], other: string[]): AnyNod
       else if (e.type === "BinaryExpression" && e.operator !== "in" && e.operator !== "instanceof") (shape(e.left), shape(e.right));
       else call(e);
     };
-    shape(d.init);
+    shape(init);
     for (const name of c.fns) {
       const fn = fnOf.get(name)!;
       const local = declaredIn(fn);
-      walk(fn, (x) => {
-        if (["ThisExpression", "WithStatement", "ImportExpression", "TaggedTemplateExpression"].includes(x.type)) ok = false;
-        else if (x.type === "NewExpression") ok &&= x.callee.type === "Identifier" && !local.has(x.callee.name) && ARRAY_CONSTRUCTOR.has(x.callee.name) && x.arguments.every((a) => a.type === "Literal");
-      });
+      walk(fn, (x) => void (x.type === "FunctionDeclaration" && x !== fn && x.id && local.add(x.id.name)));
+      if (!computeOnly(fn, local, c.nested)) ok = false;
       for (const u of new Set(uses(fn))) {
         if (local.has(u) || u === name || c.fns.has(u)) continue;
         if (rebound.has(u)) ok = false;
         else if (fnOf.has(u)) (c.names.add(u), c.fns.add(u));
         else if (stateOf.has(u)) (c.names.add(u), c.data.add(stateOf.get(u)!));
-        else if (!COMPUTE_BUILTINS.has(u)) ok = false;
+        else if (!COMPUTE_BUILTINS.has(u) && !onlyCalled(fn, u)) ok = false;
       }
     }
+    if (ok && c.nested) {
+      const dataNames = new Set([...c.data].flatMap((s) => (s.type === "VariableDeclaration" ? s.declarations.flatMap((d) => (d.id.type === "Identifier" ? [d.id.name] : [])) : [])));
+      const constant = [...c.data].every((s) => s.type === "VariableDeclaration" && s.kind === "const" && s.declarations.every((d) => flatConstant(d.init)));
+      ok = constant && [...c.fns].every((f) => readsMembersOnly(fnOf.get(f)!, dataNames));
+    }
     if (ok && c.fns.size) cands.push(c);
+  };
+  for (const st of roots) {
+    const d = st.type === "VariableDeclaration" && st.declarations.length === 1 ? st.declarations[0]! : undefined;
+    if (d?.init && d.id.type === "Identifier" && !other.includes(d.id.name) && neverRead(ast, d.id.name)) consider(st, d.init);
   }
+  for (const st of bodies(ast).flat()) if (st.type === "ExpressionStatement") consider(st, st.expression);
   const id = cands.map((_, i) => i);
   const root = (i: number): number => (id[i] === i ? i : (id[i] = root(id[i]!)));
   for (let a = 0; a < cands.length; a++) for (let b = a + 1; b < cands.length; b++) if ([...cands[a]!.names].some((n) => cands[b]!.names.has(n))) id[root(b)] = root(a);
@@ -561,9 +642,10 @@ function unusedCalls(code: string, seedNames: string[], other: string[]): AnyNod
     const names = new Set(g.flatMap((c) => [...c.names]));
     const data = [...new Set(g.flatMap((c) => [...c.data]))].sort((a, b) => a.start - b.start);
     const fns = [...new Set(g.flatMap((c) => [...c.fns]))];
-    const live = reached(decls, roots.filter((r) => !g.some((c) => c.st === r)), other);
-    // the callees see their values as the page holds them at the first statement: each declaration stands before it, and nothing kept touches a name of the group
-    if (data.some((s) => s.start > g[0]!.st.start) || [...names].some((n) => live.has(n) || other.includes(n))) continue;
+    const kept = classify(parseJs(applyCuts(code, g.map((c) => [c.st.start, c.st.end]))), seedNames);
+    const live = reached(kept.decls, kept.roots, other);
+    // the callees see their values as the code holds them at the first statement: each declaration stands before it, and nothing kept touches a name of the group
+    if (g.some((c) => !c.nested && data.some((s) => s.start > c.st.start)) || [...names].some((n) => live.has(n) || other.includes(n))) continue;
     const probe = `"use strict";\n${PROBE_FREEZE}\n${data.map(src).join("\n")}\n${fns.map((f) => src(fnOf.get(f)!)).join("\n")}\nconst antiBlaS0 = antiBlaSnap();\n(() => {\n${g.map((c) => src(c.st)).join("\n")}\n})();\n${PROBE_CHECK}`;
     try {
       runInNewContext(probe, {}, { timeout: 2000 });
@@ -575,18 +657,27 @@ function unusedCalls(code: string, seedNames: string[], other: string[]): AnyNod
   return out;
 }
 
+/** `eval`, `Function` or `with`: code that can reach a name without spelling it. */
+const dynamicNames = (ast: Program): boolean => {
+  let dynamic = uses(ast).some((u) => u === "eval" || u === "Function");
+  walk(ast, (n) => void (n.type === "WithStatement" && (dynamic = true)));
+  return dynamic;
+};
+
 /**
  * Cuts the declarations and statements of a module, or of an inline classic script of a page (`page`).
- * A classic script on its own is returned unchanged: other code may reach its top-level names.
+ * A classic script on its own is returned unchanged: other code may reach its top-level names. So is a module that
+ * a `<script src>` loads as a classic script (`file.classic`), and a module that uses `eval`, `Function` or `with`.
  */
-export function pruneJs(src: string, seeds: Seed[], page?: PageScript): { code: string; stats: PruneStats } {
+export function pruneJs(src: string, seeds: Seed[], page?: PageScript, file?: FileContext): { code: string; stats: PruneStats } {
   const other = page?.outside ?? [];
-  if (!page && !isModule(parseJs(src))) return { code: src, stats: { declarationsRemoved: 0, sinkCallsRemoved: 0, shadowRuntimeRemoved: 0 } };
+  const first = parseJs(src);
+  if (!page && (!isModule(first) || file?.classic || dynamicNames(first))) return { code: src, stats: { declarationsRemoved: 0, sinkCallsRemoved: 0, shadowRuntimeRemoved: 0 } };
   const seedNames = seeds.map((s) => s.name);
   let cuts = unreachedCuts(src, seedNames, other);
   let code = applyCuts(src, cuts);
   const stats: PruneStats = { declarationsRemoved: cuts.length, sinkCallsRemoved: 0, shadowRuntimeRemoved: 0 };
-  cuts = shadowCuts(code, seedNames, other, page).map((st) => [st.start, st.end]);
+  cuts = shadowCuts(code, seedNames, other, page, file).map((st) => [st.start, st.end]);
   stats.shadowRuntimeRemoved = cuts.length;
   code = applyCuts(code, cuts);
   const ast = parseJs(code);
@@ -597,7 +688,7 @@ export function pruneJs(src: string, seeds: Seed[], page?: PageScript): { code: 
   code = applyCuts(code, cuts);
   // a cut call frees the declarations that only it read, and those free the next call (BLA chains them)
   for (;;) {
-    cuts = page ? unusedCalls(code, seedNames, other).map((st) => [st.start, st.end]) : [];
+    cuts = unusedCalls(code, seedNames, other).map((st) => [st.start, st.end]);
     stats.shadowRuntimeRemoved += cuts.length;
     code = applyCuts(code, cuts);
     const dead = unreachedCuts(code, seedNames, other);

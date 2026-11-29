@@ -8,7 +8,7 @@ import { dirname, extname, join } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { findSeeds, kids, opaqueValue, parseJs, SIDECAR_SEAL, walk, type AnyNode, type Seed, type SeedFlag } from "./lib/js.ts";
 import { cutDeadText } from "./lib/dead-text.ts";
-import { isModule, pruneJs, uses, type PageScript } from "./lib/prune.ts";
+import { isModule, pruneJs, uses, type FileContext, type PageScript } from "./lib/prune.ts";
 import { cutSealChecks } from "./lib/seal.ts";
 import { lureCounts } from "./lib/trap.ts";
 
@@ -90,18 +90,20 @@ function foldPass(src: string, seeds: Seed[], stats: FoldStats): string {
 /**
  * `readView`: fold the copy of a sealed build (self-seal or sidecar seal), where a seed that reads the seal digest folds as in the build without the seal (see `FoldReport.readView`).
  * `page`: the code is an inline classic script of a closed page (`closedPage`), so its top-level names belong to the page.
+ * `file`: the code is a JS file of a folder tree (`treeContext`).
  * `cutSeal`: also cut the seal checks, so the copy can run.
  */
-export function foldJs(src: string, seedFlag: SeedFlag = 1, readView = false, page?: PageScript, cutSeal = false): FoldResult {
+export function foldJs(src: string, seedFlag: SeedFlag = 1, readView = false, page?: PageScript, cutSeal = false, file?: FileContext): FoldResult {
   const stats: FoldStats = { predicatesFolded: 0, branchesDropped: 0, declarationsRemoved: 0, sinkCallsRemoved: 0, shadowRuntimeRemoved: 0, deadTextRemoved: 0, sealChecksCut: 0, sourceMapStripped: false };
   const first = parseJs(src);
-  const seeds = findSeeds(first, seedFlag, readView, !!page || isModule(first));
+  const alone = (ast: typeof first) => !!page || (isModule(ast) && !file?.classic);
+  const seeds = findSeeds(first, seedFlag, readView, alone(first));
   if (!seeds.length && !cutSeal) return { code: src, stats, liveText: [] };
   let code = seeds.length ? foldPass(src, seeds, stats) : src;
   // a dead-text or seal cut can leave a top-level declaration unreached, so prune again until none cuts
   for (let again = true; again; ) {
     const ast = parseJs(code);
-    const pruned = pruneJs(code, findSeeds(ast, seedFlag, readView, !!page || isModule(ast)), page);
+    const pruned = pruneJs(code, findSeeds(ast, seedFlag, readView, alone(ast)), page, file);
     code = pruned.code;
     stats.declarationsRemoved += pruned.stats.declarationsRemoved;
     stats.sinkCallsRemoved += pruned.stats.sinkCallsRemoved;
@@ -166,9 +168,9 @@ function sealedFiles(src: string, seal: RegExp): number {
   return isJs(src) && seal.test(readFileSync(src, "utf8")) ? 1 : 0;
 }
 
-function tryFold(label: string, code: string, flag: SeedFlag, rep: FoldReport, page?: PageScript): FoldResult | undefined {
+function tryFold(label: string, code: string, flag: SeedFlag, rep: FoldReport, page?: PageScript, file?: FileContext): FoldResult | undefined {
   try {
-    return foldJs(code, flag, rep.selfSealed || rep.sidecarSealed, page, rep.cutSeal);
+    return foldJs(code, flag, rep.selfSealed || rep.sidecarSealed, page, rep.cutSeal, file);
   } catch (e) {
     rep.notes.push(`${label}: not folded, ${e instanceof Error ? e.message : String(e)}`);
     return undefined;
@@ -270,11 +272,45 @@ function foldHtml(label: string, html: string, flag: SeedFlag, rep: FoldReport):
 }
 
 /** Fold one source file by kind: JS as a whole, HTML by its inline scripts. */
-function foldSource(label: string, path: string, text: string, flag: SeedFlag, rep: FoldReport): FoldResult | undefined {
-  return isHtml(path) ? foldHtml(label, text, flag, rep) : tryFold(label, text, flag, rep);
+function foldSource(label: string, path: string, text: string, flag: SeedFlag, rep: FoldReport, file: FileContext): FoldResult | undefined {
+  return isHtml(path) ? foldHtml(label, text, flag, rep) : tryFold(label, text, flag, rep, undefined, file);
 }
 
-function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport): void {
+const SRC_ATTR = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+const TYPE_ATTR = /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+/**
+ * What one JS file cannot know about the tree it sits in, from the text of all its JS and HTML files: the text of the
+ * others (a cut must not unbind a name they read), and whether a `<script src>` loads it as a classic script, so its top-level names are page globals.
+ * shortcut: `importScripts` and a `<script src>` that a script writes at run time are not followed; use a data flow when a build needs them.
+ */
+function treeContext(files: Map<string, string>): (path: string) => FileContext {
+  const classic = new Set<string>();
+  for (const [page, html] of files) {
+    if (!isHtml(page)) continue;
+    for (const [, open] of html.matchAll(SCRIPT)) {
+      const ref = SRC_ATTR.exec(open!);
+      const target = (ref?.[1] ?? ref?.[2] ?? ref?.[3] ?? "").replace(/[?#].*$/, "");
+      const type = TYPE_ATTR.exec(open!);
+      const kind = (type?.[1] ?? type?.[2] ?? type?.[3] ?? "").trim();
+      if (!target || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(target) || kind.toLowerCase() === "module" || !JS_TYPE.test(kind)) continue;
+      const file = decodeURIComponent(target);
+      // a root-relative `/x.js` names a file under the site root, which the tree does not show: any file with that path tail counts
+      for (const p of files.keys()) if (file.startsWith("/") ? p.endsWith(file) : p === join(dirname(page), file)) classic.add(p);
+    }
+  }
+  return (path) => ({ rest: () => [...files].filter(([p]) => p !== path).map(([, t]) => t).join("\n"), classic: classic.has(path) });
+}
+
+/** The text of the JS and HTML files under `src` (no `node_modules`, no symlinks). An ASAR is read by `foldTree`. */
+function treeTexts(src: string, out = new Map<string, string>()): Map<string, string> {
+  if (lstatSync(src).isSymbolicLink()) return out;
+  if (statSync(src).isDirectory()) for (const e of readdirSync(src)) e === "node_modules" || treeTexts(join(src, e), out);
+  else if (isJs(src) || isHtml(src)) out.set(src, readFileSync(src, "utf8"));
+  return out;
+}
+
+function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport, ctx: (path: string) => FileContext): void {
   if (statSync(src).isDirectory()) {
     mkdirSync(dst, { recursive: true });
     for (const e of readdirSync(src)) {
@@ -289,7 +325,7 @@ function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport): vo
           },
         });
       } else if (lstatSync(p).isSymbolicLink()) rep.notes.push(`${p}: symlink skipped`);
-      else foldTree(p, join(dst, e), flag, rep);
+      else foldTree(p, join(dst, e), flag, rep, ctx);
     }
     return;
   }
@@ -299,11 +335,14 @@ function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport): vo
     const folded: FoldReport["files"] = [];
     const live: FoldReport["liveText"] = [];
     try {
-      asar = openAsar(src);
-      const entries = asar.files.map((f) => {
-        const data = f.node.unpacked || f.node.link !== undefined ? undefined : asar!.read(f);
-        if (!data || !(isJs(f.path) || isHtml(f.path)) || f.path.includes("node_modules/")) return { path: f.path, node: f.node, data };
-        const r = foldSource(`${src}!${f.path}`, f.path, data.toString("utf8"), flag, rep);
+      const open = openAsar(src);
+      asar = open;
+      const inArchive = (f: (typeof open.files)[number]) => !f.node.unpacked && f.node.link === undefined && (isJs(f.path) || isHtml(f.path)) && !f.path.includes("node_modules/");
+      const archiveCtx = treeContext(new Map(open.files.filter(inArchive).map((f) => [f.path, open.read(f).toString("utf8")] as const)));
+      const entries = open.files.map((f) => {
+        const data = f.node.unpacked || f.node.link !== undefined ? undefined : open.read(f);
+        if (!data || !inArchive(f)) return { path: f.path, node: f.node, data };
+        const r = foldSource(`${src}!${f.path}`, f.path, data.toString("utf8"), flag, rep, archiveCtx(f.path));
         if (!r || !changed(r.stats)) return { path: f.path, node: f.node, data };
         folded.push({ path: `${src}!${f.path}`, stats: r.stats });
         live.push(...r.liveText.map((t) => ({ path: `${src}!${f.path}`, ...t })));
@@ -321,7 +360,7 @@ function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport): vo
     }
   } else if (isJs(src) || isHtml(src)) {
     const text = readFileSync(src, "utf8");
-    const r = foldSource(src, src, text, flag, rep);
+    const r = foldSource(src, src, text, flag, rep, ctx(src));
     writeFileSync(dst, r?.code ?? text);
     if (r && changed(r.stats)) {
       rep.files.push({ path: src, stats: r.stats });
@@ -337,7 +376,7 @@ export function foldPath(src: string, dst: string, flag: SeedFlag = 1, cutSeal =
   rep.sidecarSealed = sealedFiles(src, SIDECAR_SEAL) >= 1;
   const sealed = rep.selfSealed || rep.sidecarSealed;
   rep.cutSeal = sealed && cutSeal;
-  foldTree(src, dst, flag, rep);
+  foldTree(src, dst, flag, rep, treeContext(extname(src) === ".asar" ? new Map() : treeTexts(src)));
   // a check that the cut did not reach stays in the copy: the copy cannot run
   rep.readView = sealed && (!rep.cutSeal || sealedFiles(dst, SEAL_MARKER) + sealedFiles(dst, SIDECAR_SEAL) > 0);
   const kind = rep.selfSealed ? "self-sealed build" : "sidecar seal";

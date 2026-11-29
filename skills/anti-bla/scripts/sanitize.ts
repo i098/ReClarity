@@ -18,7 +18,7 @@ import { cleanClass } from "./lib/jvm.ts";
 import { pycDecoyNames, tarpitDecoyCount } from "./lib/pytarpit.ts";
 import { EMPTY_MAP, SHIELD_MARKER, cleanPlist, cleanPtx, cleanUf2, isBaitMap, mapRef } from "./lib/textfmt.ts";
 import { dropHoney, isSqlite } from "./lib/sqlite.ts";
-import { CONFIG_NAMES, FLOOD_MIN, MAX_BIN, REA_ASAR_DEFAULT_HEADER, floodEntries } from "./scan.ts";
+import { CONFIG_NAMES, DECOY_NAME, FLOOD_MIN, MAX_BIN, REA_ASAR_DEFAULT_HEADER, blaWroteAsar, floodEntries } from "./scan.ts";
 import { BAIT, LURE } from "./lib/trap.ts";
 import { cleanBeam } from "./lib/beam.ts";
 import { REA_MAX_RUSTC_HASHES, enclaveSections, goBuildInfos, isGoFlood, rustcPaths, trailerStart } from "./lib/native.ts";
@@ -46,7 +46,6 @@ const MIB = 1024 * 1024;
 const REA_ASAR_MAX = 256 * MIB;
 const MAX_PYC = 16 * MIB;
 const MAX_TEXT = 16 * MIB;
-const SUSPECT = /(^|\/)(enclave|tee|attestation)[^/]*/i;
 
 function sanitizeAsar(src: string, dst: string, r: SanitizeReport): void {
   let asar: OpenAsar | undefined;
@@ -57,7 +56,8 @@ function sanitizeAsar(src: string, dst: string, r: SanitizeReport): void {
       const need = Math.ceil(header / MIB) * MIB;
       if (header > REA_ASAR_DEFAULT_HEADER && need <= REA_ASAR_MAX) r.reaEnv.REA_ASAR_MAX_HEADER_BYTES = String(need);
     };
-    if (flood.length < FLOOD_MIN) {
+    // a flood alone is no sign of a hardened build: its entries go only when BLA wrote the archive (refs #102)
+    if (flood.length < FLOOD_MIN || !blaWroteAsar(open)) {
       raise(open.headerBytes);
       copyFileSync(src, dst);
       r.actions.push({ kind: "copied-asar-unchanged", path: src });
@@ -69,7 +69,7 @@ function sanitizeAsar(src: string, dst: string, r: SanitizeReport): void {
     writeFileSync(dst, packed);
     raise(packed.readUInt32LE(12));
     r.actions.push({ kind: "asar-flood-dropped", path: src, detail: `${flood.length} entries dropped${subtrees.map((s) => `; ${s.count} under ${s.dir}/`).join("")}${groups.map((g) => `; ${g.length} repeated, ${g[0]!.node.size ?? 0} B each, e.g. ${g.slice(0, 3).map((f) => f.path).join(", ")}`).join("")}, header ${open.headerBytes} B -> ${packed.readUInt32LE(12)} B` });
-    for (const f of kept) if (SUSPECT.test(f.path) && !r.suspects.includes(f.path)) r.suspects.push(f.path);
+    for (const f of kept) if (DECOY_NAME.test(f.path) && !r.suspects.includes(f.path)) r.suspects.push(f.path);
   } catch (e) {
     copyFileSync(src, dst);
     r.actions.push({ kind: "copied-asar-unchanged", path: src, detail: e instanceof Error ? e.message : String(e) });

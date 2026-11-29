@@ -2,9 +2,8 @@
 // and a class attribute named `BlaEnclave...`. A JVM ignores both. This cleaner empties the Utf8 entries that nothing in the file uses
 // and drops that attribute. Pool indexes and every other byte stay, so no reference moves.
 import { LURE } from "./trap.ts";
-import { SHIELD_MARKER } from "./textfmt.ts";
+import { SHIELD_ONE } from "./textfmt.ts";
 
-const SHIELD_ONE = new RegExp(SHIELD_MARKER.source);
 const BLA_ATTRIBUTE = /^BlaEnclave/;
 
 /** Bytes after the opcode, for every opcode with a fixed length; the rest is 0 (wide, tableswitch and lookupswitch are read by hand). */

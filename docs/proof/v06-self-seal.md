@@ -50,3 +50,24 @@ The fix belongs to the worker of `fold-js.ts` and `decide.ts`: a copy whose seal
 
 - Four fixtures of one BLA version (3.6.1), one seed.
 - The plan's V6 line and the CHANGELOG disagree. This proof records both facts and does not decide the contract.
+
+## Fix check (2026-11-29, refs #103)
+
+Cause: after the cut, each JS file of the copy keeps the dead seal functions with the text `integrity check failed` (on `cjs-seal`: 2 such declarations and 14 such texts per file, with 0 calls). `foldPath()` read that text and set `readView: true`, and `decide()` returned `sealed` before the run of the copy.
+
+Fix: `FoldReport.readView` is `true` only for a copy folded with `cutSeal` off. `decide()` gives the copy with the cut to the proof by a run. The copy that runs with the output of the original is `hardened`. A copy that fails is folded again with the cut off and is `sealed` with a read view.
+
+The four fixtures ran again with the three extra checks above, on `main` at `1bbd26d` and on the fix, with REA 6.10.1 and one `run.ts` call per row.
+
+| Fixture | Before | REA calls | After | REA calls | Bytes before to after | `readView` after |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cjs-seal` | `sealed` | 1 | `hardened` | 2 | 358,266 to 288,380 | false |
+| `esm-seal` | `sealed` | 1 | `hardened` | 2 | 356,262 to 288,465 | false |
+| `cjs-seal-sidecar` | `sealed` | 1 | `hardened` | 2 | 359,601 to 288,390 | false |
+| `esm-seal-sidecar` | `sealed` | 1 | `hardened` | 2 | 358,295 to 289,164 | false |
+
+- The bytes are the same before and after the fix. After the fix, the second call of REA reads the copy.
+- Original and copy both print `[11,30,77,10989] 11110` with exit 0, on all four fixtures.
+- The newline probe breaks each original with exit 1: `integrity check failed` on three fixtures, and the check for `integrity binding mismatch` on `cjs-seal-sidecar`.
+- Each fixture is byte-equal to the scout files after all runs.
+- A seal check in a shape that `lib/seal.ts` does not cut still gives `sealed` with a read view (`decide.test.ts`, "a self-seal check in a shape the cut does not reach").

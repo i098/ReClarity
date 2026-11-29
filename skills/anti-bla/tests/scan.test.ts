@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildAsar } from "../scripts/lib/asar.ts";
-import { scan, type ScanReport } from "../scripts/scan.ts";
+import { buildAsar, type OpenAsar } from "../scripts/lib/asar.ts";
+import { blaWroteAsar, scan, type ScanReport } from "../scripts/scan.ts";
 import { FIXTURES, SIDECAR_SEALED_ENTRY, floodAsar, fuseBinary, plainAsar } from "./fixtures/make.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "antibla-scan-"));
@@ -60,6 +60,14 @@ describe("scan", () => {
     const r = scan(f);
     expect(ids(r)).toContain("asar_header_flood");
     expect(r.level).toBe("suspect"); // the finding alone is not a proof of a hardened build (the build carries no other BLA shape)
+  });
+
+  test("blaWroteAsar: one entry with a decoy name or a shield tag says that BLA wrote the archive. A flood alone says nothing (#102)", () => {
+    const archive = (files: Record<string, string>): OpenAsar => ({ headerBytes: 0, files: Object.entries(files).map(([path, text]) => ({ path, node: { size: text.length } })), read: (f) => Buffer.from(files[f.path] ?? "", "latin1"), close() {} });
+    expect(blaWroteAsar(archive({ "shards/ring0-slot_0.json": "{}", "main.js": "console.log(1);" }))).toBe(false);
+    expect(blaWroteAsar(archive({ "enclave/shards/ring0-slot_0.json": "{}", "main.js": "console.log(1);" }))).toBe(true);
+    expect(blaWroteAsar(archive({ "shards/ring0-slot_0.json": "{}", "main.js": 'console.log("[BLA-GO-MAPPED:1]");' }))).toBe(true);
+    expect(blaWroteAsar(archive({ "data/a.json": "{}", "node_modules/teeny-request/package.json": '{"name":"teeny-request"}' }))).toBe(false);
   });
 
   test("a plain ASAR with 3,000 files and a header over 16 MiB: the uncited-directory finding gives `suspect`, never `hardened` (#51)", () => {

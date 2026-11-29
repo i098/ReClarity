@@ -4,7 +4,7 @@
 // like the original with nothing attached. A sealed build (one added newline in a copy breaks it, or BLA's seal text) is cut
 // of its seal checks first (`lib/seal.ts`), and the same proof by a run decides: the copy that runs equal is `hardened`.
 // A sealed build whose copy fails that proof is reported as `sealed`; its folded copy is a read view that does not run.
-// Nothing here decides from names or text of the target.
+// Names or text of the target give one fact only: that BLA wrote a flooded ASAR (`blaWroteAsar`). They never prove that a build is hardened.
 import { appendFileSync, closeSync, copyFileSync, cpSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
@@ -15,7 +15,7 @@ import { readReaRecord, type ReaRecord } from "./rea-record.ts";
 import { openAsar, type OpenAsar } from "./lib/asar.ts";
 import { diffChannels, extractAsar, runAlone, type AloneRun } from "./runtime-guard.ts";
 import { sanitize } from "./sanitize.ts";
-import { FLOOD_MIN, floodEntries } from "./scan.ts";
+import { FLOOD_MIN, blaWroteAsar, floodEntries } from "./scan.ts";
 
 export type Verdict = "clear" | "limited-real" | "hardened" | "sealed";
 
@@ -159,14 +159,23 @@ export function noteLimit(limit: Limit, notes: string[], scope: "original" | "cl
   else noteRefusal(limit, limit.record, original, notes);
 }
 
-/** A refusal at the ASAR header gate for an archive with nothing the flood rule would drop: the cleaner copies it unchanged, so no clean copy can lower the header. The note says so; `undefined` when a copy can help. */
+/**
+ * `key 2 off` for an ASAR whose flood finding is the only sign of a hardened build, so that no clean copy is made; `undefined` when a copy can help, or when the target is no ASAR.
+ * Size and entry count alone never start a copy: a flood of FLOOD_MIN entries or more needs a second fact that BLA wrote the archive (`blaWroteAsar`), and a smaller flood is no sign when REA refuses the header.
+ * For a refusal at the header gate the note also names the setting that reads the original.
+ * shortcut: reads the target only, so an ASAR inside a folder target is not checked; upgrade when a folder with a JS entry and a flooded ASAR matters.
+ */
 function plainHeaderNote(target: string, limit: Limit): string | undefined {
-  if ("capacityError" in limit || limit.record.kind !== "refusal" || limit.record.admission !== "asar-header") return undefined;
+  const gate = "capacityError" in limit ? undefined : limit.record.kind === "refusal" && limit.record.admission === "asar-header" ? limit.record : undefined;
   let asar: OpenAsar | undefined;
   try {
-    asar = openAsar(target);
-    if (floodEntries(asar.files, asar.headerBytes, (f) => asar!.read(f)).entries.length >= FLOOD_MIN) return undefined;
-    return `key 2 off: the ASAR header is ${asar.headerBytes} B and REA admits ${limit.record.effectiveValue} B. The flood rule finds fewer than ${FLOOD_MIN} entries to drop, so size alone is no sign of a hardened build, and no clean copy is made. Set REA_ASAR_MAX_HEADER_BYTES to at least ${asar.headerBytes} (REA 6.10.1 accepts up to 268435456) to read the original.`;
+    const open = (asar = openAsar(target));
+    const flood = floodEntries(open.files, open.headerBytes, (f) => open.read(f)).entries.length;
+    const why = flood >= FLOOD_MIN ? (blaWroteAsar(open) ? undefined : `finds ${flood} entries to drop, but no entry has a decoy name or a shield tag, so size and entry count alone are no sign`) : gate ? `finds fewer than ${FLOOD_MIN} entries to drop, so size alone is no sign` : undefined;
+    if (!why) return undefined;
+    const head = gate ? `the ASAR header is ${open.headerBytes} B and REA admits ${gate.effectiveValue} B. ` : "";
+    const tail = gate ? ` Set REA_ASAR_MAX_HEADER_BYTES to at least ${open.headerBytes} (REA 6.10.1 accepts up to 268435456) to read the original.` : " REA reads the original.";
+    return `key 2 off: ${head}The flood rule ${why} of a hardened build, and no clean copy is made.${tail}`;
   } catch {
     return undefined;
   } finally {
@@ -314,7 +323,7 @@ function proofOf(target: string, c: CleanCopy): Proof {
  * - `clear`: the result of REA shows no limit. REA reads the original; there is no clean copy.
  * - `limited-real`: REA hit a limit, and the target is not proven hardened. REA reads the original; the notes say why.
  * - `hardened`: the clean copy lost bytes or entries and behaves like the original. REA reads the copy.
- * - `sealed`: the program checks its own bytes. The folded copy is a read view (`readView`): REA reads it, and it does not run. If the fold removed nothing, REA reads the original.
+ * - `sealed`: the program checks its own bytes, and its copy with the seal checks cut does not behave like the original (or the fold removed nothing). That copy is a read view (`readView`): REA reads it, and it does not run. If the fold removed nothing, REA reads the original.
  */
 export function decide(target: string, rea: ReaResult, opts: { work: string; coverage?: boolean }): Decision {
   const d: Decision = { verdict: "clear", path: target, env: {}, notes: [] };
@@ -346,7 +355,7 @@ export function decide(target: string, rea: ReaResult, opts: { work: string; cov
       d.notes.push(`key 2 off: the original does not run in the sandbox (${why(orig)}), so no clean copy can be proven. REA reads the original.`);
       return d;
     }
-    // the sealed check comes first: a build that checks its own bytes gets a read view, not a copy that runs
+    // the sealed check comes first: a build that checks its own bytes gets its seal checks cut, and the proof by a run below decides between a copy that runs and a read view
     const probe = withNewlines(a.root);
     scratch.push(probe);
     const drift = differ(orig, runAlone(probe, a.entry));
@@ -372,8 +381,6 @@ export function decide(target: string, rea: ReaResult, opts: { work: string; cov
         : c.fold.sidecarSealed
           ? "the entry file carries the sidecar seal: it hashes its sibling files at run time, and a clean copy that changed one of them does not run."
           : undefined;
-    // a seal check that the cut did not reach stays in the copy: it cannot run, so there is nothing to prove
-    if (seal && c.fold.readView) return sealedView(seal);
     const [[fb, fa], [bb, ba]] = [proof.files, proof.bytes];
     if (fa >= fb && ba >= bb) {
       if (seal) return sealedView(seal);

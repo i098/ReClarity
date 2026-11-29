@@ -138,13 +138,13 @@ export interface FoldReport {
   liveText: (LiveText & { path: string })[];
   /** Files left unfolded, with the reason. */
   notes: string[];
-  /** Two or more JS files carry the self-seal check: they hash each other's bytes at run time (BLA 3.2.1 and 3.5.9 samples), so any fold makes the build throw. The fold still runs on the copy, and the copy is a read view for REA: it does not run. A single sealed file folds and still runs (3.2.2 sample). shortcut: counts check text, does not prove the files hash each other. */
+  /** Two or more JS files carry the self-seal check: they hash each other's bytes at run time (BLA 3.2.1 and 3.5.9 samples), so any fold makes the build throw until its seal checks are cut. The fold still runs on the copy. A single sealed file folds and still runs (3.2.2 sample). shortcut: counts check text, does not prove the files hash each other. */
   selfSealed: boolean;
   /** A JS file carries BLA's sidecar seal (`--sidecar-entangle`): the entry hashes its sibling files at run time, so the copy throws `integrity binding mismatch` when the cleaning changed one of them. One file is enough, because its seal covers the other files. shortcut: counts the tag and the error text, does not prove that the entry hashes its siblings. */
   sidecarSealed: boolean;
   /** The seal checks are cut in the copy (`lib/seal.ts`): a sealed build was folded with `cutSeal` on. The copy can then run; `decide.ts` proves that by a run. With it off, the sealed copy is a read view. */
   cutSeal: boolean;
-  /** True when the folded copy is for reading only: the build is sealed (`selfSealed` or `sidecarSealed`) and a seal check is left in the copy, because `cutSeal` was off or a check is not in a shape that `lib/seal.ts` cuts. Such a copy throws `integrity check failed` (or `integrity binding mismatch` when the cleaning changed a hashed sibling) if run. There a seed that reads the seal digest folds as in the build without the seal (`lib/js.ts` `digestSeedValues`), and where live code reads that seed as a value the copy shows the number it holds in that build. */
+  /** True when the folded copy is for reading only: the build is sealed (`selfSealed` or `sidecarSealed`) and the copy was folded with `cutSeal` off, so its seal checks are in place. Such a copy throws `integrity check failed` (or `integrity binding mismatch` when the cleaning changed a hashed sibling) if run. There a seed that reads the seal digest folds as in the build without the seal (`lib/js.ts` `digestSeedValues`), and where live code reads that seed as a value the copy shows the number it holds in that build. The text of a seal check in a copy folded with the cut on says nothing: BLA 3.6.1 keeps dead check functions, and only the run in `decide.ts` tells a copy that runs from one that does not. */
   readView: boolean;
 }
 
@@ -377,8 +377,8 @@ export function foldPath(src: string, dst: string, flag: SeedFlag = 1, cutSeal =
   const sealed = rep.selfSealed || rep.sidecarSealed;
   rep.cutSeal = sealed && cutSeal;
   foldTree(src, dst, flag, rep, treeContext(extname(src) === ".asar" ? new Map() : treeTexts(src)));
-  // a check that the cut did not reach stays in the copy: the copy cannot run
-  rep.readView = sealed && (!rep.cutSeal || sealedFiles(dst, SEAL_MARKER) + sealedFiles(dst, SIDECAR_SEAL) > 0);
+  // a copy folded with its seal checks in place does not run: it is a read view. With the cut, only a run tells (`decide.ts`): the copy that runs equal is `hardened`, and one that fails is folded again with the cut off
+  rep.readView = sealed && !rep.cutSeal;
   const kind = rep.selfSealed ? "self-sealed build" : "sidecar seal";
   const hashes = rep.selfSealed ? "the seal hashes the file bytes at run time" : "the entry file hashes its sibling files at run time";
   if (rep.readView) rep.notes.push(`${src}: ${kind}. The copy is a read view: it is folded for REA to read, and it does not run (${hashes}).`);

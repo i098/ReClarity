@@ -368,33 +368,39 @@ test("BLA 3.5.x digest seed: a literal-only seed is one fixed number, its predic
   expect(run(r.code)).toBe(run(src));
 });
 
-test("foldPath folds a self-sealed build into a read view and marks the report", () => {
+test("foldPath folds a self-sealed build and marks the report: the copy is a read view only with cutSeal off", () => {
   const d = join(tmp, "sealed");
   mkdirSync(d, { recursive: true });
   const body = "const S = 4 | (1 === 1 ? 1 : 0);\nif (S & 1) { console.log('x'); }\nif (new Error('integrity check failed').message.length < 0) throw 1;\n";
   writeFileSync(join(d, "a.js"), body);
   writeFileSync(join(d, "b.js"), body);
-  const rep = foldPath(d, join(tmp, "sealed-out"));
-  expect(rep.selfSealed).toBe(true);
-  expect(rep.readView).toBe(true);
-  expect(rep.notes.join("\n")).toContain("read view");
-  expect(rep.files).toHaveLength(2);
+  const cut = foldPath(d, join(tmp, "sealed-out"));
+  expect(cut.selfSealed).toBe(true);
+  expect(cut.readView).toBe(false);
+  expect(cut.notes.join("\n")).toContain("seal checks are cut");
+  const view = foldPath(d, join(tmp, "sealed-view"), 1, false);
+  expect(view.readView).toBe(true);
+  expect(view.notes.join("\n")).toContain("read view");
+  expect(cut.files).toHaveLength(2);
   const out = readFileSync(join(tmp, "sealed-out/a.js"), "utf8");
   expect(out.length).toBeLessThan(body.length);
   expect(out).not.toContain("S & 1");
 });
 
-test("foldPath marks a sidecar-sealed build as a read view: one entry file with the seal is enough, and selfSealed stays false", () => {
+test("foldPath marks a sidecar-sealed build: one entry file with the seal is enough, selfSealed stays false, and the copy is a read view only with cutSeal off", () => {
   const d = join(tmp, "sidecar-sealed");
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, "main.js"), SIDECAR_SEALED_ENTRY);
   writeFileSync(join(d, "model.wasm"), "sidecar");
-  const rep = foldPath(d, join(tmp, "sidecar-sealed-out"));
-  expect(rep.selfSealed).toBe(false);
-  expect(rep.sidecarSealed).toBe(true);
-  expect(rep.readView).toBe(true);
-  expect(rep.notes.join("\n")).toContain("sidecar seal");
-  expect(rep.notes.join("\n")).toContain("does not run");
+  const cut = foldPath(d, join(tmp, "sidecar-sealed-out"));
+  expect(cut.selfSealed).toBe(false);
+  expect(cut.sidecarSealed).toBe(true);
+  expect(cut.readView).toBe(false);
+  expect(cut.notes.join("\n")).toContain("sidecar seal");
+  const view = foldPath(d, join(tmp, "sidecar-sealed-view"), 1, false);
+  expect(view.readView).toBe(true);
+  expect(view.notes.join("\n")).toContain("sidecar seal");
+  expect(view.notes.join("\n")).toContain("does not run");
   const out = readFileSync(join(tmp, "sidecar-sealed-out/main.js"), "utf8");
   expect(out.length).toBeLessThan(SIDECAR_SEALED_ENTRY.length);
   expect(out).not.toContain("S & 1");
@@ -419,7 +425,7 @@ test("a read view folds a seed that reads the seal digest (BLA 3.6.1), and only 
     const d = join(tmp, name);
     mkdirSync(d, { recursive: true });
     for (let i = 0; i < files; i++) writeFileSync(join(d, `${i}.js`), body);
-    const rep = foldPath(d, join(tmp, `${name}-out`));
+    const rep = foldPath(d, join(tmp, `${name}-out`), 1, false);
     return { readView: rep.readView, out: readFileSync(join(tmp, `${name}-out/0.js`), "utf8") };
   };
   // two sealed files: a read view. The digest reads as 0, so S is 998 and the guard is false.

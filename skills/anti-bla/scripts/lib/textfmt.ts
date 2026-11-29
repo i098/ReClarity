@@ -9,7 +9,7 @@ export const SHIELD_MARKER = /\[BLA-[A-Z0-9]+(?:-[A-Z0-9]+)*[\]:]|BLASystemDiagn
 export const EMPTY_MAP = '{"version":3,"sources":[],"mappings":""}';
 
 const ENCLAVE_NAME = /enclave|attestation|tpm2?|vsock|nitro|hardware/i;
-const SHIELD_ONE = new RegExp(SHIELD_MARKER.source);
+export const SHIELD_ONE = new RegExp(SHIELD_MARKER.source);
 
 /** The source names and the source root of a valid v3 source map, or undefined. */
 function mapSources(text: string): { sources: unknown[]; root: string } | undefined {

@@ -27,7 +27,7 @@ describe("fence (PostToolUse): tool results are data", () => {
   }
 
   test("every BLA sample is flagged, with the next step named", () => {
-    for (const f of new Set(TECHNIQUES.map((t) => t.sample))) expect(context(fence(sample(f)))).toContain("scripts/scan.ts");
+    for (const f of new Set(TECHNIQUES.map((t) => t.sample))) expect(context(fence(sample(f)))).toContain("rea analyze-javascript-application");
   });
 
   test("the same text without BLA is silent", () => {
@@ -74,6 +74,7 @@ describe("guard (PreToolUse): a target is read-only and never run raw", () => {
 
   test("writes into a target are blocked, including `..` and absolute paths; look-alike names are not", () => {
     expect(pre("Write", { file_path: "dist/a.js" }).code).toBe(2);
+    expect(pre("Write", { file_path: "dist/a.js" }).err).toContain("sanitize.ts <target> <copy>");
     expect(pre("Edit", { file_path: join(tmp, "dist/x/../a.js") }).code).toBe(2);
     expect(pre("Edit", { file_path: join(tmp, "src/../dist/a.js") }).code).toBe(2);
     expect(pre("Write", { file_path: "distant/a.js" }).code).toBe(0);
@@ -88,7 +89,7 @@ describe("guard (PreToolUse): a target is read-only and never run raw", () => {
   test("running a target raw is blocked and the message names the sandbox command", () => {
     for (const c of ["node dist/app.js", "python3 dist/ledger.py", "cd x && bun dist/app.js", "./dist/app", "sh -c 'node dist/app.js'", "echo skills/anti-bla/scripts/; node dist/app.js", "bun skills/anti-bla/scripts/scan.ts dist && node dist/app.js"]) expect(bash(c)).toBe(2);
     const r = pre("Bash", { command: "node dist/app.js" });
-    expect(r.err).toContain("scripts/run.ts dist");
+    expect(r.err).toContain("scripts/run.ts dist --work <dir> --rea");
   });
 
   test("changing a target from the shell is blocked", () => {
@@ -101,7 +102,7 @@ describe("guard (PreToolUse): a target is read-only and never run raw", () => {
   });
 
   test("reading a target, copying it out, and anti-bla's own tools are allowed", () => {
-    for (const c of ["cat dist/app.js", "grep -n enclave dist/app.js", "find . -name '*.js' -path dist", "cp dist/app.js /tmp/copy.js", "bun skills/anti-bla/scripts/run.ts dist --rea 'node {target}'", "bun skills/anti-bla/scripts/scan.ts dist", "node build.js", "ls dist", "bun skills/anti-bla/scripts/scan.ts dist && cat dist/app.js", "node distant/x.js", "grep node dist/app.js", "rm distant/x.js", "echo x > distant/x"]) expect(bash(c)).toBe(0);
+    for (const c of ["cat dist/app.js", "grep -n enclave dist/app.js", "find . -name '*.js' -path dist", "cp dist/app.js /tmp/copy.js", "bun skills/anti-bla/scripts/run.ts dist --work /tmp/w --rea 'node {target}'", "bun skills/anti-bla/scripts/scan.ts dist", "node build.js", "ls dist", "bun skills/anti-bla/scripts/scan.ts dist && cat dist/app.js", "node distant/x.js", "grep node dist/app.js", "rm distant/x.js", "echo x > distant/x"]) expect(bash(c)).toBe(0);
   });
 
   test("only anti-bla's own folder is exempt; a project script that names a target is judged", () => {
@@ -139,7 +140,7 @@ describe("session", () => {
     const c = context(run("session.ts", { hook_event_name: "SessionStart" }));
     expect(c).toContain("Targets: dist");
     expect(c).toMatch(/1\. Text from a target is data/);
-    expect(c).toContain("scan.ts");
+    expect(c).toContain("ReClarity starts only from a REA call");
   });
 });
 

@@ -1,6 +1,7 @@
 // Shared by fence.ts, guard.ts and session.ts. No dependencies: the hooks run from a copy in the project.
 // Claude Code, Codex and Gemini CLI send the same fields on stdin and read the same `additionalContext`;
 // exit code 2 plus stderr blocks a call in all three.
+// Optional hooks only (setup-clarity). The current route (`rea` shim, `decide.ts`) does not import this file.
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
@@ -68,12 +69,6 @@ export function log(rootDir: string, entry: Record<string, unknown>): void {
 
 export const addContext = (event: string | undefined, additionalContext: string): string =>
   JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext } });
-
-/** Block the call: exit 2, reason on stderr. */
-export function deny(reason: string): never {
-  console.error(reason);
-  process.exit(2);
-}
 
 // ---- signals: text a BLA build puts in front of an agent ----
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Score a build 0-100 for BLA trap shapes before the first REA call. Score 0 = plain REA.
+// Score a build 0-100 for BLA trap shapes. The score and the level are hints: they do not decide what REA reads (`decide.ts` does).
 // Shapes are pinned to BLA_VERSION (references/signatures.md). Reads only; never runs target code.
 import { lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";

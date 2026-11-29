@@ -3,6 +3,13 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Changed (REA limits name their settings, refs #51, refs #56)
+- `scan.ts`: `asar_header_flood` weighs 25, not 40. A header over REA's 16 MiB limit with a flood entry now gives level `suspect` (score 25), not `hardened`. Size alone does not make a build hardened: a plain `node_modules` ASAR has many directories of files that no built path names. A BLA flood ASAR still gets the finding.
+- `decide.ts`: for a limit of REA with kind `coverage`, the notes name each limit kind and the setting that raises it. REA 6.10.1 has no `REA_*` variable for these; the setting is a field of the per-call `semantic_precision` object (`primitive_candidates`, `primitive_bytes`, `expression_depth`, `getter_expansions`, `alias_selections`; CLI `--semantic-precision`, MCP `semantic_precision`). A kind that REA 6.10.1 does not know says so and lists the known kinds.
+- `run.ts`: the run of REA on the clean copy writes the same notes for each limit that stays (`REA is still limited on the clean copy`), or says that no limit stays.
+- `decide.ts`: when REA refuses the target at the ASAR header gate and the flood rule finds no entry to drop, there is no clean copy. The notes name `REA_ASAR_MAX_HEADER_BYTES`, the header size and the limit of REA. Before, `run.ts` made a copy with the same header and gave the verdict `cleaned`.
+### Fixed (REA limits, refs #51)
+- `decide.ts` no longer stops with `ENOENT` when it builds the proof for a `hardened` ASAR: the sizes of the JS entries come from the archive, not from a path on disk.
 
 ### Documented (BLA 3.3.0 to 3.6.1 additions, refs #63)
 

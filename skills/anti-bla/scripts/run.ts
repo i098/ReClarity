@@ -4,7 +4,7 @@
 //   bun run.ts <target> --work <dir> [--rea "rea ... {target}"] [--coverage] [--runtime-guard]
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { cleanCopy, decide, edges, reaLimit, type Decision, type ReaResult, type Verdict } from "./decide.ts";
+import { cleanCopy, decide, edges, noteLimit, reaLimit, type Decision, type ReaResult, type Verdict } from "./decide.ts";
 import { admit, asData, check, inputHash, isReaCapacityError, loadLedger, newLedger, saveLedger, type Ledger } from "./guard.ts";
 import { runtimeGuard, type GuardReport } from "./runtime-guard.ts";
 import { scan, type ScanReport } from "./scan.ts";
@@ -81,6 +81,17 @@ function runRea(template: string, copy: string, ledger: Ledger, env: Record<stri
   };
 }
 
+/** What the run of REA on the clean copy adds to the report: each limit that stays, or the fact that none stays. */
+function noteSecondRun(rep: RunReport, b: ReaAttempt): void {
+  const left = reaLimit(b);
+  if (left) noteLimit(left, rep.notes, "clean copy");
+  else if (b.exitCode === 0) rep.notes.push("REA shows no limit on the clean copy: no REA limit stays.");
+  else {
+    rep.verdict = "rea-failed";
+    rep.reason = "REA failed on the clean copy for a reason that is not a limit";
+  }
+}
+
 export function run(target: string, opts: { work: string; rea?: string; coverage?: boolean; runtimeGuard?: boolean }): RunReport {
   mkdirSync(opts.work, { recursive: true });
   const ledgerPath = join(opts.work, "ledger.json");
@@ -118,10 +129,7 @@ export function run(target: string, opts: { work: string; rea?: string; coverage
       } else {
         const b = runRea(opts.rea, d.path, ledger, d.env, join(opts.work, "rea-2.stdout"));
         rep.attempts.push(b);
-        if (b.exitCode !== 0 && !reaLimit(b)) {
-          rep.verdict = "rea-failed";
-          rep.reason = "REA failed on the clean copy for a reason that is not a limit";
-        }
+        noteSecondRun(rep, b);
       }
     }
   } else rep.notes.push("no decision: without --rea there is no result of REA to read. Nothing is cleaned, and there is no clean copy.");

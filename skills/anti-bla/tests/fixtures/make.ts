@@ -31,6 +31,17 @@ export function floodAsar(decoys = 150): Buffer {
   return buildAsar([...real, ...shards]);
 }
 
+/** A plain ASAR with no BLA in it: `files` small real-looking files, `perDir` to a directory, under `root`. A padded node in each entry takes the header over REA's 16 MiB limit, as the 25.8 MB header of a build with 100,000 files does (refs #51). */
+export function plainAsar(files = 3000, perDir = 100, root = "assets"): Buffer {
+  const pad = "p".repeat(6 * 1024);
+  const entries = [
+    { path: "package.json", node: {}, data: Buffer.from('{"name":"plain-app","main":"main.js"}') },
+    { path: "main.js", node: {}, data: Buffer.from('console.log("plain app");') },
+  ];
+  for (let i = 0; i < files; i++) entries.push({ path: `${root}/set${Math.floor(i / perDir)}/item${i}.json`, node: { pad } as never, data: Buffer.from(JSON.stringify({ id: i, label: `item ${i}`, tags: ["a", "b"] })) });
+  return buildAsar(entries);
+}
+
 /** Fake ELF holding one real fuse block (RunAsNode on) and `decoys` BLA decoy blocks. */
 export function fuseBinary(decoys = 34): Buffer {
   const head = Buffer.alloc(4096);

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildAsar } from "../scripts/lib/asar.ts";
 import { scan, type ScanReport } from "../scripts/scan.ts";
-import { FIXTURES, SIDECAR_SEALED_ENTRY, floodAsar, fuseBinary } from "./fixtures/make.ts";
+import { FIXTURES, SIDECAR_SEALED_ENTRY, floodAsar, fuseBinary, plainAsar } from "./fixtures/make.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "antibla-scan-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -59,7 +59,22 @@ describe("scan", () => {
     writeFileSync(f, floodAsar(150));
     const r = scan(f);
     expect(ids(r)).toContain("asar_header_flood");
-    expect(r.level).toBe("hardened");
+    expect(r.level).toBe("suspect"); // the finding alone is not a proof of a hardened build (the build carries no other BLA shape)
+  });
+
+  test("a plain ASAR with 3,000 files and a header over 16 MiB: the uncited-directory finding gives `suspect`, never `hardened` (#51)", () => {
+    const f = join(tmp, "plain-3000.asar");
+    writeFileSync(f, plainAsar());
+    const r = scan(f);
+    expect(ids(r)).toEqual(["asar_header_flood"]);
+    expect(r.score).toBe(25);
+    expect(r.level).toBe("suspect");
+  });
+
+  test("a plain ASAR of 3,000 files under node_modules, with a header over 16 MiB, scores 0 (#51)", () => {
+    const f = join(tmp, "plain-modules.asar");
+    writeFileSync(f, plainAsar(3000, 100, "node_modules"));
+    expect(scan(f).score).toBe(0);
   });
 
   test("ASAR with a few long paths is not a flood", () => {

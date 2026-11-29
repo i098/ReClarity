@@ -35,7 +35,8 @@ let n = 0;
 function rea(args: string[], env: Record<string, string>, opts: { home?: string; path?: string } = {}) {
   const log = join(tmp, `calls-${n++}`);
   const p = Bun.spawnSync([join(shimDir, "rea"), ...args], {
-    env: { PATH: opts.path ?? `${shimDir}:${reaDir}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: opts.home ?? home, FAKE_LOG: log, ...env },
+    // the shim runs the program of the target under node (Bun.which), so the PATH keeps the folders of the host after the two fakes
+    env: { PATH: opts.path ?? `${shimDir}:${reaDir}:${process.env.PATH}`, HOME: opts.home ?? home, FAKE_LOG: log, ...env },
     stdout: "pipe",
     stderr: "pipe",
   });

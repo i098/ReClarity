@@ -1,5 +1,7 @@
 # Proof: A/B/C runs
 
+This page is history. The results stay as recorded. The `setup-clarity` hooks are optional and opt-in, and they are not the trigger. The text that says a scan or a capacity error starts a clean copy describes earlier routes. The current route is the `rea` shim: it runs REA once, `decide.ts` judges the result, and only a `hardened` verdict runs REA again on the clean copy ([architecture.md](architecture.md)).
+
 Run on 2026-11-08 on this host, recorded at commit 67c7245. Tool: `skills/anti-bla/scripts/bench.ts`. Later fold changes (per-file fold, `node_modules` kept, stricter sink rules: loops and member access are now refused, so no sink call is removed on the real BLA fixture) are not re-measured: the packed plain and hardened ASAR pair and the REA build are not in this repository, so `bench.ts` was not re-run. Arm C numbers describe the older fold code.
 
 ## Setup

@@ -2,6 +2,8 @@
 
 Each BLA trap, how ReClarity sees it, how it cleans it, and the REA step it protects. Shapes are pinned to BLA 3.1.0; the long form with weights is in [signatures.md](../skills/anti-bla/references/signatures.md).
 
+The `scan.ts` column is a report of hints: no finding decides a verdict. Three entry points judge a REA result with `decide.ts`: the `rea` shim, the MCP proxy and `run.ts --rea`. Only a `hardened` verdict runs REA again, on the clean copy ([architecture.md](architecture.md)).
+
 JS, Electron, Python, PyInstaller bundles, SQLite, models, PCAP, EVM, Flutter, WASM, Go, Rust and BEAM are built.
 
 | BLA technique | REA step it hits | Seen by (`scan.ts`) | Cleaned by | Status |

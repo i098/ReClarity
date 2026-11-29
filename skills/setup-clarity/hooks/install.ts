@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Copy the hooks into <project>/.<agent>/hooks, write config.json, merge the hook entries into the agent's config.
 // bun install.ts --target dist [--target other] [--agent claude|codex|gemini] [--project dir] [--anti-bla dir]
+// Optional and opt-in: the current route needs no hook. That route is `bun <anti-bla>/scripts/install.ts`, the `rea` shim.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 

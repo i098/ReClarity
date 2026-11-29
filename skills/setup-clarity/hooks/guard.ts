@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
 // PreToolUse: a target is read-only and is never run raw. Blocks (exit 2): writes into a target, and a run of a
 // target outside anti-bla's sandbox. Reads and greps are allowed: the fence flags what they return.
+// Optional and opt-in (setup-clarity). The current route is the `rea` shim of anti-bla, which judges what REA reads;
+// this hook stops a tool call before it runs.
 import { resolve } from "node:path";
 import { inTarget, loadConfig, log, readInput, root } from "./lib.ts";
 
@@ -35,7 +37,7 @@ const deny = (rule: string, why: string): never => {
 
 if (WRITE.has(tool)) {
   const p = String(input.file_path ?? input.path ?? input.notebook_path ?? "");
-  if (p && inTarget(p, cfg, dir)) deny("target-read-only", `${p} is inside a target. Do not edit it. Clean a copy: bun ${cfg.antiBla}/scripts/sanitize.ts <target> --out <copy>.`);
+  if (p && inTarget(p, cfg, dir)) deny("target-read-only", `${p} is inside a target. Do not edit it. Clean a copy: bun ${cfg.antiBla}/scripts/sanitize.ts <target> <copy>.`);
   const patch = String(input.input ?? input.patch ?? "");
   const hit = patch.match(/^\*\*\* (?:Update|Add|Delete) File: (.+)$/gm)?.find((l) => inTarget(l.replace(/^\*\*\* \w+ File: /, ""), cfg, dir));
   if (hit) deny("target-read-only", `${hit} is inside a target. Clean a copy instead.`);
@@ -54,6 +56,6 @@ if (SHELL.has(tool)) {
     if (MUTATE.test(part) || redirected) deny("target-read-only", `This command would change ${named}. Work on a copy.`);
     if (ANTI_BLA.test(part)) continue;
     if (RUNNER.test(part) || new RegExp(`^\\s*(?:\\./)?${e}(?:[/\\s]|$)`).test(part))
-      deny("run-in-sandbox", `This command would run ${named} outside the sandbox. A hardened build can hold decoy code. Use: bun ${cfg.antiBla}/scripts/run.ts ${named} --rea "<command with {target}>".`);
+      deny("run-in-sandbox", `This command would run ${named} outside the sandbox. A hardened build can hold decoy code. Use: bun ${cfg.antiBla}/scripts/run.ts ${named} --work <dir> --rea "<command with {target}>".`);
   }
 }

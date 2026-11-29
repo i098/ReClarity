@@ -1,5 +1,7 @@
 # Auto-trigger
 
+This page is history. Each section is a dated check of the hook route, which is not current: the `rea` shim now judges each REA result ([install.md](install.md)). The `setup-clarity` hooks are optional and opt-in. The results stay as recorded.
+
 In the live check below, REA exited with code 1 because the ASAR header exceeded its 16 MiB limit.
 Claude Code sends a failed tool call as `PostToolUseFailure`, not `PostToolUse`.
 The installer registered the fence hook only for `PostToolUse`, so the capacity route did not run for that failure.

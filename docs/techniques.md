@@ -54,6 +54,38 @@ BLA 3.6.1 weaves decoy calls into real app classes. Each call sits behind a guar
 
 On the fixture app (REA 6.10.1, seed `s1`), the REA output on the clean copy goes from 64.4 MB to 58.3 MB with the literal-seed fold. The per-file record keeps only `alias-selections`; `primitive-bytes` and `primitive-candidates` clear. REA's own `semantic_precision.*` parameters (next-call controls) reduce the budget further only inside each limit: raising them 8 to 16 times did not clear `alias-selections` or `primitive-candidates`, and a 1,000,000 / 1 GiB budget made REA exit 1 in its worker.
 
+## BLA 3.3.0 to 3.6.1 additions: measured result
+
+One row per item of the BLA changelog after 3.2.2 that issue #63 lists. "Cleaned", "reported" and "not handled" mean what the run below showed, not what the code is meant to do. `not measured` means no run on this host covers it.
+
+Basis: the scout run for #63 hardened small fixtures with BLA 3.6.1 (seed `m1`). The run did `scan.ts`, then `sanitize.ts`, then `fold-js.ts`, then `scan.ts` again on each fixture, and compared the output of the program before and after. It ran on `main` at `b9b8efe` (the rows that name a PR also carry that PR's own measurement). The fixture names below are the folders of that run. BLA output is not in this repo. The tests named in the last column use small hand-built files.
+
+| Item (BLA version) | Result | Measured | Fixture and proof |
+| --- | --- | --- | --- |
+| MBA predicate forms: `Math.imul(...) ^ ... & 7` nests (3.3.1, 3.5.6) | cleaned in part | `opaque_predicate` 419 before; 163 predicates folded, 280 branches and 234 declarations dropped; 340,980 B to 111,879 B; output equal. 83 of 376 `Math.imul` forms stay, and the scan after gives 70 (text ids only, no predicate id). No scan id names MBA | `js/hard-base` (`bla harden --seed m1`, 2 files). No PR: the 83 forms are not fixed |
+| Digest in a `Uint32Array`, rolling shadow-heap latch (3.5.6) | cleaned | The predicates that read them fold with the rest (row above). The carrier declarations stay as live data: `new Uint32Array` 4 before, 4 after. No scan id names them | `js/hard-base`, same run |
+| ESM import hoisting for the self-seal carrier (3.3.0, 3.5.5) | cleaned | Before #92 the copy was a read view that threw `integrity check failed`. Now the copy runs and prints the same as the hardened build (`[11,30,77,10989] 11110`): `hard-esm-seal` 356,209 B to 113,227 B, `hard-esm-seal-sidecar` 358,234 B to 113,918 B, `readView: false`, scan after 70 | `js/hard-esm-seal`, `js/hard-esm-seal-sidecar` (`.mjs`; `--self-seal`, with and without `--sidecar-entangle`). [#92](https://github.com/i098/ReClarity/pull/92), `decide.test.ts` |
+| `scn1-<hex>` sidecar seed tag (3.4.0) | cleaned | `scan.ts` reports `sidecar_seal:1`. The entry hashes 6 sibling files, and ReClarity changes 5 of them. Before #92 the copy threw `integrity binding mismatch`. Now it prints `wasm 5`, as the hardened build does; 7,332,639 B to 120,553 B | `side-hard2` (`--sidecar-entangle`, no `--self-seal`). [#88](https://github.com/i098/ReClarity/pull/88), [#92](https://github.com/i098/ReClarity/pull/92) |
+| JVM class attribute for the decoy (3.4.0) | cleaned | Scan 60 before, 0 after; 12,616 B to 1,138 B; `java Hello` prints `sum=385` before and after | `fmt/hard/Hello.class` (`bla protect --intensity bankrupt`). [#93](https://github.com/i098/ReClarity/pull/93), `text-formats.test.ts` |
+| `.enclave` code island, PE (3.4.3) | cleaned | `enclave_code_island:1`, score 100 before and 0 after. 145,920 B of the section are zeroed, and the file keeps its size (146,944 B). Not run: the PE is a hand-built file that has only `ret` | `bin/hard/h.exe`. [#85](https://github.com/i098/ReClarity/pull/85), `formats.test.ts` |
+| `.enclave` code island, ELF (3.4.3) | cleaned | Same result: score 100 before and 0 after, the section header stays in `readelf -S`, and `ctypes.CDLL` loads the copy. BLA maps `.enclave` only into shared libraries: the PIE executable `bin/hard/h.elf` has none. BLA can plant the island with no section name (a PE with no free section slot, an ELF with no section headers): the scan does not report that case | `bin/hard/l.so`. [#85](https://github.com/i098/ReClarity/pull/85), `formats.test.ts` |
+| Load-time hook: SQLite (3.3.1 to 3.5.7) | file cleaned; hook not measured | `data.sqlite` 45,056 B to 12,288 B, `sqlite_honey:5` to 0, `integrity_check` `ok`, `items` count 3 before and after. A flipped byte in the file did not trip any loader of the fixture, so the hook was not seen to fire. The JS entry of `side-hard2` does not list the file | `side/dist/data.sqlite`, `side-hard2/data.sqlite`. Existing SQLite row above |
+| Load-time hook: DEX (3.3.1 to 3.5.7) | shield cleaned; hook not measured | `dex_shield:1` to 0; 16,840 B to 140 B; the copy has a valid Adler-32 and header size. The hook needs an Android loader, and this host has none | `dex/hard/classes.dex` (hand-built DEX 035). `bla322-formats.test.ts`, `proof.md` |
+| Load-time hook: GGUF (3.3.1 to 3.5.7) | cleaned | Scan 0 before the fix, 40 (`model_shield`) now, 0 after; 7,040 B to 96 B (equal to the unhardened input). The entry that hashes it runs on the copy (row `scn1`) | `side-hard2/model.gguf`. [#90](https://github.com/i098/ReClarity/pull/90), `data-formats.test.ts` |
+| Load-time hook: safetensors (3.3.1 to 3.5.7) | cleaned | `model_nesting_breaker:44` to 0; 9,824 B to 72 B. The entry runs on the copy | `side-hard2/model.safetensors`. Existing model row above |
+| Load-time hook: `.pyc` and Python (3.3.1 to 3.5.7) | `.pyc` cleaned; Python hook not measured; `loader.py` reported | `eng.pyc` scan 30 to 0, 7,926 B to 437 B, and `loader.py` prints the same lines with it. `loader.py` is not cleaned (scan 35 before and after). A changed `model.wasm` did not stop `loader.py`, so no Python digest check was seen to bind it | `side-hard2/eng.pyc`, `side-hard2/loader.py`. [#93](https://github.com/i098/ReClarity/pull/93), `text-formats.test.ts` |
+| Load-time hook: WASM (3.3.1 to 3.5.7) | cleaned | `wasm_export_flood:250`, `wasm_decoy_sections:9` to 0; 6,880,361 B to 553 B; the entry prints `wasm 5` before and after | `side-hard2/model.wasm`, `model.js`. Existing WASM row above |
+| SQLite trap columns, function form (3.5.0) | cleaned | `sqlite_honey:5` to 0 for both forms; 45,056 B to 12,288 B. Before: `pragma integrity_check` fails with `unknown function: enclave_unseal_payload()`. After: `ok`. `select count(*) from items` gives 3 in both | `sql/h-on.sqlite` (`bla protect --sqlite-eval-trap`), `sql/h-off.sqlite` as control. Existing SQLite row above |
+| BPE token amplifier | cleaned | 168 markers to 0, in a plain build and in a self-sealed build (before #84 and #92 a sealed build kept all 168). No scan id of its own: the scan reports `opaque_predicate` | `js/hard-base`, `js/hard-cjs-seal`, `js/hard-esm-seal-sidecar`. [#84](https://github.com/i098/ReClarity/pull/84), [#92](https://github.com/i098/ReClarity/pull/92) |
+| Call-graph labyrinth | cleaned | 80 functions to 0 in the same three builds; output equal. No scan id of its own | same |
+| Regex-worker tarpit | cleaned | 2 `regexSearchMagnet` magnets to 0 in the same three builds; output equal. No scan id of its own | same |
+
+What the table leaves open:
+
+- The 83 `Math.imul` forms that stay in the plain build. They cost nothing in REA's limit counts, but the scan after reads 70.
+- The load-time hooks of SQLite, DEX and Python. Nobody saw them fire, so the docs claim nothing about them.
+- The three exhaustion shields have no scan id. A scan of a build that keeps them gives no sign of them by name.
+
 ## What stays
 
 A clean copy keeps everything it cannot prove dead:

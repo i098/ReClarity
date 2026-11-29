@@ -3,37 +3,51 @@
 [![Featured in Awesome REA](https://img.shields.io/badge/Featured%20in-Awesome%20REA-yellow)](https://github.com/AIshihzong/awesome-reverse-engineer-anything)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-ReClarity is an **anti-BLA** skill and toolkit. [BLA](https://github.com/qybaihe/bla) (Blind LLM Agents) hardens a build with decoy code, fixed-limit floods and clean-looking shadow logic so that the AI reverse-engineering agent [REA](https://github.com/morluto/rea) fails. ReClarity scans a hardened build, removes the BLA decoys from a copy, and checks the copy by running it, so REA can analyze it again. BLA must keep program behavior the same, and ReClarity relies on that rule.
+ReClarity is an **anti-BLA** toolkit. [BLA](https://github.com/qybaihe/bla) (Blind LLM Agents) hardens a build with decoy code, fixed-limit floods and clean-looking shadow logic so that the AI reverse-engineering agent [REA](https://github.com/morluto/rea) fails. BLA must keep program behavior the same, so ReClarity cleans the BLA decoys from a copy and checks the copy by running it before REA reads it.
 
 **Agents:** follow [setup.md](setup.md) for exact setup steps from a clean machine.
+
+## Install
+
+```bash
+npx skills add i098/ReClarity --skill anti-bla -a claude-code -y
+(cd .claude/skills/anti-bla && bun install)
+bun .claude/skills/anti-bla/scripts/install.ts
+```
+
+Needs [Bun](https://bun.sh) and REA on `PATH`; coverage needs `bwrap`. The last command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. Details: [docs/install.md](docs/install.md).
+
+## Run
+
+```bash
+rea analyze-javascript-application app.asar
+```
+
+Replace `app.asar` with your build. The shim runs the real REA once for this command; every other `rea` command is plain REA. When REA hits a limit, one `[reclarity]` line on stderr names the verdict. Without the shim, run the manual `run.ts` command in [docs/usage.md](docs/usage.md#run).
+
+## What to expect
+
+- **Clean build:** REA reads the original once. No clean copy (`clear`).
+- **Large real build:** REA refuses, for example on an ASAR header over its limit. No clean copy, and the `[reclarity]` line names the REA setting that raises the limit (`limited-real`).
+- **BLA build:** ReClarity cleans a copy and runs the original and the copy in a sandbox. REA reads the copy when it lost bytes or entries and behaves like the original (`hardened`).
+
+The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usage.md#verdicts-of-runts).
+
+## ReClarity and LASIK
+
+![ReClarity and LASIK on BLA 3.6.1: of 5 JS seeds, LASIK gives 0 correct copies and ReClarity 4; of 3 release files, LASIK gives 2 and ReClarity 3](docs/lasik-vs-reclarity.svg)
+
+On BLA 3.2.1 and 3.5.9, [LASIK](https://github.com/pktq/lasik) gives the same counts (0 of 5, 2 of 3) and ReClarity gives 5 of 5 and 3 of 3. The 3.6.1 numbers are from the run on 2026-11-29 ([`bla-3.6.1.json`](docs/benchmark/results/bla-3.6.1.json)). In the 3.6.1 run, the `s4all` seed (`--self-seal`) gives ReClarity's read view, which does not run, so it counts as wrong. A weekly workflow runs the benchmark, with REA 6.10.1, on the newest `bla-agents` release and fails when a correct answer is lost or REA's status on the clean copy is worse. One run per cell, no agent run. The tables, plain REA, the method and the limits are in [docs/measured-comparison.md](docs/measured-comparison.md).
 
 ## Side by side: REA with BLA, and REA with BLA + ReClarity
 
 https://github.com/user-attachments/assets/2e0db108-73c8-4d9e-ab13-d5953bb93be3
 
-## Install
-
-```bash
-npx skills add i098/ReClarity --skill anti-bla --skill setup-clarity -a claude-code -y
-(cd .claude/skills/anti-bla && bun install)
-bun .claude/skills/setup-clarity/hooks/install.ts --target app.asar
-```
-
-Needs [Bun](https://bun.sh) and, for coverage, `bwrap`. Replace `app.asar` with your build. The last command adds the hooks to `.claude/settings.json`. Details: [docs/usage.md](docs/usage.md).
-
-## Run
-
-```bash
-bun .claude/skills/anti-bla/scripts/run.ts <target> --work .reclarity/work --rea "rea analyze-javascript-application {target}"
-```
-
-From a clone of this repository, use `skills/anti-bla/scripts/run.ts`.
-
 ## Start when REA runs: the `rea` shim judges the result
 
 https://github.com/user-attachments/assets/903bf115-3d72-4181-9e47-de52aae9f505
 
-The video shows the earlier route: after a failed REA call, a hook gave the `run.ts` command (recorded checks: [docs/auto-trigger.md](docs/auto-trigger.md)). The current route is the `rea` shim. `bun .claude/skills/anti-bla/scripts/install.ts` puts the shim before the real REA on `PATH` and wraps the MCP launchers of REA ([docs/install.md](docs/install.md)). For `rea analyze-javascript-application <path>`, the shim runs the real REA once, and `decide.ts` judges the result. Size alone, a scan score, or a hook never gives `hardened`.
+The video shows the earlier route: after a failed REA call, a hook gave the `run.ts` command (recorded checks: [docs/auto-trigger.md](docs/auto-trigger.md)). The current route is the `rea` shim: for `rea analyze-javascript-application <path>`, it runs the real REA once, and `decide.ts` judges the result. Size alone, a scan score, or a hook never gives `hardened`.
 
 ```mermaid
 flowchart TD
@@ -49,6 +63,15 @@ flowchart TD
     I --> J["The shim runs REA again, on the clean copy"]
 ```
 
+The `setup-clarity` hooks are optional. They stop an agent that obeys text in a target, and they do not start ReClarity:
+
+```bash
+npx skills add i098/ReClarity --skill setup-clarity -a claude-code -y
+bun .claude/skills/setup-clarity/hooks/install.ts --target app.asar
+```
+
+The last command adds the hooks to `.claude/settings.json`. Details: [docs/usage.md](docs/usage.md#optional-hooks-setup-clarity).
+
 ## BLA de-obfuscation: what it does
 
 - **Scan** a build for BLA trap shapes and report them with a score from 0 to 100. The score does not decide what REA reads.
@@ -58,48 +81,16 @@ flowchart TD
 - **Guard the budget** with token and time caps. REA runs once on the original. Only a `hardened` verdict runs REA again, on the clean copy.
 - **Treat target text as data.** Bait text is a finding, never an instruction.
 
-## Anti-BLA skills
-
-| Skill | Use it when |
-| --- | --- |
-| [`anti-bla`](skills/anti-bla/SKILL.md) | A REA run hits a capacity error, shows enclave or attestation words, or the target has BLA config files. It scans, cleans a copy and checks by running. |
-| [`untrusted-repo-read`](skills/untrusted-repo-read/SKILL.md) | A repository you must read carries text that gives orders to an AI. It writes a view copy where those spans are markers. |
-| [`setup-clarity`](skills/setup-clarity/SKILL.md) | You start a project that will get BLA-hardened builds. It installs hooks that enforce the anti-bla rules. |
-
-## Measured: ReClarity vs LASIK on BLA-hardened builds
-
-Correct means the program output equals the unhardened app's output (5 JS seeds, 3 release files):
-
-| BLA | Arm | JS seeds correct | Release files correct | Release ASAR header |
-| --- | --- | --- | --- | --- |
-| 3.2.1 | LASIK | 0 of 5 | 2 of 3 | 1 KB |
-| 3.2.1 | ReClarity | 5 of 5 | 3 of 3 | 0.7 KB |
-| 3.5.9 | LASIK | 0 of 5 | 2 of 3 | 20.0 MB |
-| 3.5.9 | ReClarity | 5 of 5 | 3 of 3 | 4.2 MB |
-| 3.6.1 | LASIK | 0 of 5 | 2 of 3 | 20.0 MB |
-| 3.6.1 | ReClarity | 4 of 5 | 3 of 3 | 0.7 KB |
-
-Newest BLA checked: 3.6.1 (`bla-agents`, run on 2026-11-29, [`docs/benchmark/results/bla-3.6.1.json`](docs/benchmark/results/bla-3.6.1.json)). A weekly workflow runs the benchmark, with REA 6.10.1, on the newest `bla-agents` release and fails when a correct answer is lost or REA's status on the clean copy is worse. In the 3.6.1 run, the `s4all` seed (`--self-seal`) gives ReClarity's read view, which does not run, so it counts as wrong. One run per cell, no agent run; plain REA, method and limits are in [docs/measured-comparison.md](docs/measured-comparison.md).
-
-## Verdicts of `run.ts`
-
-| Verdict | Meaning |
-| --- | --- |
-| `clear` | REA shows no limit. REA reads the original, with no clean copy. |
-| `limited-real` | REA hit a limit and the target is not proven hardened. The notes name each limit with the REA setting that raises it (`REA_ASAR_MAX_HEADER_BYTES`, or a `semantic_precision.*` field), or say that REA 6.10.1 names none. A plain ASAR with a large header gets no clean copy. |
-| `hardened` | The clean copy lost bytes or entries and behaves like the original. REA reads the copy; a limit that stays is named in the notes. |
-| `sealed` | The program checks its own bytes, so the clean copy is a read view. |
-
 ## Docs
 
-- [Usage](docs/usage.md): requirements, all commands, when REA runs call the skill.
+- [Usage](docs/usage.md): requirements, all commands, the verdicts, the skills, when REA runs call the skill.
 - [Techniques](docs/techniques.md): each BLA trap and its answer.
 - [Proof](docs/proof.md): A/B/C runs on a BLA 3.1.0 hardened sample, and the BLA 3.2.2 technique coverage table.
 - [Measured comparison](docs/measured-comparison.md): plain REA, LASIK and ReClarity.
 - [Risks](docs/risks.md): what ReClarity refuses and why.
 - [Architecture](docs/architecture.md): flow and tools.
 - [Auto-trigger](docs/auto-trigger.md): the live check (2026-11-25) of the hook that gave the `run.ts` command.
-- [Install and run](docs/install.md), [skills](docs/skills.md), [end-to-end recording](docs/e2e-recording.md).
+- [Install and run](docs/install.md), [end-to-end recording](docs/e2e-recording.md).
 
 ## Contribute
 

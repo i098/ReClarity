@@ -6,6 +6,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 ### Added (proof of the 11 checks, refs #71)
 - `docs/proof/`: the proof of the checks V1 to V11 of issue 71. Each file gives the subject, the command, the measured values and the verdict. The index names the findings: a plain ASAR with a large header gets a clean copy (V2, finding F1), and the four self-seal fixtures give `sealed`, not `hardened` (V6, finding F2).
 
+### Documented (README: one screen at the top, refs #55)
+- The README opens with one screen: what ReClarity does, the install of the `rea` shim, the `rea` command and the three results (clean build, large real build, BLA build). The install no longer adds the optional `setup-clarity` hooks; `docs/install.md` now has the same install block. The README shows the comparison with LASIK as one picture (`docs/lasik-vs-reclarity.svg`); the tables are in `docs/measured-comparison.md`. The manual `run.ts` command, the skills table and the verdict table moved from the README to `docs/usage.md`.
+
 ### Documented (diagrams show the current flow, refs #98)
 - The README diagram and `docs/architecture.mmd` (with its SVG) show the current flow: REA runs once, `decide.ts` judges the result with key 1 and key 2, and only `hardened` runs REA again on the clean copy. README, `docs/` and `SKILL.md` no longer say that a scan score, a hook or a retry after a capacity error decides the verdict. `references/signatures.md` gives `asar_header_flood` its weight 25.
 

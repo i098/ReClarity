@@ -1,10 +1,12 @@
 # Install
 
 ```bash
-npx skills add i098/ReClarity --skill anti-bla
+npx skills add i098/ReClarity --skill anti-bla -a claude-code -y
+(cd .claude/skills/anti-bla && bun install)
+bun .claude/skills/anti-bla/scripts/install.ts
 ```
 
-Needs [Bun](https://bun.sh) and, for coverage, `bwrap`. See [docs/usage.md](usage.md).
+Needs [Bun](https://bun.sh) and REA on `PATH`; coverage needs `bwrap`. See [docs/usage.md](usage.md).
 
 **Agents:** follow [setup.md](../setup.md) to install the tools, run the tests and install the skill.
 

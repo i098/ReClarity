@@ -52,3 +52,16 @@ Two remedies are possible, and the fix belongs to the worker of `decide.ts`:
 
 - The two shapes are hand-built with the plan's probe scripts, not real BLA output. Shape B has no BLA signature beyond the entry count.
 - The seconds come from a host at load average about 100 on 96 cores.
+
+## Fix check (2026-11-29, refs #102)
+
+`decide.ts` now makes a clean copy for a flood of 100 entries or more only when `scan.ts` `blaWroteAsar` finds a second fact that BLA wrote the archive: an entry with a decoy name (`enclave`, `tee`, `attestation`) or an entry with a shield tag. Remedy 2 was not used. It keeps the dropped entries only when the copy fails the run proof, and the run of shape B passes when its program does not read `data/`.
+
+The same harness ran each row on `main` at `1bbd26d` and on the fix, with REA 6.10.1.
+
+| Target | Before | REA calls | Bytes | After | REA calls | Bytes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Shape B: 100,000 files under `data/`, header 25,687,091 B | `hardened` | 2 | 30,664,985 to 221 | `limited-real` | 1 | no copy |
+| The ASAR of V5: 48,000 entries under `enclave/shards/`, header 20,006,293 B | `hardened` | 2 | 24,450,715 to 214,599 | `hardened` | 2 | 24,450,715 to 214,599 |
+
+After the fix, the notes of shape B end with `key 2 off: the ASAR header is 25687091 B and REA admits 16777216 B. The flood rule finds 100000 entries to drop, but no entry has a decoy name or a shield tag, so size and entry count alone are no sign of a hardened build, and no clean copy is made. Set REA_ASAR_MAX_HEADER_BYTES to at least 25687091 (REA 6.10.1 accepts up to 268435456) to read the original.` The hash of each original is the same before and after the run. `decide.test.ts` covers shape B ("a plain ASAR with 100,000 files under `data/` and a header over REA's limit").

@@ -3,6 +3,10 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Fixed (a plain flood makes no copy, and a sealed copy that runs is hardened, refs #102, refs #103)
+- `decide.ts`, `sanitize.ts`: size and entry count alone make no clean copy. An ASAR with a flood of 100 entries or more gets one only when `scan.ts` `blaWroteAsar` finds that BLA wrote it: an entry with a decoy name (`enclave`, `attestation`) or an entry with a shield tag. Before, a plain ASAR with 100,000 files under `data/` and a header over 16 MiB lost those files and gave `hardened`. Now each limit kind of REA gives `limited-real`, REA reads the original once, a refusal at the header gate still names `REA_ASAR_MAX_HEADER_BYTES`, and `sanitize.ts <target> <copy>` copies the same plain archive unchanged.
+- `fold-js.ts`, `decide.ts`: a run decides for a sealed build, not the seal text. `foldPath()` reports `readView: true` only for a copy folded with `cutSeal` off, and `decide.ts` no longer gives `sealed` because the text of a seal check stays in the copy. A self-sealed BLA 3.6.1 build gives `hardened` when its copy runs with the same output as the original (before: `sealed`). A copy that fails the proof stays a read view with the verdict `sealed`.
+
 ### Added (proof of the 11 checks, refs #71)
 - `docs/proof/`: the proof of the checks V1 to V11 of issue 71. Each file gives the subject, the command, the measured values and the verdict. The index names the findings: a plain ASAR with a large header gets a clean copy (V2, finding F1), and the four self-seal fixtures give `sealed`, not `hardened` (V6, finding F2).
 

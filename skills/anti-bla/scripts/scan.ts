@@ -3,7 +3,7 @@
 // Shapes are pinned to BLA_VERSION (references/signatures.md). Reads only; never runs target code.
 import { lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
-import { openAsar } from "./lib/asar.ts";
+import { openAsar, type OpenAsar } from "./lib/asar.ts";
 import { findApkDecoys, findDartDecoys } from "./lib/dart.ts";
 import { cleanEvm, cleanEvmHex } from "./lib/evm.ts";
 import { MAX_APK_FILE, MAX_EVM_FILE, MAX_PCAP_FILE, dataKind } from "./lib/formats.ts";
@@ -22,7 +22,7 @@ import { BAIT, DIRECTIVE } from "./lib/trap.ts";
 import { extractBundle, isPyInstaller } from "./lib/pybox.ts";
 import { cleanDex, cleanIl2cpp, dotnetTrailerStart, isDexXref, shieldFileId, zipHits } from "./lib/bla322.ts";
 import { readZip } from "./lib/zip.ts";
-import { SHIELD_MARKER } from "./lib/textfmt.ts";
+import { SHIELD_MARKER, SHIELD_ONE } from "./lib/textfmt.ts";
 
 /** Newest BLA that the benchmark checked (docs/benchmark/results). The shapes in references/signatures.md come from 3.2.2; 3.5.x and 3.6.1 samples were checked later. */
 export const BLA_VERSION = "3.6.1";
@@ -106,6 +106,18 @@ export function floodEntries<T extends { path: string; node: { size?: number; un
     }
   }
   return { entries: [...out], groups: repeated, subtrees };
+}
+
+/** A path segment that starts with one of BLA's enclave decoy names. BLA's flood in an ASAR sits under such a directory (`enclave/shards/...`). */
+export const DECOY_NAME = /(^|\/)(enclave|attestation)[^/]*/i;
+/**
+ * A second fact that BLA wrote the archive, next to its flood finding: an entry with a decoy name (`DECOY_NAME`), or an entry of at most MAX_JS bytes
+ * that holds a shield tag (`SHIELD_ONE`). Size and entry count alone are no sign of a hardened build, so `decide.ts` and `sanitize.ts` drop a flooded ASAR only with this fact.
+ * shortcut: a file that quotes a marker counts too (`AKIAIOSFODNN7EXAMPLE` is AWS's example key, and BLA's tags appear in write-ups); upgrade when a plain build with such a file in a flooded ASAR shows up.
+ */
+export function blaWroteAsar(asar: OpenAsar): boolean {
+  if (asar.files.some((f) => DECOY_NAME.test(f.path))) return true;
+  return asar.files.some((f) => !f.node.unpacked && f.node.link === undefined && (f.node.size ?? 0) <= MAX_JS && SHIELD_ONE.test(asar.read(f).toString("latin1")));
 }
 
 export interface Finding {

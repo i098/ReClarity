@@ -315,7 +315,12 @@ function decorativeInit(call: AnyNode, rest: string): boolean {
     }
   }
   const isGlobalRef = (n: AnyNode | undefined) => n?.type === "Identifier" && ((galias.has(n.name) && !tainted.has(n.name)) || (!local.has(n.name) && (n.name === "window" || n.name === "globalThis")));
-  const privateName = (a?: AnyNode) => a?.type === "Literal" && typeof a.value === "string" && !rest.includes(a.value);
+  // a listener on a name that other code only listens on too never runs: a listener starts no event
+  const privateName = (a?: AnyNode, listener = false) => {
+    if (a?.type !== "Literal" || typeof a.value !== "string") return false;
+    const text = listener ? rest.replace(new RegExp(`addEventListener\\(\\s*(["'\`])${a.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`, "g"), "") : rest;
+    return !text.includes(a.value);
+  };
   const counted = (x: AnyNode): boolean => {
     if (x.type !== "ForStatement" || x.init?.type !== "VariableDeclaration" || x.init.declarations.length !== 1) return false;
     const { id, init } = x.init.declarations[0]!;
@@ -337,7 +342,7 @@ function decorativeInit(call: AnyNode, rest: string): boolean {
     if (m === "defineProperty") return onObject && privateName(b) && isGlobalRef(a);
     if (m === "freeze") return onObject && (a?.type === "ObjectExpression" || a?.type === "ArrayExpression");
     const recv = c.object.type === "Identifier" ? c.object.name : "";
-    if (m === "addEventListener") return isGlobalRef(c.object) && privateName(a);
+    if (m === "addEventListener") return isGlobalRef(c.object) && privateName(a, true);
     if (m === "getBuiltinModule") return recv === "process" && !local.has(recv) && a?.type === "Literal" && (a.value === "node:crypto" || a.value === "crypto" || a.value === "node:inspector");
     const ea = c.object;
     if ((m === "join" || m === "includes") && ea.type === "MemberExpression" && !ea.computed && ea.property.type === "Identifier" && ea.property.name === "execArgv" && ea.object.type === "Identifier" && ea.object.name === "process" && !local.has("process")) return true;
@@ -519,12 +524,55 @@ function flatConstant(e: AnyNode | null | undefined): boolean {
 }
 
 /**
- * Statements of an inline classic script that run a call whose result nothing reads: `var X = f(1) ^ g(2);`
- * (BLA 3.6.1: the digest that the seed checks, and an exclusive or of two decoy calls). X is cut only when
- * each proof holds:
- * - nothing reads X, in this script or in another one;
- * - every callee is a function of this script that is bound once. It has no `this`, and it constructs only an
- *   array. Its free names are declarations of this script that stand before X, or builtins that only compute;
+ * `fn` has no `this`, no `with`, no dynamic `import()`, no tagged template, and it constructs only an array.
+ * `strict` (a call statement inside a function, which can run any number of times) also needs: no `await`, no `yield`,
+ * no clock or dice (`Math.random`), no write to a name outside it (a member write counts as a write to the root of the
+ * member chain), no `delete`, and every call on a member rooted in a local or in a builtin that only computes.
+ * A statement at the top of the code runs once, so the probe run is its proof and `strict` is off.
+ */
+function computeOnly(fn: AnyNode, local: Set<string>, strict: boolean): boolean {
+  if (fn.type !== "FunctionDeclaration" || (strict && (fn.async || fn.generator))) return false;
+  let ok = true;
+  walk(fn, (x) => {
+    if (["ThisExpression", "WithStatement", "ImportExpression", "TaggedTemplateExpression"].includes(x.type) || (strict && (x.type === "AwaitExpression" || x.type === "YieldExpression"))) ok = false;
+    else if (x.type === "NewExpression") ok &&= x.callee.type === "Identifier" && !local.has(x.callee.name) && ARRAY_CONSTRUCTOR.has(x.callee.name) && x.arguments.every((a) => a.type === "Literal");
+    else if (!strict) return;
+    else if (x.type === "AssignmentExpression" || x.type === "UpdateExpression") {
+      const target = x.type === "AssignmentExpression" ? x.left : x.argument;
+      const root = target.type === "Identifier" || target.type === "MemberExpression" ? rootName(target) : undefined;
+      ok &&= root !== undefined && local.has(root);
+    } else if (x.type === "UnaryExpression" && x.operator === "delete") ok = false;
+    else if (x.type === "MemberExpression" && !x.computed && x.object.type === "Identifier" && x.object.name === "Math" && x.property.type === "Identifier" && x.property.name === "random") ok = false;
+    else if (x.type === "CallExpression" && x.callee.type === "MemberExpression") {
+      const root = rootName(x.callee);
+      ok &&= root !== undefined && (local.has(root) || COMPUTE_BUILTINS.has(root));
+    }
+  });
+  return ok;
+}
+
+/** Every use of a name in `data` inside `fn` reads a member of it: `data[i]`, `data.length`. Nothing passes the value on or calls it. */
+function readsMembersOnly(fn: AnyNode, data: Set<string>): boolean {
+  const visit = (n: AnyNode, parent?: AnyNode): boolean => (n.type === "Identifier" && data.has(n.name) && !(parent?.type === "MemberExpression" && parent.object === n)) ? false : kids(n).every((k) => visit(k, n));
+  return visit(fn);
+}
+
+/**
+ * Every use of the free name `name` in `fn` is the callee of a call (`fetch("/x")`). The probe context defines no such
+ * name, so a run that ends without a throw never reached that call; the name cannot steer a branch.
+ */
+function onlyCalled(fn: AnyNode, name: string): boolean {
+  const visit = (n: AnyNode, parent?: AnyNode): boolean => (n.type === "Identifier" && n.name === name && !(parent?.type === "CallExpression" && parent.callee === n)) ? false : kids(n).every((k) => visit(k, n));
+  return visit(fn);
+}
+
+/**
+ * Statements that run a call whose result nothing reads: `var X = f(1) ^ g(2);` (BLA 3.6.1: the digest that the seed
+ * checks, and an exclusive or of two decoy calls), or a call statement `f(1) ^ g(2);` in any statement list. X is cut
+ * only when each proof holds:
+ * - nothing reads X, in this script or in another one (a declaration; a call statement has no X);
+ * - every callee is a function of this code that is bound once (`computeOnly`). Its free names are functions of this
+ *   code that are bound once, declarations of this code, or builtins that only compute;
  * - no kept statement and no other script of the page names a function or a value of that closure;
  * - a run of the statements with those declarations ends without a throw: strict mode, every builtin frozen,
  *   and the global object unchanged.
@@ -561,16 +609,14 @@ function unusedCalls(code: string, seedNames: string[], other: string[]): AnyNod
     for (const name of c.fns) {
       const fn = fnOf.get(name)!;
       const local = declaredIn(fn);
-      walk(fn, (x) => {
-        if (["ThisExpression", "WithStatement", "ImportExpression", "TaggedTemplateExpression"].includes(x.type)) ok = false;
-        else if (x.type === "NewExpression") ok &&= x.callee.type === "Identifier" && !local.has(x.callee.name) && ARRAY_CONSTRUCTOR.has(x.callee.name) && x.arguments.every((a) => a.type === "Literal");
-      });
+      walk(fn, (x) => void (x.type === "FunctionDeclaration" && x !== fn && x.id && local.add(x.id.name)));
+      if (!computeOnly(fn, local, c.nested)) ok = false;
       for (const u of new Set(uses(fn))) {
         if (local.has(u) || u === name || c.fns.has(u)) continue;
         if (rebound.has(u)) ok = false;
         else if (fnOf.has(u)) (c.names.add(u), c.fns.add(u));
         else if (stateOf.has(u)) (c.names.add(u), c.data.add(stateOf.get(u)!));
-        else if (!COMPUTE_BUILTINS.has(u)) ok = false;
+        else if (!COMPUTE_BUILTINS.has(u) && !onlyCalled(fn, u)) ok = false;
       }
     }
     if (ok && c.nested) {

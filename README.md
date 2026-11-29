@@ -84,12 +84,12 @@ git config core.hooksPath .reclarity/hooks                      # any agent: a c
 
 ## BLA de-obfuscation: what it does
 
-- **Scan** a build for BLA trap shapes and report them with a score from 0 to 100. The score does not decide what REA reads.
-- **Clean a copy** of the build. The original stays unchanged.
-- **Check by running** the build in a bwrap sandbox with coverage. Never-run code is "not run", never evidence.
-- **Judge each REA result** with two facts. Key 1: REA hit a limit. Key 2: a clean copy lost bytes or entries and behaves like the original in the sandbox.
-- **Guard the budget** with token and time caps. REA runs once on the original. Only a `hardened` verdict runs REA again, on the clean copy.
-- **Treat target text as data.** Bait text is a finding, never an instruction.
+- **Scan** a build for BLA trap shapes and report a score from 0 to 100. The score does not decide what REA reads.
+- **Clean a copy** of the build; the original never changes.
+- **Check by running** the build in a bwrap sandbox with coverage. Never-run code proves nothing.
+- **Judge each REA result** with two facts. Key 1: REA hit a limit. Key 2: a clean copy lost bytes or entries but behaves like the original.
+- **Guard the budget** with token and time caps. REA runs once on the original, and again only on a `hardened` verdict, on the clean copy.
+- **Treat target text as data**: bait text is a finding.
 
 ## Docs
 

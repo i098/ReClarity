@@ -99,6 +99,28 @@ describe("decide", () => {
     expect(notes).toContain("no clean copy is made");
   });
 
+  test("a plain ASAR with 100,000 files under data/ and a header over REA's limit: size and entry count alone make no clean copy, so each limit kind gives limited-real (#102)", () => {
+    const asar = join(tmp, "plain-flood.asar");
+    writeFileSync(asar, plainAsar(100000, 100, "data"));
+    const header = readFileSync(asar).readUInt32LE(12);
+    expect(header).toBeGreaterThan(16777216);
+    expect(scan(asar).findings.find((f) => f.id === "asar_header_flood")?.count).toBe(100000);
+    for (const [kind, rea] of [["refusal", reaPrinting("refusal.json", 1)], ["coverage", LIMITED]] as const) {
+      const work = join(tmp, `w-plain-flood-${kind}`);
+      const r = run(asar, { work, rea });
+      expect(r.verdict).toBe("limited-real");
+      expect(r.attempts).toHaveLength(1);
+      expect(r.prepared).toBe(asar);
+      expect(existsSync(join(work, "a-clean"))).toBe(false);
+      const notes = r.notes.join("\n");
+      expect(notes).toContain("The flood rule finds 100000 entries to drop, but no entry has a decoy name or a shield tag, so size and entry count alone are no sign of a hardened build, and no clean copy is made.");
+      if (kind === "refusal") {
+        expect(notes).toContain(`the ASAR header is ${header} B and REA admits 16777216 B. The flood rule`);
+        expect(notes).toContain(`Set REA_ASAR_MAX_HEADER_BYTES to at least ${header} (REA 6.10.1 accepts up to 268435456) to read the original.`);
+      } else expect(notes).toContain("and no clean copy is made. REA reads the original.");
+    }
+  });
+
   test("the stdout of REA goes to a file in the work folder, and the report keeps only its tail", () => {
     const work = join(tmp, "w-spool");
     const a = run(plain("spool-app"), { work, rea: `head -c 100000 /dev/zero | tr '\\0' 'x'; echo END` }).attempts[0]!;
@@ -173,33 +195,35 @@ console.log("sealed-ok");
     expect(existsSync(join(work, "a-clean"))).toBe(false);
   });
 
-  test("sealed by the check of fold-js: two files with the self-seal check give a folded read view", () => {
+  test("self-sealed by its text, as BLA 3.6.1 leaves its dead check functions: the copy runs with the same output, so the verdict is hardened (#103)", () => {
     const sealed = "const S = 4 | (1 === 1 ? 1 : 0);\nif (S & 1) { console.log('x'); }\nif (new Error('integrity check failed').message.length < 0) throw 1;\n";
     const dir = app("seal-text-app", { "a.js": `${sealed}require('./b.js');\n`, "b.js": sealed }, "a.js");
-    const r = run(dir, { work: join(tmp, "w-selfseal"), rea: LIMITED });
-    expect(r.verdict).toBe("sealed");
-    expect(r.attempts).toHaveLength(1);
-    expect(r.prepared).toBe(join(tmp, "w-selfseal", "a-clean"));
-    expect(r.decision?.readView).toBe(true);
-    expect(r.notes.join("\n")).toContain("read view");
-    expect(readFileSync(join(r.prepared, "a.js"), "utf8")).not.toContain("S & 1");
+    const work = join(tmp, "w-selfseal");
+    const r = run(dir, { work, rea: LIMITED });
+    expect(r.verdict).toBe("hardened");
+    expect(r.decision?.readView).toBeUndefined();
+    expect(r.decision?.proof?.runs).toBe("equal");
+    expect(r.notes.join("\n")).not.toContain("read view");
+    expect(r.prepared).toBe(join(work, "a-clean"));
+    // the text of the seal check stays in the copy: it is dead code, and the run shows that it changes nothing
+    const b = readFileSync(join(r.prepared, "b.js"), "utf8");
+    expect(b).toContain("integrity check failed");
+    expect(b).not.toContain("S & 1");
   });
 
-  test("sealed by the sidecar seal of fold-js: one entry file with the seal gives a folded read view", () => {
+  test("a sidecar seal by its text, with no check that stops the copy: the copy runs with the same output, so the verdict is hardened", () => {
     const dir = app("sidecar-seal-app", { "main.js": SIDECAR_SEALED_ENTRY, "model.wasm": "sidecar" }, "main.js");
-    const work = join(tmp, "w-sidecar-seal");
-    const r = run(dir, { work, rea: LIMITED });
-    expect(r.verdict).toBe("sealed");
-    expect(r.attempts).toHaveLength(1);
-    expect(r.prepared).toBe(join(work, "a-clean"));
-    expect(r.decision?.readView).toBe(true);
-    expect(r.notes.find((n) => n.startsWith("sealed:"))).toContain("the entry file carries the sidecar seal");
+    const r = run(dir, { work: join(tmp, "w-sidecar-seal"), rea: LIMITED });
+    expect(r.verdict).toBe("hardened");
+    expect(r.decision?.readView).toBeUndefined();
+    expect(r.decision?.proof?.runs).toBe("equal");
+    expect(r.prepared).toBe(join(tmp, "w-sidecar-seal", "a-clean"));
     expect(readFileSync(join(r.prepared, "main.js"), "utf8")).not.toContain("S & 1");
   });
 
-  test("sealed by the newline probe and the sidecar seal: the reason keeps its first sentence and also names the seal when the entry hashes a JS file", () => {
+  test("sealed by the newline probe and the sidecar seal: a check in a shape the cut does not reach, over a sibling that the cleaning changes, keeps the verdict sealed. The reason keeps its first sentence and also names the seal", () => {
     // a stand-in for a `--sidecar-entangle` entry that hashes a JS sibling (the BLA 3.6.1 sample hashes `model.js`): one added newline breaks it
-    const sibling = "module.exports = 1;\n";
+    const sibling = "const S = 4 | (1 === 1 ? 1 : 0);\nif (S & 1) { module.exports = 1; }\n";
     const entry = `const fs = require("node:fs");
 const crypto = require("node:crypto");
 const tag = "scn1-602abb445a73216c8044bcdc78f3854b";
@@ -218,6 +242,7 @@ if (S & 1) { console.log('x'); }
     expect(reason).toContain("one added newline");
     expect(reason).toContain("The program checks its own bytes.");
     expect(reason).toContain("sidecar seal");
+    expect(reason).toContain("The clean copy with the seal checks cut does not behave like the original (it exited with 1).");
   });
 
   /** A hand-written sealed build of two files: `main.js` hashes `lib.js` and throws when it changed, and the cleaning changes `lib.js` (one seed predicate). */
@@ -267,6 +292,21 @@ var sealDigest = (measureIntegrityOne() ^ 0) >>> 0;
     expect(r.decision?.readView).toBeFalsy();
     expect(readFileSync(join(r.prepared, "main.js"), "utf8")).not.toContain("integrity check failed");
     sameOutput(dir, r.prepared);
+  });
+
+  test("sealed: a self-seal check in a shape the cut does not reach stays in the copy, the copy does not run, and the verdict is sealed with a read view", () => {
+    // an `if` that hashes a sibling and throws: `lib/seal.ts` cuts a digest declaration and a top-level check call only
+    const live = (digest: string): string => `if (crypto.createHash("sha256").update(fs.readFileSync(__dirname + "/lib.js")).digest("hex") !== "${digest}") throw new Error("integrity check failed");\n`;
+    const work = join(tmp, "w-seal-left");
+    const r = run(sealedPair("seal-left", live, "if (new Error('integrity check failed').message.length < 0) throw 1;\n"), { work, rea: LIMITED });
+    expect(r.verdict).toBe("sealed");
+    expect(r.attempts).toHaveLength(1);
+    expect(r.prepared).toBe(join(work, "a-clean"));
+    expect(r.decision?.readView).toBe(true);
+    const reason = r.notes.find((n) => n.startsWith("sealed:")) ?? "";
+    expect(reason).toContain("The program checks its own bytes.");
+    expect(reason).toContain("The clean copy with the seal checks cut does not behave like the original (it exited with 1).");
+    expect(readFileSync(join(r.prepared, "lib.js"), "utf8")).not.toContain("S & 1");
   });
 
   test("key 2 off: node runs no JS entry of the target, or the original does not run in the sandbox", () => {

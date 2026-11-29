@@ -7,7 +7,7 @@ import { buildAsar, openAsar } from "../scripts/lib/asar.ts";
 import { findSentinels } from "../scripts/lib/fuses.ts";
 import { sanitize } from "../scripts/sanitize.ts";
 import { scan } from "../scripts/scan.ts";
-import { floodAsar, fuseBinary, readFixture } from "./fixtures/make.ts";
+import { floodAsar, fuseBinary, plainAsar, readFixture } from "./fixtures/make.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "antibla-san-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -28,11 +28,19 @@ describe("sanitize", () => {
     expect(scan(join(tmp, "out1", "app.asar")).score).toBe(0);
   });
 
+  test("ASAR: a plain flood of 100 or more entries is copied unchanged: size and entry count alone are no sign of a hardened build (#102)", () => {
+    const src = join(tmp, "plain-flood.asar");
+    writeFileSync(src, plainAsar(150, 100, "data"));
+    const r = sanitize(src, join(tmp, "out-flood-next"));
+    expect(r.actions[0]!.kind).toBe("copied-asar-unchanged");
+    expect(sha(join(tmp, "out-flood-next", "plain-flood.asar"))).toBe(sha(src));
+  });
+
   test("ASAR: header over 16 MiB from repeated short-path tiny entries is cut under the limit, no env raise", () => {
     const real = Buffer.from("console.log(1)");
     const pad = "x".repeat(30000);
     const entries = [{ path: "dist/main.js", node: {}, data: real }];
-    for (let i = 0; i < 600; i++) entries.push({ path: `d/f${i}.js`, node: { integrity: { hash: "ab" }, pad } as never, data: Buffer.from("1") });
+    for (let i = 0; i < 600; i++) entries.push({ path: `enclave/d/f${i}.js`, node: { integrity: { hash: "ab" }, pad } as never, data: Buffer.from("1") });
     const src = join(tmp, "big.asar");
     writeFileSync(src, buildAsar(entries));
     const r = sanitize(src, join(tmp, "out9"));
@@ -51,8 +59,8 @@ describe("sanitize", () => {
   test("ASAR: hashless and empty tiny floods over 16 MiB are cut, and the note names the groups", () => {
     const pad = "x".repeat(30000);
     const entries = [{ path: "dist/main.js", node: {}, data: Buffer.from("console.log(1)") }] as { path: string; node: never; data: Buffer }[];
-    for (let i = 0; i < 300; i++) entries.push({ path: `d/f${i}.js`, node: { pad } as never, data: Buffer.from("1") });
-    for (let i = 0; i < 300; i++) entries.push({ path: `e/g${i}.js`, node: { pad } as never, data: Buffer.alloc(0) });
+    for (let i = 0; i < 300; i++) entries.push({ path: `enclave/d/f${i}.js`, node: { pad } as never, data: Buffer.from("1") });
+    for (let i = 0; i < 300; i++) entries.push({ path: `enclave/e/g${i}.js`, node: { pad } as never, data: Buffer.alloc(0) });
     for (const c of ["a", "b"]) for (let i = 0; i < 60; i++) entries.push({ path: `k${c}/h${i}.js`, node: { pad } as never, data: Buffer.from(c) });
     const src = join(tmp, "nohash.asar");
     writeFileSync(src, buildAsar(entries));
@@ -62,8 +70,8 @@ describe("sanitize", () => {
     expect(out.files.filter((f) => f.path.startsWith("k")).length).toBe(120);
     out.close();
     expect(r.reaEnv.REA_ASAR_MAX_HEADER_BYTES).toBeUndefined();
-    expect(r.actions[0]!.detail).toContain("300 repeated, 1 B each, e.g. d/f0.js, d/f1.js, d/f2.js");
-    expect(r.actions[0]!.detail).toContain("300 repeated, 0 B each, e.g. e/g0.js");
+    expect(r.actions[0]!.detail).toContain("300 repeated, 1 B each, e.g. enclave/d/f0.js, enclave/d/f1.js, enclave/d/f2.js");
+    expect(r.actions[0]!.detail).toContain("300 repeated, 0 B each, e.g. enclave/e/g0.js");
   });
 
   test("ASAR: a kept entry with an enclave-like name is reported as a suspect and stays in the archive", () => {

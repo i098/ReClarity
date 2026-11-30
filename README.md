@@ -3,6 +3,8 @@
 [![Featured in Awesome REA](https://img.shields.io/badge/Featured%20in-Awesome%20REA-4f46e5?style=flat-square)](https://github.com/AIshihzong/awesome-reverse-engineer-anything)
 [![License: MIT](https://img.shields.io/badge/license-MIT-475569?style=flat-square)](LICENSE)
 
+[English](README.md) | [العربية](README.ar.md) | [中文](README.zh.md) | [Français](README.fr.md) | [Русский](README.ru.md) | [Español](README.es.md)
+
 ReClarity is an **anti-BLA** toolkit. [BLA](https://github.com/qybaihe/bla) (Blind LLM Agents) hardens a build with decoy code, fixed-limit floods and clean-looking shadow logic so that the AI reverse-engineering agent [REA](https://github.com/morluto/rea) fails. BLA must keep program behavior the same, so ReClarity cleans the BLA decoys from a copy and checks the copy by running it before REA reads it.
 
 **Agents:** follow [setup.md](setup.md) for exact setup steps from a clean machine.
@@ -16,7 +18,7 @@ npx skills add i098/ReClarity --skill anti-bla -a universal -y
 bun .agents/skills/anti-bla/scripts/install.ts
 ```
 
-The second command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. It needs no agent and no hook. If it says the shim is not first on `PATH`, add the line it prints to your shell profile. Other agents, hooks, `--check` and `--remove`: [docs/install.md](docs/install.md).
+The second command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. It needs no agent and no hook. When no `PATH` folder before REA is writable, it adds one marked `PATH` line to your shell profiles, so every new shell runs ReClarity when REA runs. `RECLARITY=off` gives plain REA. Other agents, hooks, `--check` and `--remove`: [docs/install.md](docs/install.md).
 
 ## Run
 
@@ -51,10 +53,6 @@ Method, per-format table and limits: [docs/bla-3.7.0-results.md](docs/bla-3.7.0-
 ![ReClarity and LASIK on BLA 3.6.1: of 5 JS seeds, LASIK gives 0 correct copies and ReClarity 5; of 3 release files, LASIK gives 2 and ReClarity 3](docs/lasik-vs-reclarity.svg)
 
 Tables, method and limits: [docs/measured-comparison.md](docs/measured-comparison.md).
-
-## Reproduce
-
-`bun docs/benchmark/bench-lasik.ts --bla 3.6.1=$(command -v bla) --lasik /tmp/tools/lasik/dist/cli.js --work /tmp/bench --out /tmp/bench.json`: tool setup and run time in [docs/measured-comparison.md](docs/measured-comparison.md#reproduce).
 
 ## Side by side: REA with BLA, and REA with BLA + ReClarity
 

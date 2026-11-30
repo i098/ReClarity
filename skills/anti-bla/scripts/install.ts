@@ -2,9 +2,10 @@
 // Install ReClarity for REA. No hook and no agent settings are touched.
 //   bun install.ts [--bin <dir>]   copy the shim `rea` before the real REA on PATH, wrap the MCP launcher of REA, and run `bun install` in the skill folder when acorn is missing
 //   bun install.ts --check         report both; exit 1 when one is missing
-//   bun install.ts --remove        take the shim and the wrap away: plain REA again
-// The shim goes in a PATH folder that comes before the real REA (or `--bin`). A shell profile is never edited:
-// when no such folder is writable, the shim goes to ~/.local/bin and the PATH line to add is printed.
+//   bun install.ts --remove        take the shim, the wrap and the PATH line away: plain REA again
+// The shim goes in a PATH folder that comes before the real REA (or `--bin`). When no such folder is writable, the shim goes to ~/.local/bin
+// and one marked PATH line is added to the shell profiles that exist (`.bashrc`, `.bash_profile`, `.zshrc`, `.profile`, fish; `.bashrc` and `.profile` when none), so a new shell runs the shim first.
+// A shell that reads no profile (`bash -c`) needs the PATH line itself. `RECLARITY=off` bypasses the shim.
 // The MCP launchers come from `rea setup --dry-run --json` (REA's own report) and are changed with `rea mcp add --command`,
 // so REA writes each client's file in its own format, with a backup. A wrapped launcher is `bun mcp-proxy.ts -- <original>`.
 import { accessSync, chmodSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -48,6 +49,37 @@ const isDir = (dir: string): boolean => {
     return false;
   }
 };
+
+/** The one line that install.ts adds to a shell profile ends with this mark, so `--remove` finds exactly that line. */
+const LINE_MARK = "# reclarity-shim";
+const PROFILES = [".bashrc", ".bash_profile", ".zshrc", ".profile", join(".config", "fish", "config.fish")].map((p) => join(homedir(), p));
+/** shortcut: a folder name with `"`, `$` or a backtick is not escaped; upgrade when a user installs there. */
+const pathLine = (profile: string, dir: string): string => {
+  const d = dir === homedir() || dir.startsWith(`${homedir()}/`) ? `$HOME${dir.slice(homedir().length)}` : dir;
+  return `${profile.endsWith(".fish") ? `set -gx PATH "${d}" $PATH` : `export PATH="${d}:$PATH"`} ${LINE_MARK}`;
+};
+/** Put the PATH line at the end of each profile that exists (of a HOME with none, `.bashrc` and `.profile` are made). Returns each file and whether it changed. */
+function addPathLine(dir: string): [string, boolean][] {
+  const existing = PROFILES.filter(existsSync);
+  return (existing.length ? existing : [PROFILES[0]!, PROFILES[3]!]).map((f) => {
+    const text = existsSync(f) ? readFileSync(f, "utf8") : "";
+    const kept = text.split("\n").filter((l) => !l.endsWith(LINE_MARK)).join("\n");
+    const next = `${kept && !kept.endsWith("\n") ? `${kept}\n` : kept}${pathLine(f, dir)}\n`;
+    if (next !== text) writeFileSync(f, next);
+    return [f, next !== text];
+  });
+}
+/** Delete the marked lines from the profiles. Returns the files that changed. */
+function stripPathLines(): string[] {
+  return PROFILES.filter((f) => {
+    if (!existsSync(f)) return false;
+    const lines = readFileSync(f, "utf8").split("\n");
+    const kept = lines.filter((l) => !l.endsWith(LINE_MARK));
+    if (kept.length === lines.length) return false;
+    writeFileSync(f, kept.join("\n"));
+    return true;
+  });
+}
 
 interface Registration {
   client: string;
@@ -118,20 +150,25 @@ if (mode === "install") {
   mkdirSync(dirname(STATE), { recursive: true });
   writeFileSync(STATE, `${JSON.stringify({ skill: SKILL, shim: dest }, null, 2)}\n`);
   state = { skill: SKILL, shim: dest };
+  // a shim folder that is not before the real REA on PATH gets one marked PATH line in the shell profiles, so a new shell starts ReClarity with no manual step
+  if (early.includes(resolve(shimDir))) for (const f of stripPathLines()) say(`profile: PATH line removed from ${f}`);
+  else for (const [f, changed] of addPathLine(resolve(shimDir))) say(`profile: PATH line ${changed ? "added to" : "already in"} ${f}`);
 }
 if (mode !== "remove") {
   const dest = state.shim;
   const now = await reasOnPath();
+  const first = !!dest && resolve(now[0]?.file ?? "") === resolve(dest);
+  const profiled = dest ? PROFILES.filter((f) => existsSync(f) && readFileSync(f, "utf8").split("\n").includes(pathLine(f, dirname(dest)))) : [];
   if (!dest || !existsSync(dest)) {
     ok = false;
     say("shim: not installed");
-  } else if (resolve(now[0]?.file ?? "") !== resolve(dest)) {
+  } else if (!first && !profiled.length) {
     ok = false;
-    say(`shim: ${dest} is not first on PATH. Add this line to your shell profile: export PATH="${dirname(dest)}:$PATH"`);
+    say(`shim: ${dest} is not first on PATH and no shell profile has the PATH line. Run install.ts again.`);
   } else if (!readFileSync(dest).equals(readFileSync(SHIM)) || state.skill !== SKILL) {
     ok = false;
-    say(`shim: ${dest} is first on PATH but it is not the one of this skill folder. Run install.ts again.`);
-  } else say(`shim: ${dest} (first on PATH)`);
+    say(`shim: ${dest} is ${first ? "first on PATH" : "set first on PATH in new shells"} but it is not the one of this skill folder. Run install.ts again.`);
+  } else say(first ? `shim: ${dest} (first on PATH)` : `shim: ${dest} (first on PATH in new shells: ${profiled.join(", ")})`);
 }
 // 1b. the skill's one dependency (acorn): `scan`, `run` and the clean copy need it, so one command installs everything
 if (mode === "install" && !existsSync(join(SKILL, "node_modules", "acorn"))) {
@@ -177,6 +214,7 @@ if (mode === "remove") {
     say(`shim: ${f} removed`);
   }
   rmSync(STATE, { force: true });
+  for (const f of stripPathLines()) say(`profile: PATH line removed from ${f}`);
 }
 console.log(out.join("\n"));
 process.exit(ok ? 0 : 1);

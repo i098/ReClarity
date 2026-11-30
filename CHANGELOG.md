@@ -4,7 +4,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 ### Added (BLA 3.6.1 parity checklist, refs #117)
-- `docs/bla-parity.md` lists every BLA 3.6.1 shield, format and delivery feature with its ReClarity status and evidence; the seven partials and gaps link their issues.
+- `docs/bla-parity.md` lists every BLA 3.6.1 shield, format and delivery feature with its ReClarity status and evidence; the eight partials and gaps link their issues.
 ### Changed (README badges use one flat-square palette, refs #115)
 - README: the "Featured in Awesome REA" and "license MIT" badges use the `flat-square` style and one palette (indigo `#4f46e5`, slate `#475569`) with no yellow, so they read in GitHub light and dark mode.
 ### Changed (README install is two commands, shorter README, benchmark reproduce steps, refs #113)

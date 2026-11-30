@@ -44,14 +44,14 @@ Sources: `techniques` = [techniques.md](techniques.md); `proof` = [proof.md](pro
 | Feature | BLA source | Status | Evidence |
 | --- | --- | --- | --- |
 | Electron ASAR header flood | `shields/formats/asar.js` | supported | `tests/asar-flood`; bench release `asar` header 20,006,293 B to 685 B; proof A/B/C row |
-| Electron fuses (V1 hardening, 32 sentinels) | `shields/formats/electron-fuses.js` | supported | `tests/formats` (`fuse_decoy`); techniques row |
+| Electron fuses (V1 hardening, 32 sentinels) | `shields/formats/electron-fuses.js` | partial ([#130](https://github.com/i098/ReClarity/issues/130)) | decoy flood zeroed (`tests/formats` `fuse_decoy`); real fuse states stay and the scan after reads 0 |
 | WASM alias exports, decoy sections, interface exhaustion | `shields/formats/wasm.js`, `shields/exhaustion/wasm-interface-exhaustion.js` | supported | `tests/formats`; proof WASM rows; 6,880,361 B to 553 B |
 | SQLite honey tables, trap columns, `--sqlite-eval-trap` | `shields/formats/sqlite.js` | supported | `tests/data-formats`; proof SQLite rows; `integrity_check ok` after |
 | safetensors metadata nesting and lure keys | `shields/formats/model.js` | supported | `tests/data-formats`; proof safetensors row |
 | GGUF shields (nesting breaker and 3.6.1 key set) | `shields/formats/gguf-layout.js`, `shields/formats/model.js` | supported | `tests/data-formats:119` (3.6.1 sample); 7,040 B to 96 B ([#90](https://github.com/i098/ReClarity/pull/90)) |
 | Go build-info plant | `shields/formats/go-flutter-exhaustion.js` | supported | `tests/formats` (`go_buildinfo_flood`); proof Go row |
 | Rust rustc-hash flood and native trailer | `shields/formats/native.js` | supported | `tests/formats`; techniques row |
-| Native decoys in ELF, PE and Mach-O (fuses, RTTI, PDB) | `shields/formats/native.js` | supported | `tests/formats`; `lib/native.ts` reads all three magics |
+| Native decoys in ELF, PE and Mach-O (trailer, fuses, Go and Rust plants; PE RTTI and PDB) | `shields/formats/native.js` | supported | `tests/formats`; `lib/native.ts` reads all three magics |
 | `.enclave` island by section name | `shields/formats/native.js` | supported | PE and ELF zeroed, score 100 to 0 ([#85](https://github.com/i098/ReClarity/pull/85)); `tests/formats` |
 | `.enclave` island with no section name | `shields/formats/native.js` | partial ([#125](https://github.com/i098/ReClarity/issues/125)) | techniques open item; `lib/native.ts:83` matches the name only |
 | Flutter / Dart pool (ELF and `libapp.so` in APK) | `shields/formats/go-flutter-exhaustion.js` | supported | `tests/data-formats`; proof Flutter row |
@@ -77,7 +77,7 @@ Sources: `techniques` = [techniques.md](techniques.md); `proof` = [proof.md](pro
 
 | Feature | BLA source | Status | Evidence |
 | --- | --- | --- | --- |
-| Intensity presets (stealth, balanced, maximum, bankrupt) | `core/release-plan.js` | supported | bench `s1`–`s3`, `s5bal`: copy runs equal, trap words 148–155 to 3; `s4all` 151 to 98 |
+| Intensity presets (stealth, balanced, maximum, bankrupt) | `core/release-plan.js` | supported | bench: copy runs equal; trap words `s1` 152, `s2` 155, `s3` 148, `s5bal` 108 to 3; `s4all` 151 to 98 |
 | `harden`, `defend`, `protect`, `verify`, `audit`, `inspect-release` | `cli.js`, `engine/` | n/a | they write the artifacts in the tables above |
 | Lint gates (9 `lint-*` CLI commands, 3 MCP lint tools) | `engine/packaging-gates.js`, `engine/*-lint.js` | n/a | pre-flight gates; no artifact change |
 | `weave-plan`, `verify-weave`, `--require-agent-weave` | `engine/harden.js` | n/a | the woven output is covered by the JS rows |

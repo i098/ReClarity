@@ -3,6 +3,8 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Added (BLA 3.7.0 support and a 10-seed benchmark per type, refs #129)
+- `pytarpit.ts` drops the 3.7.0 seed-pool attestation banner and `textfmt.ts` knows the 3.7.0 honey map names; `docs/benchmark/bench-repeat.ts` gives each type a pass rate with a 95% interval ([docs/bla-3.7.0-results.md](docs/bla-3.7.0-results.md)).
 ### Changed (README badges use one flat-square palette, refs #115)
 - README: the "Featured in Awesome REA" and "license MIT" badges use the `flat-square` style and one palette (indigo `#4f46e5`, slate `#475569`) with no yellow, so they read in GitHub light and dark mode.
 ### Changed (README install is two commands, shorter README, benchmark reproduce steps, refs #113)

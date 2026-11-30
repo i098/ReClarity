@@ -36,6 +36,18 @@ The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usa
 
 ## ReClarity and LASIK
 
+BLA 3.7.0, 10 seeds per type, pass = same output as the unhardened app (95% Wilson interval):
+
+| Type | ReClarity | LASIK |
+| --- | --- | --- |
+| JS: CommonJS, ES module, balanced, self-seal, sidecar, directives + weave | 10/10 each (72–100%) | 0/10 each (0–28%) |
+| ASAR | 10/10 (72–100%) | 0/10 (0–28%) |
+| Python source, SQLite | 10/10 each (72–100%) | 10/10 each (72–100%) |
+| Formats restored byte for byte (GGUF, safetensors, BEAM) | 10/10 each (72–100%) | 0, 10 and 10 of 10 |
+| Formats restored byte for byte (EVM, WASM, `.pyc`, PCAP, Go ELF, Flutter, SQLite file) | 0/10 each (0–28%) | EVM 10/10, others 0/10 |
+
+Method, per-format table and limits: [docs/bla-3.7.0-results.md](docs/bla-3.7.0-results.md).
+
 ![ReClarity and LASIK on BLA 3.6.1: of 5 JS seeds, LASIK gives 0 correct copies and ReClarity 5; of 3 release files, LASIK gives 2 and ReClarity 3](docs/lasik-vs-reclarity.svg)
 
 Tables, method and limits: [docs/measured-comparison.md](docs/measured-comparison.md).

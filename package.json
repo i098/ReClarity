@@ -1,10 +1,27 @@
 {
   "name": "reclarity",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "description": "Anti-BLA: keeps REA working on BLA-hardened builds",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/i098/ReClarity.git"
+  },
+  "homepage": "https://github.com/i098/ReClarity#readme",
   "type": "module",
+  "bin": {
+    "reclarity": "skills/anti-bla/scripts/install.ts"
+  },
+  "files": [
+    "skills/**/SKILL.md",
+    "skills/*/scripts",
+    "skills/*/bin",
+    "skills/*/hooks",
+    "skills/*/references",
+    "skills/*/package.json",
+    "CHANGELOG.md",
+    "setup.md"
+  ],
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc -p ."

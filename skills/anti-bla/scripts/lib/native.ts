@@ -12,8 +12,14 @@ const GO_MAPPED_MARKER = Buffer.from("\0[BLA-GO-MAPPED]\0", "latin1");
 const HEX40 = /^[0-9a-f]{40}\/$/;
 const DECOY_RUSTC_PATH = /^library\/core\/src\/enclave[a-z_]*\.rs/;
 
+// BLA 3.6+ drops the banner: the trailer opens with `.dep-v0` then its first rustc decoy, whose hash starts with index 0 as 8 hex digits.
+const BARE_TRAILER = Buffer.from("\0.dep-v0\0/rustc/00000000", "latin1");
+
 /** Offset where BLA's appended shield starts (the original binary is everything before it), or -1. */
-export const trailerStart = (bytes: Buffer): number => bytes.indexOf(NATIVE_TRAILER);
+export const trailerStart = (bytes: Buffer): number => {
+  const banner = bytes.indexOf(NATIVE_TRAILER);
+  return banner >= 0 ? banner : bytes.lastIndexOf(BARE_TRAILER);
+};
 
 export interface RustcPaths {
   /** Distinct commit hashes in `/rustc/<hash>/` paths. */

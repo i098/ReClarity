@@ -359,7 +359,8 @@ def main():
     removed = []
     code = clean(strip_tarpit(root, removed), removed)
     with open(dst, "wb") as f:
-        f.write(data[:16] + marshal.dumps(code) + (b"" if honey else trailer))
+        # nothing removed: keep the root's own bytes, since marshal.dumps re-encodes refs and string types
+        f.write(data[:16] + (marshal.dumps(code) if removed else data[16 : 16 + stream.tell()]) + (b"" if honey else trailer))
     json.dump({"removed": removed, "trailer_dropped": len(trailer) if honey else 0}, sys.stdout)
 
 

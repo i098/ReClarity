@@ -2,12 +2,17 @@
 // its own, whose `bla` entry is `[BLA-EVM-SHIELD]`, and at `maximum`/`bankrupt` puts a run of JUMPDEST
 // (0x5b) filler in front of it (64 KiB, or up to REA's 4 MiB input limit). BLA drops the original
 // metadata before it adds its own, so that metadata cannot come back.
-// The clean copy removes BLA's trailer and the filler. It keeps one JUMPDEST of the run: a real contract
-// that ends in a JUMPDEST then keeps it, and one extra inert JUMPDEST changes nothing.
+// The clean copy removes BLA's trailer and the filler. `maximum` filler is exactly 64 KiB, so that cut is
+// exact. `bankrupt` filler pads the file to a fixed size (`target - base - metadata`, evm-bytecode.js), so
+// its length carries no information: the whole run goes, and a contract that itself ended in JUMPDESTs
+// loses them (BLA leaves nothing to tell them from filler; solc output ends in metadata, not 0x5b).
 
 /** Real code never ends in this many JUMPDESTs; BLA's smallest filler is 64 KiB. */
 export const MIN_FILLER_RUN = 1024;
 const JUMPDEST = 0x5b;
+const MAXIMUM_FILLER = 64 * 1024;
+// BLA's bankrupt sizes: REA's 4 MiB input limit less 4096 B slack, or the EIP-170 code cap
+const BANKRUPT_SIZES = [4_194_304 - 4096, 24_576];
 // CBOR text(3) "bla" then text(16) "[BLA-EVM-SHIELD]"
 const BLA_ENTRY = Buffer.concat([Buffer.from([0x63]), Buffer.from("bla"), Buffer.from([0x70]), Buffer.from("[BLA-EVM-SHIELD]")]);
 
@@ -32,7 +37,8 @@ export function cleanEvm(code: Buffer): EvmResult | undefined {
   let end = at;
   while (end > 0 && code[end - 1] === JUMPDEST) end--;
   const run = at - end;
-  const fillerBytes = run >= MIN_FILLER_RUN ? run - 1 : 0;
+  const maximum = run >= MAXIMUM_FILLER && !BANKRUPT_SIZES.includes(code.length);
+  const fillerBytes = run < MIN_FILLER_RUN ? 0 : maximum ? MAXIMUM_FILLER : run;
   return { buffer: code.subarray(0, at - fillerBytes), trailerBytes: code.length - at, fillerBytes };
 }
 

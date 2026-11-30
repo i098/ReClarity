@@ -13,7 +13,25 @@ Each type was hardened 10 times with new seeds; the tables give passes of 10 wit
 | 3.7.0 | Python source | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 | 3.7.0 | SQLite | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 
-Formats on 3.7.0, byte-exact restore, 10 runs each: ReClarity restores GGUF, safetensors and BEAM (10/10); LASIK restores safetensors, BEAM and EVM (10/10). The other formats are not restored by either tool in any run. See the format table in [bla-3.7.0-results.md](bla-3.7.0-results.md#results).
+Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte equal to the unhardened file. `changed` means bytes were removed but the original did not come back. `unchanged` means the output is the hardened input. Each format gave the same result in all 10 runs.
+
+| Format | ReClarity | LASIK | Pass means |
+| --- | --- | --- | --- |
+| GGUF | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
+| safetensors | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
+| BEAM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
+| EVM | 0/10 changed (1 byte longer) | 10/10 restored | output equals the unhardened file byte for byte |
+| WASM | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| SQLite (single file) | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| `.pyc` 3.7 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| `.pyc` 3.12 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| `.pyc` 3.14 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| PCAP | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Go ELF | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Flutter `.so` | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Python source (no coverage) | 0/10 unchanged | 0/10 unchanged | output equals the unhardened file byte for byte |
+
+Full method: [bla-3.7.0-results.md](bla-3.7.0-results.md#results).
 
 Older results, kept as history (one run per cell; BLA version in the first column):
 

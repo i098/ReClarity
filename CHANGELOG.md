@@ -3,6 +3,8 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Changed
+- BLA 3.7.0 format table: one row per format, one result per cell, and a `Pass means` column (README, `bla-3.7.0-results.md`, `measured-comparison.md`), refs #151.
 
 ## [0.1.1] - 2026-11-30
 ### Fixed (npm package holds every skill file, refs #149)

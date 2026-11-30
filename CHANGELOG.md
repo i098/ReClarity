@@ -3,6 +3,8 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Added (README in the six UN languages, refs #128)
+- README: translations in Arabic, Chinese, French, Russian and Spanish (`README.ar.md`, `README.zh.md`, `README.fr.md`, `README.ru.md`, `README.es.md`) and a language line under the badges.
 ### Changed (README badges use one flat-square palette, refs #115)
 - README: the "Featured in Awesome REA" and "license MIT" badges use the `flat-square` style and one palette (indigo `#4f46e5`, slate `#475569`) with no yellow, so they read in GitHub light and dark mode.
 ### Changed (README install is two commands, shorter README, benchmark reproduce steps, refs #113)

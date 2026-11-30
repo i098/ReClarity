@@ -4,7 +4,7 @@ Plain REA, REA + [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and RE
 
 ## BLA 3.7.0
 
-Each type was hardened 10 times with new seeds; the tables give passes of 10 with a 95% Wilson interval. Method, per-type rows and limits: [bla-3.7.0-results.md](bla-3.7.0-results.md). Raw results: [`bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (ReClarity `1da7142`, LASIK 0.3.2 `be5a1b1`, run by [`bench-repeat.ts`](benchmark/bench-repeat.ts)).
+Each type was hardened 10 times with new seeds; the tables give passes of 10 with a 95% Wilson interval. Method, per-type rows and limits: [bla-3.7.0-results.md](bla-3.7.0-results.md). Raw results: [`bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (ReClarity `fde39c3`, LASIK 0.3.2 `be5a1b1`, run by [`bench-repeat.ts`](benchmark/bench-repeat.ts)).
 
 | BLA | Content | ReClarity pass (95% CI) | LASIK pass (95% CI) |
 | --- | --- | --- | --- |
@@ -13,6 +13,8 @@ Each type was hardened 10 times with new seeds; the tables give passes of 10 wit
 | 3.7.0 | Python source | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 | 3.7.0 | SQLite | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 
+![ReClarity and LASIK on BLA 3.7.0, 10 seeds per type: of 60 JS builds, LASIK gives 0 correct copies and ReClarity 60; of 30 release files, LASIK gives 20 and ReClarity 30](lasik-vs-reclarity.svg)
+
 Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte equal to the unhardened file. `changed` means bytes were removed but the original did not come back. `unchanged` means the output is the hardened input. Each format gave the same result in all 10 runs.
 
 | Format | ReClarity | LASIK | Pass means |
@@ -20,15 +22,15 @@ Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte
 | GGUF | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
 | safetensors | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
 | BEAM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
-| EVM | 0/10 changed (1 byte longer) | 10/10 restored | output equals the unhardened file byte for byte |
+| EVM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
 | WASM | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
-| SQLite (single file) | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
-| `.pyc` 3.7 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
-| `.pyc` 3.12 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
-| `.pyc` 3.14 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
-| PCAP | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
-| Go ELF | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
-| Flutter `.so` | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| SQLite (single file) | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
+| `.pyc` 3.7 | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
+| `.pyc` 3.12 | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
+| `.pyc` 3.14 | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
+| PCAP | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Go ELF | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Flutter `.so` | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | Python source (no coverage) | 0/10 unchanged | 0/10 unchanged | output equals the unhardened file byte for byte |
 
 Full method: [bla-3.7.0-results.md](bla-3.7.0-results.md#results).
@@ -86,7 +88,7 @@ What this change did, from `before.json` to `after.json`:
 - `scan.ts` now notes when a build uses shapes newer than the pinned BLA 3.2.2.
 - Weekly check: [`bla-newest.yml`](../.github/workflows/bla-newest.yml) runs the benchmark with REA 6.10.1 (`--rea`, each REA run bound by `--rea-seconds 1500`) on the `bla-agents` release it fetches. It fails when a JS seed or release file that ReClarity got right is lost, or when REA's status on the clean copy is worse than in the latest recorded run (`limit` in `bla-3.6.1.json`). A run without a REA status is not a failure.
 
-Limits: the BLA 3.7.0 results are 10 seeds per type on one host (load 67), one fixture app, one release, no REA run, and the LASIK and ReClarity versions named above. The older rows: one run per cell; five seeds; one host under heavy load for 3.2.1 and 3.5.9, and one other host for 3.6.1; one release per BLA version; "correct" means the oracle output, not an agent's final answer. ReClarity on 3.5.9 still leaves 79 to 111 lure words per JS seed; on 3.6.1 it leaves 98 on `s4all` and 3 on each other seed. LASIK's own claims were not tested beyond the builds above.
+Limits: the BLA 3.7.0 results are 10 seeds per type on one host (load 23.17), one fixture app, one release, no REA run, and the LASIK and ReClarity versions named above. The older rows: one run per cell; five seeds; one host under heavy load for 3.2.1 and 3.5.9, and one other host for 3.6.1; one release per BLA version; "correct" means the oracle output, not an agent's final answer. ReClarity on 3.5.9 still leaves 79 to 111 lure words per JS seed; on 3.6.1 it leaves 98 on `s4all` and 3 on each other seed. LASIK's own claims were not tested beyond the builds above.
 
 ## Reproduce
 
@@ -114,6 +116,6 @@ bun docs/benchmark/compare.ts /tmp/bench.json
 - **Result.** The JSON lands at `--out` (`/tmp/bench.json`). The recorded results are in `docs/benchmark/results/`. Without `--out` the script prints the lines only.
 - **Compare.** `compare.ts` checks the new file against the latest recorded result and prints `no regression` or the lost cells. This is what the weekly workflow [`bla-newest.yml`](../.github/workflows/bla-newest.yml) runs, with the newest `bla-agents`.
 - **Run time.** The command above took 174 s on a host at load 32 (2026-11-30): 5 JS seeds, 3 release files, 13 formats and one REA run. Install of the tools is extra. A REA run is bound by `--rea-seconds`.
-- **BLA 3.7.0 (10 seeds per type).** Install `bla-agents@3.7.0` in place of 3.6.1, then run `bun docs/benchmark/bench-repeat.ts --bla 3.7.0=$(command -v bla) --lasik /tmp/tools/lasik/dist/cli.js --work /tmp/rep --runs 10 --out /tmp/bla-3.7.0.json`. It took 1514 s on the recorded host.
+- **BLA 3.7.0 (10 seeds per type).** Install `bla-agents@3.7.0` in place of 3.6.1, then run `bun docs/benchmark/bench-repeat.ts --bla 3.7.0=$(command -v bla) --lasik /tmp/tools/lasik/dist/cli.js --work /tmp/rep --runs 10 --out /tmp/bla-3.7.0.json`.
 - **Other BLA versions.** Give `--bla` more than once, for example `--bla 3.5.9=<bla> --bla 3.2.1=<bla>` (the 3.2.1 and 3.5.9 rows of `before.json` and `after.json`).
 - **Not reproduced.** Times are one run each and change with load. The 3.2.1 and 3.5.9 rows need those `bla-agents` versions.

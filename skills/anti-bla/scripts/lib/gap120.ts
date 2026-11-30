@@ -21,19 +21,16 @@ export function decodeRow(row: number[], key: number[], i: number): string {
   return new TextDecoder().decode(o);
 }
 
-/** Replace each decoder call with a literal index by its plain string. Returns the new code and the count of calls decoded. */
-export function decodeBlaStrings(src: string): { code: string; decoded: number } {
-  const d = DECODER.exec(src);
-  if (!d) return { code: src, decoded: 0 };
-  const [, fn = "", table = "", ks = ""] = d;
-  const t = new RegExp(`var ${esc(table)}=\\[((?:"[\\d,]*"\\.split\\(","\\)\\.map\\(Number\\),?)*)\\];`).exec(src);
-  const k = new RegExp(`var ${esc(ks)}="([\\d,]+)"\\.split\\(","\\)\\.map\\(Number\\);`).exec(src);
-  if (!t || !k) return { code: src, decoded: 0 };
-  const rows = [...(t[1] ?? "").matchAll(ROW)].map((m) => bytes(m[1] ?? ""));
-  const key = bytes(k[1] ?? "");
-  if (!key.length) return { code: src, decoded: 0 };
-  const names = new Set([fn]);
-  if (src.includes(`var _blaS=${fn};`)) names.add("_blaS");
+/** The stub is global in a classic script, so the prune keeps it; cut it once no code names it. */
+function cutStub(code: string, fn: string, table: string, ks: string): string {
+  const stub = new RegExp(`var ${esc(table)}=\\[[^\\]]*\\];var ${esc(ks)}="[\\d,]+"\\.split\\(","\\)\\.map\\(Number\\);function ${esc(fn)}\\(i\\)\\{[^]*?\\}var _blaS=${esc(fn)};var _blaT=${esc(table)};`).exec(code);
+  if (!stub) return code;
+  const rest = code.slice(0, stub.index) + code.slice(stub.index + stub[0].length);
+  return [table, ks, fn, "_blaS", "_blaT"].some((n) => new RegExp(`(?<![\\w$])${esc(n)}(?![\\w$])`).test(rest)) ? code : rest;
+}
+
+/** Calls `NAME(i)` / `_blaS(i)` with a literal index, each with its decoded string. */
+function decodedCalls(src: string, names: Set<string>, rows: number[][], key: number[]): { start: number; end: number; text: string }[] {
   const cuts: { start: number; end: number; text: string }[] = [];
   walk(parseJs(src), (n) => {
     if (n.type !== "CallExpression" || n.callee.type !== "Identifier" || !names.has(n.callee.name) || n.arguments.length !== 1) return;
@@ -42,13 +39,20 @@ export function decodeBlaStrings(src: string): { code: string; decoded: number }
     const row = rows[a.value];
     if (row) cuts.push({ start: n.start, end: n.end, text: JSON.stringify(decodeRow(row, key, a.value)) });
   });
+  return cuts;
+}
+
+/** Replace each decoder call with a literal index by its plain string. Returns the new code and the count of calls decoded. */
+export function decodeBlaStrings(src: string): { code: string; decoded: number } {
+  const d = DECODER.exec(src);
+  if (!d) return { code: src, decoded: 0 };
+  const [, fn = "", table = "", ks = ""] = d;
+  const t = new RegExp(`var ${esc(table)}=\\[((?:"[\\d,]*"\\.split\\(","\\)\\.map\\(Number\\),?)*)\\];`).exec(src);
+  const k = new RegExp(`var ${esc(ks)}="([\\d,]+)"\\.split\\(","\\)\\.map\\(Number\\);`).exec(src);
+  if (!t || !k) return { code: src, decoded: 0 };
+  const names = new Set(src.includes(`var _blaS=${fn};`) ? [fn, "_blaS"] : [fn]);
+  const cuts = decodedCalls(src, names, [...(t[1] ?? "").matchAll(ROW)].map((m) => bytes(m[1] ?? "")), bytes(k[1] ?? ""));
   let code = src;
   for (const c of cuts.sort((x, y) => y.start - x.start)) code = code.slice(0, c.start) + c.text + code.slice(c.end);
-  // the stub is global in a classic script, so the prune keeps it; cut it here once no code names it
-  const stub = new RegExp(`var ${esc(table)}=\\[[^\\]]*\\];var ${esc(ks)}="[\\d,]+"\\.split\\(","\\)\\.map\\(Number\\);function ${esc(fn)}\\(i\\)\\{[^]*?\\}var _blaS=${esc(fn)};var _blaT=${esc(table)};`).exec(code);
-  if (stub) {
-    const rest = code.slice(0, stub.index) + code.slice(stub.index + stub[0].length);
-    if (![table, ks, fn, "_blaS", "_blaT"].some((n) => new RegExp(`(?<![\\w$])${esc(n)}(?![\\w$])`).test(rest))) code = rest;
-  }
-  return { code, decoded: cuts.length };
+  return { code: cutStub(code, fn, table, ks), decoded: cuts.length };
 }

@@ -25,14 +25,33 @@ function lowByteZero(x: AnyNode): boolean {
 // high 24 bits: zero, all ones, and pseudo-random values
 const HIGH = [0, 0xffffff, ...Array.from({ length: 62 }, (_, i) => (Math.imul(i + 1, 2654435761) >>> 8) & 0xffffff)];
 
+/** Values a seed initializer can hold, or undefined for an unknown shape. */
+function seedSamples(init: AnyNode): number[] | undefined {
+  const fixed = num(init);
+  if (fixed !== undefined) return Number.isInteger(fixed) ? [fixed] : undefined;
+  const unsigned = init.type === "BinaryExpression" && init.operator === ">>>" && num(init.right) === 0;
+  const x = unsigned && init.type === "BinaryExpression" ? init.left : init;
+  if (x.type !== "BinaryExpression" || x.operator !== "^") return undefined;
+  const lit = num(x.left) ?? num(x.right);
+  const rest = num(x.left) !== undefined ? x.right : x.left;
+  if (lit === undefined || !Number.isInteger(lit) || rest.type === "PrivateIdentifier" || !lowByteZero(rest)) return undefined;
+  return HIGH.map((h) => (unsigned ? (lit ^ (h << 8)) >>> 0 : lit ^ (h << 8)));
+}
+
+/** Names that a `Math.*` call argument reads. */
+function mathArgNames(program: Program): Set<string> {
+  const names = new Set<string>();
+  walk(program, (n) => {
+    if (n.type !== "CallExpression" || n.callee.type !== "MemberExpression" || n.callee.object.type !== "Identifier" || n.callee.object.name !== "Math") return;
+    for (const a of n.arguments) walk(a, (x) => void (x.type === "Identifier" && names.add(x.name)));
+  });
+  return names;
+}
+
 /** `const` seeds at any depth, bound once in the file and read by a `Math.imul` argument, in the two shapes above. */
 export function localSeeds(program: Program): Seed[] {
   const rebound = reboundNames(program);
-  const imulRead = new Set<string>();
-  walk(program, (n) => {
-    if (n.type !== "CallExpression" || n.callee.type !== "MemberExpression" || n.callee.object.type !== "Identifier" || n.callee.object.name !== "Math") return;
-    for (const a of n.arguments) walk(a, (x) => void (x.type === "Identifier" && imulRead.add(x.name)));
-  });
+  const imulRead = mathArgNames(program);
   const out: Seed[] = [];
   walk(program, (n) => {
     if (n.type !== "VariableDeclaration" || n.kind !== "const") return;
@@ -40,18 +59,8 @@ export function localSeeds(program: Program): Seed[] {
       if (d.id.type !== "Identifier" || rebound.has(d.id.name) || !imulRead.has(d.id.name) || !d.init) continue;
       let init: AnyNode = d.init;
       while (init.type === "ParenthesizedExpression") init = init.expression;
-      const fixed = num(init);
-      if (fixed !== undefined && Number.isInteger(fixed)) {
-        out.push({ name: d.id.name, samples: [fixed] });
-        continue;
-      }
-      const unsigned = init.type === "BinaryExpression" && init.operator === ">>>" && num(init.right) === 0;
-      const x = unsigned && init.type === "BinaryExpression" ? init.left : init;
-      if (x.type !== "BinaryExpression" || x.operator !== "^") continue;
-      const lit = num(x.left) ?? num(x.right);
-      const rest = num(x.left) !== undefined ? x.right : x.left;
-      if (lit === undefined || !Number.isInteger(lit) || rest.type === "PrivateIdentifier" || !lowByteZero(rest)) continue;
-      out.push({ name: d.id.name, samples: HIGH.map((h) => (unsigned ? (lit ^ (h << 8)) >>> 0 : lit ^ (h << 8))) });
+      const samples = seedSamples(init);
+      if (samples) out.push({ name: d.id.name, samples });
     }
   });
   return out;

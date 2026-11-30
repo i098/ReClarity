@@ -4,7 +4,7 @@ Plain REA, REA + [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and RE
 
 ## BLA 3.7.0
 
-Each type was hardened 10 times with new seeds; the tables give passes of 10 with a 95% Wilson interval. Method, per-type rows and limits: [bla-3.7.0-results.md](bla-3.7.0-results.md). Raw results: [`bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (ReClarity `fde39c3`, LASIK 0.3.2 `be5a1b1`, run by [`bench-repeat.ts`](benchmark/bench-repeat.ts)).
+Each type was hardened 10 times with new seeds; the tables give passes of 10 with a 95% Wilson interval. Method, per-type rows and limits: [bla-3.7.0-results.md](bla-3.7.0-results.md). Raw results: [`bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (ReClarity `d2313b7`, LASIK 0.3.2 `be5a1b1`, run by [`bench-repeat.ts`](benchmark/bench-repeat.ts)).
 
 | BLA | Content | ReClarity pass (95% CI) | LASIK pass (95% CI) |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte
 | PCAP | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | Go ELF | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | Flutter `.so` | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
-| Python source (no coverage) | 0/10 unchanged | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Python source | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 
 Full method: [bla-3.7.0-results.md](bla-3.7.0-results.md#results).
 
@@ -88,7 +88,7 @@ What this change did, from `before.json` to `after.json`:
 - `scan.ts` now notes when a build uses shapes newer than the pinned BLA 3.2.2.
 - Weekly check: [`bla-newest.yml`](../.github/workflows/bla-newest.yml) runs the benchmark with REA 6.10.1 (`--rea`, each REA run bound by `--rea-seconds 1500`) on the `bla-agents` release it fetches. It fails when a JS seed or release file that ReClarity got right is lost, or when REA's status on the clean copy is worse than in the latest recorded run (`limit` in `bla-3.6.1.json`). A run without a REA status is not a failure.
 
-Limits: the BLA 3.7.0 results are 10 seeds per type on one host (load 23.17), one fixture app, one release, no REA run, and the LASIK and ReClarity versions named above. The older rows: one run per cell; five seeds; one host under heavy load for 3.2.1 and 3.5.9, and one other host for 3.6.1; one release per BLA version; "correct" means the oracle output, not an agent's final answer. ReClarity on 3.5.9 still leaves 79 to 111 lure words per JS seed; on 3.6.1 it leaves 98 on `s4all` and 3 on each other seed. LASIK's own claims were not tested beyond the builds above.
+Limits: the BLA 3.7.0 results are 10 seeds per type on one host (load 54.4), one fixture app, one release, no REA run, and the LASIK and ReClarity versions named above. The older rows: one run per cell; five seeds; one host under heavy load for 3.2.1 and 3.5.9, and one other host for 3.6.1; one release per BLA version; "correct" means the oracle output, not an agent's final answer. ReClarity on 3.5.9 still leaves 79 to 111 lure words per JS seed; on 3.6.1 it leaves 98 on `s4all` and 3 on each other seed. LASIK's own claims were not tested beyond the builds above.
 
 ## Reproduce
 

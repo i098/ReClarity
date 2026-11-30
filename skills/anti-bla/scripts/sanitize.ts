@@ -26,6 +26,7 @@ import { REA_MAX_RUSTC_HASHES, enclaveSections, goBuildInfos, isGoFlood, rustcPa
 import { cleanWasm } from "./lib/wasm.ts";
 import { cleanDex, cleanIl2cpp, cleanZip, dotnetTrailerStart, isDexXref, shieldFileId, zipHits } from "./lib/bla322.ts";
 import { readZip } from "./lib/zip.ts";
+import { bindScopeActions } from "./lib/gap121.ts";
 
 export interface Action {
   kind: "dropped-config" | "asar-flood-dropped" | "fuse-decoys-zeroed" | "copied-asar-unchanged" | "pyc-decoys-dropped" | "pyc-kept-unchanged" | "pyinstaller-extracted" | "pyinstaller-kept-unchanged" | "copied" | "skipped-symlink" | "wasm-decoys-dropped" | "beam-decoys-dropped" | "native-trailer-cut" | "go-buildinfo-plant-zeroed" | "rustc-decoys-zeroed" | "dart-decoys-zeroed" | "apk-dart-decoys-zeroed" | "sqlite-honey-dropped" | "model-decoys-removed" | "pcap-flood-dropped" | "evm-trailer-removed" | "zip-shield-cleaned" | "dex-shield-cut" | "dex-xref-dropped" | "il2cpp-shield-cut" | "dotnet-shield-cut" | "bun-sidecar-dropped" | "native-header-dropped" | "enclave-section-zeroed" | "map-bait-replaced" | "map-ref-dropped" | "plist-keys-dropped" | "ptx-trailer-cut" | "uf2-shield-dropped" | "class-shield-dropped";
@@ -378,6 +379,7 @@ function copyTree(src: string, dst: string, r: SanitizeReport, isNamedByGlue: (n
   mkdirSync(dirname(dst), { recursive: true });
   const ext = extname(src);
   const textHandler = TEXT_HANDLERS.get(ext);
+  r.actions.push(...bindScopeActions(src, st.size));
   if (CONFIG_NAMES.includes(basename(src))) r.actions.push({ kind: "dropped-config", path: src });
   else if (ext === ".asar") sanitizeAsar(src, dst, r);
   else if (textHandler) textHandler(ext, src, dst, r);

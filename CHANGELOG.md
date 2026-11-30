@@ -3,6 +3,8 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Changed (measured comparison shows BLA 3.7.0, refs #146)
+- `docs/measured-comparison.md`: BLA 3.7.0 rows with 95% intervals at the top, older versions kept as history, Reproduce gives the 3.7.0 commands.
 ### Added (BLA 3.7.0 support and a 10-seed benchmark per type, refs #129)
 - `pytarpit.ts` drops the 3.7.0 seed-pool attestation banner and `textfmt.ts` knows the 3.7.0 honey map names; `docs/benchmark/bench-repeat.ts` gives each type a pass rate with a 95% interval ([docs/bla-3.7.0-results.md](docs/bla-3.7.0-results.md)).
 ### Changed (README drops the redundant Reproduce section, refs #134)

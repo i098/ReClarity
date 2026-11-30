@@ -471,7 +471,7 @@ function scanText(src: string, label: string, acc: Acc): void {
 function scanFile(path: string, size: number, acc: Acc): void {
   const name = basename(path);
   const ext = extname(name);
-  for (const w of bindScopeWhere(path, size)) acc.add("bind_scope", w);
+  bindScopeWhere(path, size).forEach((w) => acc.add("bind_scope", w));
   if (CONFIG_NAMES.includes(name)) acc.add("config_file", path);
   else if (name === "package.json" && size < 1 << 20) {
     try {

@@ -10,7 +10,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helveti
 @media (prefers-color-scheme:dark){text{fill:#e6edf3}.page{fill:#161b22;stroke:#3d444d}.card{fill:#0d1117}.h,.f{fill:#9198a1}.l{fill:#f0883e;stroke:#f0883e}.r{fill:#3ec9b4;stroke:#3ec9b4}.off{fill:none}}
 </style>
 <rect class="page" x="1" y="1" width="878" height="312" rx="10"/>
-<text class="t" x="20" y="32">ReClarity and LASIK on BLA 3.6.1, the newest BLA checked</text>
+<text class="t" x="20" y="32">ReClarity and LASIK on BLA 3.6.1</text>
 <text class="f" x="20" y="54">A dot is one build. It is filled when the copy gives the same output as the unhardened app.</text>
 
 <rect class="card" x="20" y="70" width="415" height="150" rx="10"/>

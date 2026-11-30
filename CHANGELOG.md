@@ -3,6 +3,8 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Fixed (install makes ReClarity start by default when REA runs, refs #116)
+- `install.ts` adds one marked `PATH` line to the shell profiles that exist (`.bashrc` and `.profile` when none) when the shim folder is not before REA on `PATH`, so a new shell runs the shim first and the install exits 0; `--remove` deletes that line.
 ### Changed (README install is two commands, shorter README, benchmark reproduce steps, refs #113)
 - README: install is `npx skills add ... -a universal -y` and `bun .agents/skills/anti-bla/scripts/install.ts`; `install.ts` now runs `bun install` in the skill folder when `acorn` is missing. The agent table and hooks moved to `docs/install.md`, the LASIK and hooks text was cut, and `docs/measured-comparison.md#reproduce` lists the steps to rerun the benchmark. The `untrusted-repo-read` description is quoted, so `npx skills add` no longer prints a YAML parse warning.
 ### Documented (README: the de-obfuscation list says each fact once, refs #111)

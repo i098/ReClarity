@@ -27,9 +27,25 @@ export function pcapLayout(head: Buffer): PcapLayout | undefined {
 
 const ipIs = (f: Buffer, at: number, a: number[]): boolean => a.every((b, i) => f[at + i] === b);
 
-/** True for a frame BLA built: Ethernet/IPv4 10.0.0.1 -> 10.0.0.2 with its fixed TCP or UDP shape and marker. */
+/** BLA 3.7 bankrupt answer flood: UDP 10.0.0.2:53 -> 10.0.0.1:1337, a DNS response with 1000+ A answers all pointing at the question. */
+function isAnswerFlood(f: Buffer): boolean {
+  const dns = ETH + IP + 8;
+  if (f[ETH + 9] !== 17 || f.length < dns + 12 || f.readUInt16BE(ETH + IP) !== 53 || f.readUInt16BE(ETH + IP + 2) !== 1337) return false;
+  if (f.readUInt16BE(dns + 2) !== 0x8180 || f.readUInt16BE(dns + 4) !== 1) return false;
+  const answers = f.readUInt16BE(dns + 6);
+  if (answers < 1000) return false;
+  let at = dns + 12;
+  while (at < f.length && f[at] !== 0) at += (f[at] ?? 0) + 1;
+  at += 5;
+  if (at + answers * 16 !== f.length) return false;
+  for (let i = 0; i < answers; i++, at += 16) if (f.readUInt16BE(at) !== 0xc00c || f.readUInt16BE(at + 2) !== 1 || f.readUInt16BE(at + 10) !== 4) return false;
+  return true;
+}
+
+/** True for a frame BLA built: Ethernet/IPv4 10.0.0.1 -> 10.0.0.2 with its fixed TCP or UDP shape and marker, or the answer flood back. */
 export function isShieldFrame(f: Buffer): boolean {
   if (f.length < ETH + IP + 8 || f[12] !== 0x08 || f[13] !== 0x00 || f[ETH] !== 0x45) return false;
+  if (ipIs(f, ETH + 12, [10, 0, 0, 2]) && ipIs(f, ETH + 16, [10, 0, 0, 1])) return isAnswerFlood(f);
   if (!ipIs(f, ETH + 12, [10, 0, 0, 1]) || !ipIs(f, ETH + 16, [10, 0, 0, 2])) return false;
   const proto = f[ETH + 9];
   const l4 = ETH + IP;

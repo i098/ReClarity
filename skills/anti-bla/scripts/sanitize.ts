@@ -85,7 +85,7 @@ function sanitizeWasm(src: string, dst: string, r: SanitizeReport, isNamedByGlue
   const cleaned = cleanWasm(readFileSync(src), isNamedByGlue);
   if (!cleaned) return copyFileSync(src, dst);
   writeFileSync(dst, cleaned.buffer, { mode: statSync(src).mode });
-  r.actions.push({ kind: "wasm-decoys-dropped", path: src, detail: `${cleaned.droppedExports} alias exports, custom sections: ${cleaned.droppedSections.join(", ") || "none"}` });
+  r.actions.push({ kind: "wasm-decoys-dropped", path: src, detail: `${cleaned.droppedExports} alias exports, ${cleaned.flowerBlocks} flower blocks, custom sections: ${cleaned.droppedSections.join(", ") || "none"}` });
 }
 
 function sanitizeBeam(src: string, dst: string, r: SanitizeReport): void {

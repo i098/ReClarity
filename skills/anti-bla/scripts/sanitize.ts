@@ -17,6 +17,7 @@ import { cleanPyc, extractBundle, isPyInstaller } from "./lib/pybox.ts";
 import { cleanClass } from "./lib/jvm.ts";
 import { pycDecoyNames, tarpitDecoyCount } from "./lib/pytarpit.ts";
 import { cutPySidecar } from "./lib/gap124.ts";
+import { cutPySourcePreamble } from "./lib/pysrc.ts";
 import { EMPTY_MAP, SHIELD_MARKER, cleanPlist, cleanPtx, cleanUf2, isBaitMap, mapRef } from "./lib/textfmt.ts";
 import { dropHoney, isSqlite } from "./lib/sqlite.ts";
 import { CONFIG_NAMES, DECOY_NAME, FLOOD_MIN, MAX_BIN, REA_ASAR_DEFAULT_HEADER, blaWroteAsar, floodEntries } from "./scan.ts";
@@ -257,11 +258,12 @@ function reportPython(_ext: string, src: string, dst: string, r: SanitizeReport)
   if (statSync(src).size > MAX_TEXT) return;
   const text = readFileSync(src, "latin1");
   const side = cutPySidecar(text);
-  if (side.cut) {
-    writeFileSync(dst, Buffer.from(side.code, "latin1"));
-    r.actions.push({ kind: "copied", path: src, detail: `${side.cut} BLA sidecar load-time check blocks cut (they raise "integrity binding mismatch" once a hashed sibling is cleaned)` });
-  }
-  if (tarpitDecoyCount(text) || LURE.test(text)) reportKept(src, r, "Python source: a decoy is proved unused only by a run, so use `coverage.ts` (it removes the tarpit from its own copy)");
+  const code = side.cut ? side.code : text;
+  if (side.cut) r.actions.push({ kind: "copied", path: src, detail: `${side.cut} BLA sidecar load-time check blocks cut (they raise "integrity binding mismatch" once a hashed sibling is cleaned)` });
+  const restored = cutPySourcePreamble(code);
+  if (restored !== undefined) r.actions.push({ kind: "copied", path: src, detail: "BLA Python source preamble (builtins alias, tarpit, canary block) cut: no customer line names it" });
+  if (side.cut || restored !== undefined) writeFileSync(dst, Buffer.from(restored ?? code, "latin1"));
+  if (restored === undefined && (tarpitDecoyCount(code) || LURE.test(code))) reportKept(src, r, "Python source: a decoy is proved unused only by a run, so use `coverage.ts` (it removes the tarpit from its own copy)");
 }
 
 const TEXT_HANDLERS = new Map<string, (ext: string, src: string, dst: string, r: SanitizeReport) => void>([

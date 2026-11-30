@@ -12,6 +12,7 @@ import { cutDeadText } from "./lib/dead-text.ts";
 import { isModule, pruneJs, uses, type FileContext, type PageScript } from "./lib/prune.ts";
 import { cutSealChecks } from "./lib/seal.ts";
 import { lureCounts } from "./lib/trap.ts";
+import { foldWeave } from "./lib/gap123.ts";
 import { decodeBlaStrings } from "./lib/gap120.ts";
 
 export interface FoldStats {
@@ -26,6 +27,8 @@ export interface FoldStats {
   /** Seal checks cut (`lib/seal.ts`): a self-seal digest call or a sidecar check. */
   sealChecksCut: number;
   sourceMapStripped: boolean;
+  /** Issue #123: links of a selector pyramid behind a call parameter, folded (every call passes one literal) or kept. Absent when the file has none. */
+  weave?: { folded: number; kept: number };
   /** BLA `bla_encrypt_strings` decoder calls replaced by their plain string (`lib/gap120.ts`). */
   stringsDecoded?: number;
 }
@@ -104,8 +107,10 @@ export function foldJs(src: string, seedFlag: SeedFlag = 1, readView = false, pa
   const first = parseJs(src);
   const alone = (ast: typeof first) => !!page || (isModule(ast) && !file?.classic);
   const seeds = findSeeds(first, seedFlag, readView, alone(first));
-  if (!seeds.length && !cutSeal && !strings.decoded) return { code: src, stats, liveText: [] };
-  let code = seeds.length ? foldPass(src, seeds, stats) : src;
+  const weave = foldWeave(src, first);
+  if (weave.folded || weave.kept) stats.weave = { folded: weave.folded, kept: weave.kept };
+  if (!seeds.length && !cutSeal && !strings.decoded && !weave.folded) return { code: src, stats, liveText: [] };
+  let code = seeds.length ? foldPass(weave.code, seeds, stats) : weave.code;
   const local = seeds.length ? localSeeds(parseJs(code)) : [];
   if (local.length) code = foldPass(code, local, stats);
   // a dead-text or seal cut can leave a top-level declaration unreached, so prune again until none cuts
@@ -135,7 +140,7 @@ export function foldJs(src: string, seedFlag: SeedFlag = 1, readView = false, pa
 
 const isJs = (p: string) => [".js", ".cjs", ".mjs"].includes(extname(p));
 const isHtml = (p: string) => [".html", ".htm"].includes(extname(p).toLowerCase());
-const changed = (s: FoldStats): boolean => s.predicatesFolded + s.branchesDropped + s.declarationsRemoved + s.sinkCallsRemoved + s.shadowRuntimeRemoved + s.deadTextRemoved + s.sealChecksCut + (s.stringsDecoded ?? 0) > 0 || s.sourceMapStripped;
+const changed = (s: FoldStats): boolean => s.predicatesFolded + s.branchesDropped + s.declarationsRemoved + s.sinkCallsRemoved + s.shadowRuntimeRemoved + s.deadTextRemoved + s.sealChecksCut + (s.weave?.folded ?? 0) + (s.stringsDecoded ?? 0) > 0 || s.sourceMapStripped;
 
 const mergeLive = (l: LiveText[]): LiveText[] => (["bait_text", "agent_directive"] as const).map((kind) => ({ kind, count: l.filter((x) => x.kind === kind).reduce((n, x) => n + x.count, 0) })).filter((x) => x.count > 0);
 

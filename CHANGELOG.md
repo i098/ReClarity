@@ -4,7 +4,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 ### Changed (README install is two commands, shorter README, benchmark reproduce steps, refs #113)
-- README: install is `npx skills add ... -a universal -y` and `bun .agents/skills/anti-bla/scripts/install.ts`; `install.ts` now runs `bun install` in the skill folder when `acorn` is missing. The agent table and hooks moved to `docs/install.md`, the LASIK and hooks text was cut, and `docs/measured-comparison.md#reproduce` lists the steps to rerun the benchmark.
+- README: install is `npx skills add ... -a universal -y` and `bun .agents/skills/anti-bla/scripts/install.ts`; `install.ts` now runs `bun install` in the skill folder when `acorn` is missing. The agent table and hooks moved to `docs/install.md`, the LASIK and hooks text was cut, and `docs/measured-comparison.md#reproduce` lists the steps to rerun the benchmark. The `untrusted-repo-read` description is quoted, so `npx skills add` no longer prints a YAML parse warning.
 ### Documented (README: the de-obfuscation list says each fact once, refs #111)
 - The "BLA de-obfuscation: what it does" list in the README states each fact once, in fewer words, and keeps the score rule, the unchanged original, the evidence rule, the two keys, the run budget and the data rule.
 ### Fixed (a plain flood makes no copy, and a sealed copy that runs is hardened, refs #102, refs #103)

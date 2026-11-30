@@ -218,43 +218,58 @@ function flowerAt(b: Buffer, at: number, limit: number): number | undefined {
       else if (PURE[op]?.[2]) p++;
       else return undefined;
     }
-    if (p >= limit || p === at || !guardIsFalse(b, at, p)) return undefined;
-    const saved: number[] = [];
-    let d = 0;
-    let poly = false;
-    for (p += 2, saved.push(0); p < limit; ) {
-      const op = b[p++] ?? -1;
-      if (op === 0x02 || op === 0x03 || op === 0x04) {
-        if (b[p++] !== 0x40) return undefined;
-        if (op === 0x04) d--;
-        if (d < 0 && !poly) return undefined;
-        saved.push(d), (d = 0), (poly = false);
-      } else if (op === 0x05 || op === 0x0b) {
-        if (d !== 0 && !poly) return undefined;
-        (d = 0), (poly = false);
-        if (op === 0x0b) {
-          d = saved.pop() ?? 0;
-          if (!saved.length) return p;
-        }
-      } else {
-        if (op === 0x20) p = uleb(b, p).next;
-        else if (op === 0x41 || op === 0x42) p = sleb(b, p).next;
-        else if (op === 0x0d) (p = uleb(b, p).next), d--;
-        else if (op === 0x0e) {
-          const n = uleb(b, p);
-          p = n.next;
-          for (let i = 0; i <= n.value; i++) p = uleb(b, p).next;
-          (d = 0), (poly = true);
-          continue;
-        } else if (PURE[op]) d += (PURE[op]?.[1] ?? 0) - (PURE[op]?.[0] ?? 0);
-        else return undefined;
-        if (op === 0x20 || op === 0x41 || op === 0x42) d++;
-        if (d < 0 && !poly) return undefined;
-        if (d < 0) d = 0;
-      }
-    }
+    return p >= limit || p === at || !guardIsFalse(b, at, p) ? undefined : deadBodyEnd(b, p + 2, limit);
   } catch {
     return undefined;
+  }
+}
+
+/** Stack effect and next offset of a flat pure op at `p` (opcode already read at p - 1), or undefined. */
+function flatOp(b: Buffer, op: number, p: number): { next: number; delta: number } | undefined {
+  if (op === 0x20) return { next: uleb(b, p).next, delta: 1 };
+  if (op === 0x41 || op === 0x42) return { next: sleb(b, p).next, delta: 1 };
+  if (op === 0x0d) return { next: uleb(b, p).next, delta: -1 };
+  const pure = PURE[op];
+  return pure && { next: p, delta: pure[1] - pure[0] };
+}
+
+/** Operand stack depth `d` of the open block, depths of the enclosing blocks, and `poly` after a br_table. */
+interface BodyScan { p: number; d: number; saved: number[]; poly: boolean }
+
+/** Applies the structured-control op `op` (already read) to `s`; false when the body is not a stack-neutral flower body. */
+function controlOp(b: Buffer, op: number, s: BodyScan): boolean {
+  if (op === 0x05 || op === 0x0b) {
+    if (s.d !== 0 && !s.poly) return false;
+    (s.d = op === 0x0b ? (s.saved.pop() ?? 0) : 0), (s.poly = false);
+    return true;
+  }
+  if (op === 0x0e) {
+    const n = uleb(b, s.p);
+    s.p = n.next;
+    for (let i = 0; i <= n.value; i++) s.p = uleb(b, s.p).next;
+    return (s.d = 0), (s.poly = true);
+  }
+  s.d -= op === 0x04 ? 1 : 0;
+  if (b[s.p++] !== 0x40 || (s.d < 0 && !s.poly)) return false;
+  s.saved.push(s.d), (s.d = 0), (s.poly = false);
+  return true;
+}
+
+const CONTROL = new Set([0x02, 0x03, 0x04, 0x05, 0x0b, 0x0e]);
+
+/** End of a pure, stack-neutral `if` body starting at `p` (just after `if (void)`), or undefined. Throws on bad LEB128. */
+function deadBodyEnd(b: Buffer, p: number, limit: number): number | undefined {
+  const s: BodyScan = { p, d: 0, saved: [0], poly: false };
+  while (s.p < limit) {
+    const op = b[s.p++] ?? -1;
+    if (CONTROL.has(op)) {
+      if (!controlOp(b, op, s)) return undefined;
+      if (!s.saved.length) return s.p;
+      continue;
+    }
+    const f = flatOp(b, op, s.p);
+    if (!f || (s.d + f.delta < 0 && !s.poly)) return undefined;
+    (s.p = f.next), (s.d = Math.max(s.d + f.delta, 0));
   }
   return undefined;
 }

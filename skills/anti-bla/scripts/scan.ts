@@ -18,6 +18,7 @@ import { SIDECAR_SEAL, findSeeds, opaqueValue, parseJs, walk, type AnyNode, type
 import { isModule } from "./lib/prune.ts";
 import { countBeamDecoys } from "./lib/beam.ts";
 import { REA_MAX_GO_BUILDINFO, REA_MAX_RUSTC_HASHES, enclaveSections, goBuildInfos, isGoFlood, rustcPaths, trailerStart } from "./lib/native.ts";
+import { unnamedEnclaveIslands } from "./lib/gap125.ts";
 import { findWasmDecoys, parseSections } from "./lib/wasm.ts";
 import { pycDecoyNames, tarpitDecoyCount } from "./lib/pytarpit.ts";
 import { BAIT, DIRECTIVE } from "./lib/trap.ts";
@@ -463,6 +464,8 @@ function scanNative(bytes: Buffer, path: string, acc: Acc): void {
   if (dotnetTrailerStart(bytes) >= 0) acc.add("dotnet_shield", `${path}: BLA .NET metadata section at ${dotnetTrailerStart(bytes)}`);
   const island = enclaveSections(bytes);
   if (island.length) acc.add("enclave_code_island", `${path}: ${island.reduce((n, [, len]) => n + len, 0)} B of code island in a section named .enclave`, island.length);
+  const unnamed = unnamedEnclaveIslands(bytes);
+  if (unnamed.length) acc.add("enclave_code_island", `${path}: ${unnamed.reduce((n, [, len]) => n + len, 0)} B of code island with no .enclave section name, found by its RTTI names and dispatch table`, unnamed.length);
 }
 
 function scanText(src: string, label: string, acc: Acc): void {

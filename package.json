@@ -1,6 +1,6 @@
 {
   "name": "reclarity",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "description": "Anti-BLA: keeps REA working on BLA-hardened builds",
   "repository": {
@@ -13,12 +13,10 @@
     "reclarity": "skills/anti-bla/scripts/install.ts"
   },
   "files": [
-    "skills/**/SKILL.md",
-    "skills/*/scripts",
-    "skills/*/bin",
-    "skills/*/hooks",
-    "skills/*/references",
-    "skills/*/package.json",
+    "skills",
+    "!skills/**/tests",
+    "!skills/**/node_modules",
+    "!skills/**/bun.lock",
     "CHANGELOG.md",
     "setup.md"
   ],

@@ -4,6 +4,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-30
+### Fixed (npm package holds every skill file, refs #149)
+- `package.json` `files` lists the `skills` folder without tests, fixtures and `node_modules`, so npm packs `scripts/lib`, `bin/rea`, the hooks and the references (70 files; 0.1.0 had 16).
+
 ## [0.1.0] - 2026-11-30
 ### Added (first release on GitHub and npm, refs #145)
 - The package `reclarity` is on npm. It holds the three skills and their scripts, without tests or fixtures; `bunx reclarity` runs `install.ts`.

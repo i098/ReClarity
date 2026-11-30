@@ -16,11 +16,11 @@ import { reaLimit } from "../../skills/anti-bla/scripts/decide.ts";
 
 const HERE = import.meta.dir;
 const FX = join(HERE, "fixtures");
-const REPO = resolve(HERE, "../..");
+export const REPO = resolve(HERE, "../..");
 const args = process.argv.slice(2);
 const opts = (n: string) => args.flatMap((a, i) => (a === n ? [args[i + 1]!] : []));
-const work = resolve(opts("--work")[0] ?? "/tmp/bench");
-const lasik = opts("--lasik")[0];
+export const work = resolve(opts("--work")[0] ?? "/tmp/bench");
+export const lasik = opts("--lasik")[0];
 const blas = opts("--bla").map((s) => s.split("=") as [string, string]);
 const seedFilter = opts("--seeds")[0]?.split(",");
 const outFile = opts("--out")[0];
@@ -51,7 +51,7 @@ export interface Cell {
   note?: string;
 }
 
-const sh = (cmd: string, cwd?: string, timeout = 300_000) => {
+export const sh = (cmd: string, cwd?: string, timeout = 300_000) => {
   const r = Bun.spawnSync(["bash", "-c", cmd], { cwd, stdout: "pipe", stderr: "pipe", timeout, killSignal: "SIGKILL" });
   return { code: r.exitCode ?? -1, out: r.stdout.toString(), err: r.stderr.toString() };
 };
@@ -61,8 +61,8 @@ const timed = <T>(f: () => T): [T, number] => {
   return [v, Math.round(performance.now() - t)];
 };
 const walkFiles = (p: string): string[] => (lstatSync(p).isDirectory() ? readdirSync(p).flatMap((e) => walkFiles(join(p, e))) : [p]);
-const treeBytes = (p: string) => (existsSync(p) ? walkFiles(p).reduce((n, f) => n + (lstatSync(f).isSymbolicLink() ? 0 : statSync(f).size), 0) : 0);
-const trapCount = (p: string): number => (existsSync(p) ? walkFiles(p).filter((f) => !lstatSync(f).isSymbolicLink() && statSync(f).size < 64e6).reduce((n, f) => n + (readFileSync(f).toString("latin1").match(new RegExp(TRAP.source, "gi"))?.length ?? 0), 0) : 0);
+export const treeBytes = (p: string) => (existsSync(p) ? walkFiles(p).reduce((n, f) => n + (lstatSync(f).isSymbolicLink() ? 0 : statSync(f).size), 0) : 0);
+export const trapCount = (p: string): number => (existsSync(p) ? walkFiles(p).filter((f) => !lstatSync(f).isSymbolicLink() && statSync(f).size < 64e6).reduce((n, f) => n + (readFileSync(f).toString("latin1").match(new RegExp(TRAP.source, "gi"))?.length ?? 0), 0) : 0);
 
 // ---- oracles ----
 const baseline = (cmd: string): string => {
@@ -73,7 +73,7 @@ const baseline = (cmd: string): string => {
 const baseJs = baseline(`node check.cjs app`);
 const basePy = baseline(`python3 check_py.py release/engine.py`);
 
-function jsOracle(root: string): "equal" | "diff" | "crash" {
+export function jsOracle(root: string): "equal" | "diff" | "crash" {
   const rt = join(work, `rt-${Math.random().toString(36).slice(2)}`);
   mkdirSync(rt, { recursive: true });
   symlinkSync(resolve(root, "src"), join(rt, "src"));
@@ -117,13 +117,13 @@ function sqliteOracle(file: string): { behaviour: "equal" | "diff" | "crash"; ex
 }
 
 // ---- arms ----
-function runLasik(input: string, out: string): { ms: number; ok: boolean; note?: string } {
+export function runLasik(input: string, out: string): { ms: number; ok: boolean; note?: string } {
   rmSync(out, { recursive: true, force: true });
   const [r, ms] = timed(() => sh(`node ${lasik} heal ${JSON.stringify(input)} -o ${JSON.stringify(out)} --json`));
   return { ms, ok: r.code === 0 && existsSync(out), note: r.code === 0 ? undefined : `exit ${r.code}: ${r.err.slice(0, 120)}` };
 }
 // Python source is cleaned only with coverage (never-run code is not enough alone), so that arm runs with it.
-function runReclarity(input: string, tag: string, cov = false): { ms: number; path?: string; note?: string } {
+export function runReclarity(input: string, tag: string, cov = false): { ms: number; path?: string; note?: string } {
   try {
     const [p, ms] = timed(() => prepare(input, join(work, "rc"), tag, cov));
     return { ms, path: p };
@@ -133,15 +133,22 @@ function runReclarity(input: string, tag: string, cov = false): { ms: number; pa
 }
 
 // ---- JS builds ----
-function buildJs(ver: string, bla: string, seed: string): string {
+/** `esm`: the app as an ES module (`export {…}` in `src/lib.js`, `src/package.json` with `"type": "module"`, no `main.js`). */
+export function buildJs(ver: string, bla: string, seed: string, flags = SEEDS[seed]!, esm = false): string {
   const d = join(work, ver, "js", seed);
   rmSync(d, { recursive: true, force: true });
   mkdirSync(d, { recursive: true });
   const app = join(d, "app");
   cpSync(join(FX, "app"), app, { recursive: true });
+  if (esm) {
+    const lib = join(app, "src", "lib.js");
+    writeFileSync(lib, readFileSync(lib, "utf8").replace("'use strict';\n", "").replace(/^module\.exports = (\{.*\});$/m, "export $1;"));
+    writeFileSync(join(app, "src", "package.json"), '{"type":"module"}\n');
+    rmSync(join(app, "src", "main.js"));
+  }
   mkdirSync(join(app, "dist"));
   sh(`mv src dist/src`, app);
-  const r = sh(`${bla} harden . ${SEEDS[seed]!.join(" ")}`, app);
+  const r = sh(`${bla} harden . ${flags.join(" ")}`, app);
   if (!existsSync(join(app, ".bla-hardened", "dist"))) throw new Error(`BLA build failed for ${ver} ${seed}: ${(r.out + r.err).slice(0, 200)}`);
   sh(`cp -r .bla-hardened/dist/. dist/; rm -rf .bla-hardened .blarc*; mkdir -p ../proj; mv dist ../proj/dist`, app);
   return join(d, "proj", "dist");
@@ -185,12 +192,12 @@ function reaStatus(ver: string, bla: string, rea: string): ReaStatus {
 }
 
 // ---- ASAR + Python + SQLite release ----
-function releaseRows(ver: string, bla: string): Record<string, Cell[]> {
+export function releaseRows(ver: string, bla: string, seed = "m1"): Record<string, Cell[]> {
   const d = join(work, ver, "release");
   rmSync(d, { recursive: true, force: true });
   mkdirSync(join(d, "app", "build"), { recursive: true });
   cpSync(join(FX, "release"), join(d, "app", "build", "release"), { recursive: true });
-  sh(`${bla} harden . --seed m1`, join(d, "app"), 1_800_000);
+  sh(`${bla} harden . --seed ${seed}`, join(d, "app"), 1_800_000);
   const hard = join(d, "hard");
   // BLA writes the ASAR first and the Python and SQLite files last; a killed run leaves them plain, which would make every arm look equal
   for (const f of ["engine.py", "data.sqlite"]) {
@@ -268,12 +275,13 @@ mkdirSync(work, { recursive: true });
 // hardened lib.js (CommonJS) as an ES module. Pin the work folder to CommonJS so the result does not
 // depend on where the work folder is.
 writeFileSync(join(work, "package.json"), JSON.stringify({ type: "commonjs" }));
-const git = (d: string) => {
+export const git = (d: string) => {
   const h = sh(`git -C ${d} rev-parse HEAD`);
   const s = sh(`git -C ${d} status --porcelain`);
   if (h.code !== 0 || s.code !== 0) throw new Error(`git failed in ${d}: ${h.err}${s.err}`);
   return `${h.out.trim()}${s.out.trim() ? "+dirty" : ""}`;
 };
+if (import.meta.main) {
 const result = {
   date: new Date().toISOString(),
   host: { node: process.version, bun: Bun.version, load1: loadavg()[0] },
@@ -288,3 +296,4 @@ for (const [ver, bla] of blas) {
 }
 if (outFile) writeFileSync(outFile, JSON.stringify(result, null, 2) + "\n");
 else console.log(JSON.stringify(result, null, 2));
+}

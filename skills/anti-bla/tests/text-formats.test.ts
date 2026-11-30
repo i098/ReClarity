@@ -48,6 +48,14 @@ describe("source map", () => {
     expect(read(out, "a.js")).toBe(up);
     expect(read(out, "b.js")).toContain("sourceMappingURL=data:");
   });
+
+  test("BLA 3.7.0: a bait map whose source root and paths come from the new seed pool becomes the empty map", () => {
+    // fixtures/honey.bla370.map: the inline map of a 3.7.0 build; root and paths set to pool values without the 3.6 words
+    const m = JSON.parse(readFileSync(join(import.meta.dir, "fixtures/honey.bla370.map"), "utf8"));
+    const pooled = JSON.stringify({ ...m, sourceRoot: "realm://sev-guest/", sources: ["src/secure/pcr0-quote-verifier-4b05f5.ts", "src/sealed/sev-guest-channel-4b05f5.ts", "src/compat/abi-compat-bridge.ts"] });
+    const { out } = cleaned({ "app.min.js": js, "app.min.js.map": pooled });
+    expect(read(out, "app.min.js.map")).toBe('{"version":3,"sources":[],"mappings":""}');
+  });
 });
 
 describe("Apple plist", () => {

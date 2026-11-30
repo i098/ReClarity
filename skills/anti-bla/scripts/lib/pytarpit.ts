@@ -88,7 +88,8 @@ const HONEY_DEF_RE = /^(?:_\w+_)?probe_canary_honeypot(?:_[0-9a-z]{4})?$/;
 const SLOT_TOUCH_RE = /^\s*(\w+)\["epoch"\] = \(\1\.get\("epoch", 0\) \^ (?:\w+\.)?hash\((\w+)\.__name__\)\) & 0xFFFFFFFF\s*$/;
 const OPAQUE_IF_RE = /^\s*if \(\(\(7 \* \(\((\w+) \| (\d+)\) \*\* 2\) - 1\) & 0xFFFFFFFF\) == \(\(\(\1 \^ (\d+)\) \*\* 2\) & 0xFFFFFFFF\) and \(\(\1 \* \(\1 \+ 1\)\) & 1\) == 1\):\s*$/;
 const WEAVE_CALL_RE = /^\s*_ = (\w+)\(\d+, 0\)(?: \^ (\w+)\(\d+, 0\))?\s*$/;
-const BLA_COMMENT_RE = /^# (?:runtime attestation boundary|--- canary credential \/ transport-redaction honeypot \(inert\) ---|--- system-diagnostic rabbit holes & cognitive-armor interlocks \(inert\) ---)$/;
+// 3.7.0 draws the banner from a seed pool instead of the fixed `runtime attestation boundary`.
+const BLA_COMMENT_RE = /^# (?:runtime attestation boundary|sealed execution checkpoint|attestation handshake marker|runtime integrity checkpoint|sealed state reconciliation point|enclave transition boundary|attestation epoch marker|sealed runtime checkpoint|attested transition boundary|--- canary credential \/ transport-redaction honeypot \(inert\) ---|--- system-diagnostic rabbit holes & cognitive-armor interlocks \(inert\) ---)$/;
 
 const DECOY_DEF_LINE = /^def [a-z0-9_]+_[0-9a-f]{4}\((?:_seed|seed): int = 0(?:, depth: int = 0)?\) -> int:$/;
 

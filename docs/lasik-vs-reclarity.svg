@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="314" viewBox="0 0 880 314" role="img" aria-labelledby="t d"><title id="t">ReClarity and LASIK on BLA 3.6.1</title><desc id="d">Correct copies on builds hardened with BLA 3.6.1, the newest BLA checked. A copy is correct when the program gives the same output as the unhardened app. Of 5 JS seeds, LASIK gives 0 correct copies: 4 give a wrong answer and the seed s4all crashes. ReClarity gives 5. Of 3 release files, LASIK gives 2, because the ASAR file gives a wrong answer. ReClarity gives 3.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="314" viewBox="0 0 880 314" role="img" aria-labelledby="t d"><title id="t">ReClarity and LASIK on BLA 3.7.0</title><desc id="d">Correct copies on builds hardened with BLA 3.7.0, 10 seeds per type. A copy is correct when the program gives the same output as the unhardened app. Of 6 JS types (60 builds), LASIK gives 0 correct copies and ReClarity gives 60. Of 3 release files (30 builds), LASIK gives 20, because the ASAR gives a wrong answer in all 10 runs. ReClarity gives 30.</desc>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;fill:#1f2328;font-size:14px}
 .page{fill:#f6f8fa;stroke:#d1d9e0}.card{fill:#ffffff;stroke:#d1d9e0}
@@ -10,29 +10,29 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helveti
 @media (prefers-color-scheme:dark){text{fill:#e6edf3}.page{fill:#161b22;stroke:#3d444d}.card{fill:#0d1117}.h,.f{fill:#9198a1}.l{fill:#f0883e;stroke:#f0883e}.r{fill:#3ec9b4;stroke:#3ec9b4}.off{fill:none}}
 </style>
 <rect class="page" x="1" y="1" width="878" height="312" rx="10"/>
-<text class="t" x="20" y="32">ReClarity and LASIK on BLA 3.6.1</text>
-<text class="f" x="20" y="54">A dot is one build. It is filled when the copy gives the same output as the unhardened app.</text>
+<text class="t" x="20" y="32">ReClarity and LASIK on BLA 3.7.0</text>
+<text class="f" x="20" y="54">A dot is one type, 10 seeds each. It is filled when all 10 copies give the same output as the unhardened app.</text>
 
 <rect class="card" x="20" y="70" width="415" height="150" rx="10"/>
 <rect class="card" x="445" y="70" width="415" height="150" rx="10"/>
-<text class="h" x="40" y="98">JS SEEDS (5 BUILDS)</text>
-<text class="h" x="465" y="98">RELEASE FILES (3: ASAR, PYTHON, SQLITE)</text>
+<text class="h" x="40" y="98">JS TYPES (6 TYPES, 60 BUILDS)</text>
+<text class="h" x="465" y="98">RELEASE FILES (ASAR, PYTHON, SQLITE; 30)</text>
 
 <text x="40" y="137">LASIK</text>
-<circle class="l off" cx="150" cy="132" r="11"/><circle class="l off" cx="190" cy="132" r="11"/><circle class="l off" cx="230" cy="132" r="11"/><circle class="l off" cx="270" cy="132" r="11"/><circle class="l off" cx="310" cy="132" r="11"/>
-<text class="n" x="415" y="137" text-anchor="end">0 of 5</text>
+<circle class="l off" cx="130" cy="132" r="11"/><circle class="l off" cx="166" cy="132" r="11"/><circle class="l off" cx="202" cy="132" r="11"/><circle class="l off" cx="238" cy="132" r="11"/><circle class="l off" cx="274" cy="132" r="11"/><circle class="l off" cx="310" cy="132" r="11"/>
+<text class="n" x="415" y="137" text-anchor="end">0 of 60</text>
 <text x="40" y="185">ReClarity</text>
-<circle class="r" cx="150" cy="180" r="11"/><circle class="r" cx="190" cy="180" r="11"/><circle class="r" cx="230" cy="180" r="11"/><circle class="r" cx="270" cy="180" r="11"/><circle class="r" cx="310" cy="180" r="11"/>
-<text class="n" x="415" y="185" text-anchor="end">5 of 5</text>
+<circle class="r" cx="130" cy="180" r="11"/><circle class="r" cx="166" cy="180" r="11"/><circle class="r" cx="202" cy="180" r="11"/><circle class="r" cx="238" cy="180" r="11"/><circle class="r" cx="274" cy="180" r="11"/><circle class="r" cx="310" cy="180" r="11"/>
+<text class="n" x="415" y="185" text-anchor="end">60 of 60</text>
 
 <text x="465" y="137">LASIK</text>
-<circle class="l off" cx="575" cy="132" r="11"/><circle class="l" cx="615" cy="132" r="11"/><circle class="l" cx="655" cy="132" r="11"/>
-<text class="n" x="840" y="137" text-anchor="end">2 of 3</text>
+<circle class="l off" cx="575" cy="132" r="11"/><circle class="l" cx="611" cy="132" r="11"/><circle class="l" cx="647" cy="132" r="11"/>
+<text class="n" x="840" y="137" text-anchor="end">20 of 30</text>
 <text x="465" y="185">ReClarity</text>
-<circle class="r" cx="575" cy="180" r="11"/><circle class="r" cx="615" cy="180" r="11"/><circle class="r" cx="655" cy="180" r="11"/>
-<text class="n" x="840" y="185" text-anchor="end">3 of 3</text>
+<circle class="r" cx="575" cy="180" r="11"/><circle class="r" cx="611" cy="180" r="11"/><circle class="r" cx="647" cy="180" r="11"/>
+<text class="n" x="840" y="185" text-anchor="end">30 of 30</text>
 
-<text class="f" x="20" y="248">Empty dots of LASIK in JS seeds: 4 seeds give a wrong answer and the seed s4all crashes.</text>
-<text class="f" x="20" y="270">Empty dot of LASIK in release files: the ASAR file gives a wrong answer.</text>
-<text class="f" x="20" y="292">LASIK 0.3.2. One run per cell, no agent run. Source: docs/measured-comparison.md</text>
+<text class="f" x="20" y="248">JS types: CommonJS, ES module, balanced, self-seal, sidecar, directives + weave. LASIK crashes on self-seal.</text>
+<text class="f" x="20" y="270">Empty dot of LASIK in release files: the ASAR gives a wrong answer in all 10 runs.</text>
+<text class="f" x="20" y="292">LASIK 0.3.2, no agent run. 10/10 gives a 95% interval of 72-100%. Source: docs/bla-3.7.0-results.md</text>
 </svg>

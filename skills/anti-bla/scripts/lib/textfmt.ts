@@ -8,7 +8,8 @@ export const SHIELD_MARKER = /\[BLA-[A-Z0-9]+(?:-[A-Z0-9]+)*[\]:]|BLASystemDiagn
 /** What a clean source map says. */
 export const EMPTY_MAP = '{"version":3,"sources":[],"mappings":""}';
 
-const ENCLAVE_NAME = /enclave|attestation|tpm2?|vsock|nitro|hardware/i;
+// 3.7.0 draws the map's source root and source paths from a seed pool (`sgx://hsm-slot/`, `src/secure/pcr0-quote-verifier-…`).
+const ENCLAVE_NAME = /enclave|attestation|tpm2?|vsock|nitro|hardware|sgx|hsm|sealed|secure|realm|pcr0|ring0|\btee\b|\bsev\b/i;
 export const SHIELD_ONE = new RegExp(SHIELD_MARKER.source);
 
 /** The source names and the source root of a valid v3 source map, or undefined. */

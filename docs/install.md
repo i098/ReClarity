@@ -1,30 +1,34 @@
 # Install
 
+Needs [Bun](https://bun.sh) and REA on `PATH` (`npm install --global rea-agents`); coverage needs `bwrap`. Run from your project root:
+
 ```bash
-agent=claude-code   # or codex, cursor, opencode, gemini-cli: any agent that `npx skills add` lists
-npx skills add i098/ReClarity --skill anti-bla -a "$agent" -y
-# <skill>: the anti-bla folder that the command printed
-(cd <skill> && bun install)
-bun <skill>/scripts/install.ts
+npx skills add i098/ReClarity --skill anti-bla -a universal -y
+bun .agents/skills/anti-bla/scripts/install.ts
 ```
 
-| Agent | `-a` value | Skill folder |
+`npx skills add` always puts the skill in `.agents/skills/anti-bla`, for every agent. The second command runs `bun install` in that folder when `acorn` is missing, puts the `rea` shim on `PATH` and wraps the MCP launchers of REA. It needs no agent and no hook. The MCP wrap uses the client ids that `rea mcp add --agent` accepts. See [usage.md](usage.md) for the other requirements.
+
+## Agents
+
+An agent that reads skills from another folder gets a link to the same skill. Change `-a`:
+
+| Agent | `-a` value | Extra link |
 | --- | --- | --- |
 | Claude Code | `claude-code` | `.claude/skills/anti-bla` |
-| Codex, Cursor, opencode, Gemini CLI | `codex`, `cursor`, `opencode`, `gemini-cli` | `.agents/skills/anti-bla` |
+| Codex, Cursor, opencode, Gemini CLI | `codex`, `cursor`, `opencode`, `gemini-cli` | none: they read `.agents/skills` |
+| Any other agent that `npx skills add` lists | `universal` | none |
 
-The install needs no agent and no hook. It puts the `rea` shim on `PATH` and wraps the MCP launchers of REA; the MCP wrap uses the client ids that `rea mcp add --agent` accepts.
-
-Needs [Bun](https://bun.sh) and REA on `PATH`; coverage needs `bwrap`. See [docs/usage.md](usage.md).
+Use one value, or a list such as `-a claude-code codex`. The `install.ts` command is the same for all of them.
 
 **Agents:** follow [setup.md](../setup.md) to install the tools, run the tests and install the skill.
 
 ## Start when REA runs (no hook)
 
 ```bash
-bun <skill>/scripts/install.ts           # e.g. bun .agents/skills/anti-bla/scripts/install.ts
-bun <skill>/scripts/install.ts --check   # shim first on PATH? MCP entry wrapped?
-bun <skill>/scripts/install.ts --remove  # plain REA again
+bun .agents/skills/anti-bla/scripts/install.ts           # install (run again after `rea setup`)
+bun .agents/skills/anti-bla/scripts/install.ts --check   # shim first on PATH? MCP entry wrapped?
+bun .agents/skills/anti-bla/scripts/install.ts --remove  # plain REA again
 ```
 
 Then use `rea` as before, in a shell or through the MCP tools of REA. No agent settings and no hook change.
@@ -38,11 +42,10 @@ Then use `rea` as before, in a shell or through the MCP tools of REA. No agent s
 The `rea` shim sees REA calls only. The hooks of `setup-clarity` do a job that the shim does not do: they stop an agent that obeys text in a target. They are opt-in and do not start ReClarity.
 
 ```bash
-npx skills add i098/ReClarity --skill setup-clarity -a "$agent" -y
-# <skill>: the setup-clarity folder that the command printed; run these from the project root
-bun <skill>/hooks/install.ts --target dist                  # Claude Code, Codex or Gemini CLI: settings file of that agent
-bun <skill>/hooks/install.ts --target dist --agent generic  # no agent settings: .reclarity/hooks
-git config core.hooksPath .reclarity/hooks                  # any agent: a commit of a target file is blocked
+npx skills add i098/ReClarity --skill setup-clarity -a universal -y
+bun .agents/skills/setup-clarity/hooks/install.ts --target dist                  # Claude Code: writes .claude/settings.json
+bun .agents/skills/setup-clarity/hooks/install.ts --target dist --agent generic  # no agent settings: .reclarity/hooks
+git config core.hooksPath .reclarity/hooks                                       # any agent: a commit of a target file is blocked
 ```
 
 The generic route runs the same write check as `guard` through `git`, for an agent whose events cannot run a hook. `fence` flags planted text in the result of any tool. `guard` blocks a write into a target and a raw run of a target. `session` puts the rules in context at session start. Details: [SKILL.md](../skills/setup-clarity/SKILL.md).
@@ -50,5 +53,5 @@ The generic route runs the same write check as `guard` through `git`, for an age
 ## Run
 
 ```bash
-bun skills/anti-bla/scripts/run.ts <target> --work /tmp/w --rea "rea analyze-javascript-application {target}"
+bun .agents/skills/anti-bla/scripts/run.ts <target> --work /tmp/w --rea "rea analyze-javascript-application {target}"
 ```

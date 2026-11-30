@@ -42,10 +42,6 @@ rea analyze-javascript-application app.asar
 
 表格、方法和限制：[docs/measured-comparison.md](docs/measured-comparison.md)。
 
-## 复现
-
-`bun docs/benchmark/bench-lasik.ts --bla 3.6.1=$(command -v bla) --lasik /tmp/tools/lasik/dist/cli.js --work /tmp/bench --out /tmp/bench.json`: 工具设置和运行时间见 [docs/measured-comparison.md](docs/measured-comparison.md#reproduce)。
-
 ## 并排对比：带 BLA 的 REA，与带 BLA + ReClarity 的 REA
 
 https://github.com/user-attachments/assets/2e0db108-73c8-4d9e-ab13-d5953bb93be3

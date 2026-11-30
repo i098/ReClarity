@@ -5,6 +5,7 @@ ReClarity is anti-BLA for REA runs. This page is the entry point.
 ## Contents
 
 - [Technique table](techniques.md): each BLA trap, how ReClarity sees it, how it cleans it, and the REA step it protects.
+- [BLA parity checklist](bla-parity.md): every BLA 3.6.1 feature, its ReClarity status and evidence, and the gaps.
 - [Risks and their guards](risks.md).
 - [Install and use](usage.md): requirements, commands, verdicts, skills, REA triggers.
 - [Architecture](architecture.md): the flow and the tools.

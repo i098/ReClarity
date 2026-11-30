@@ -18,7 +18,7 @@ npx skills add i098/ReClarity --skill anti-bla -a universal -y
 bun .agents/skills/anti-bla/scripts/install.ts
 ```
 
-The second command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. It needs no agent and no hook. If it says the shim is not first on `PATH`, add the line it prints to your shell profile. Other agents, hooks, `--check` and `--remove`: [docs/install.md](docs/install.md).
+The second command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. It needs no agent and no hook. When no `PATH` folder before REA is writable, it adds one marked `PATH` line to your shell profiles, so every new shell runs ReClarity when REA runs. `RECLARITY=off` gives plain REA. Other agents, hooks, `--check` and `--remove`: [docs/install.md](docs/install.md).
 
 ## Run
 

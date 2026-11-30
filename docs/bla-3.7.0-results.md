@@ -28,22 +28,23 @@ With $n = 10$, 10 of 10 gives [72.2%, 100%] and 0 of 10 gives [0%, 27.8%].
 | Python source | release | 10/10 (72.2–100%) | 10/10 (72.2–100%) | |
 | SQLite | release | 10/10 (72.2–100%) | 10/10 (72.2–100%) | |
 
-Formats, byte-exact restore (ReClarity result, LASIK result; each 10 runs):
+Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte equal to the unhardened file. `changed` means bytes were removed but the original did not come back. `unchanged` means the output is the hardened input. Each format gave the same result in all 10 runs.
 
-| Format | ReClarity restored | ReClarity other | LASIK restored | LASIK other |
-| --- | --- | --- | --- | --- |
-| GGUF | 10/10 (72.2–100%) | | 0/10 | changed |
-| safetensors | 10/10 (72.2–100%) | | 10/10 | |
-| BEAM | 10/10 (72.2–100%) | | 10/10 | |
-| EVM | 0/10 (0–27.8%) | changed (1 byte longer) | 10/10 | |
-| WASM | 0/10 (0–27.8%) | changed | 0/10 | changed |
-| SQLite (single file) | 0/10 (0–27.8%) | changed | 0/10 | changed |
-| `.pyc` 3.7, 3.12, 3.14 | 0/10 each (0–27.8%) | changed | 0/10 each | unchanged |
-| PCAP | 0/10 (0–27.8%) | changed | 0/10 | unchanged |
-| Go ELF, Flutter `.so` | 0/10 each (0–27.8%) | changed | 0/10 each | unchanged |
-| Python source (no coverage) | 0/10 (0–27.8%) | unchanged | 0/10 | unchanged |
-
-Each type gave the same result in all 10 runs.
+| Format | ReClarity | LASIK | Pass means |
+| --- | --- | --- | --- |
+| GGUF | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
+| safetensors | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
+| BEAM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
+| EVM | 0/10 changed (1 byte longer) | 10/10 restored | output equals the unhardened file byte for byte |
+| WASM | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| SQLite (single file) | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| `.pyc` 3.7 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| `.pyc` 3.12 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| `.pyc` 3.14 | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| PCAP | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Go ELF | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Flutter `.so` | 0/10 changed | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Python source (no coverage) | 0/10 unchanged | 0/10 unchanged | output equals the unhardened file byte for byte |
 
 ## What changed for 3.7.0
 

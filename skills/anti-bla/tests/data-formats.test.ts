@@ -186,10 +186,10 @@ describe("PCAP", () => {
 
 describe("EVM", () => {
   test("trailer and JUMPDEST filler removed; real code kept", () => {
-    const code = evmWithFiller(70_000);
+    const code = evmWithFiller(64 * 1024);
     const c = cleanEvm(code)!;
-    expect(c.fillerBytes).toBeGreaterThanOrEqual(70_000 - 1);
-    expect(c.buffer.length).toBeLessThan(readFixture("app.evm").length + 2);
+    expect(c.fillerBytes).toBe(64 * 1024);
+    expect(c.buffer.length).toBe(readFixture("app.evm").length);
     expect(c.buffer.subarray(0, 40).equals(readFixture("app.evm").subarray(0, 40))).toBe(true);
   });
 
@@ -198,7 +198,7 @@ describe("EVM", () => {
   });
 
   test("a hex carrier is cleaned and stays hex", () => {
-    const hex = "0x" + evmWithFiller(70_000).toString("hex");
+    const hex = "0x" + evmWithFiller(64 * 1024).toString("hex");
     const c = cleanEvmHex(hex)!;
     expect(c.text.startsWith("0x6080604052")).toBe(true);
     expect(c.text.length).toBeLessThan(hex.length / 10);

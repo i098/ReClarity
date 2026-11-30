@@ -42,10 +42,6 @@ The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usa
 
 Tables, method and limits: [docs/measured-comparison.md](docs/measured-comparison.md).
 
-## Reproduce
-
-`bun docs/benchmark/bench-lasik.ts --bla 3.6.1=$(command -v bla) --lasik /tmp/tools/lasik/dist/cli.js --work /tmp/bench --out /tmp/bench.json`: tool setup and run time in [docs/measured-comparison.md](docs/measured-comparison.md#reproduce).
-
 ## Side by side: REA with BLA, and REA with BLA + ReClarity
 
 https://github.com/user-attachments/assets/2e0db108-73c8-4d9e-ab13-d5953bb93be3

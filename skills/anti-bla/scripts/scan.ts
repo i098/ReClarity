@@ -9,6 +9,7 @@ import { findApkDecoys, findDartDecoys } from "./lib/dart.ts";
 import { cleanEvm, cleanEvmHex } from "./lib/evm.ts";
 import { MAX_APK_FILE, MAX_EVM_FILE, MAX_PCAP_FILE, dataKind } from "./lib/formats.ts";
 import { REA_MAX_SENTINELS, findSentinels, isNativeExecutable } from "./lib/fuses.ts";
+import { hardenedFuses } from "./lib/gap130.ts";
 import { countStrongMarkers } from "./lib/guard-markers.ts";
 import { findModelDecoys } from "./lib/model.ts";
 import { countShieldRecords } from "./lib/pcap.ts";
@@ -142,6 +143,7 @@ const RULES: Record<string, { weight: number; min: number }> = {
   // a header over REA's limit holds many dirs of uncited files on a plain build too (assets read by a built path), so this alone is `suspect`
   asar_header_flood: { weight: 25, min: 1 },
   fuse_decoy: { weight: 40, min: 1 },
+  fuse_hardened: { weight: 10, min: 1 },
   opaque_predicate: { weight: 25, min: 3 },
   ternary_chunks: { weight: 15, min: 1 },
   getter_ring: { weight: 10, min: 1 },
@@ -448,6 +450,8 @@ function scanNative(bytes: Buffer, path: string, acc: Acc): void {
   const s = findSentinels(bytes);
   const decoys = s.filter((x) => x.decoy).length;
   if (decoys) acc.add("fuse_decoy", `${path}: ${decoys} decoys of ${s.length} sentinels (REA limit ${REA_MAX_SENTINELS})`, decoys);
+  const hard = hardenedFuses(s);
+  if (hard.length) acc.add("fuse_hardened", `${path}: real fuse wire ${hard.join(", ")} (kept by the clean: it changes behavior)`, hard.length);
   const cut = trailerStart(bytes);
   if (cut >= 0) acc.add("native_shield_trailer", `${path}: ${bytes.length - cut} B appended at ${cut}`);
   const rust = rustcPaths(bytes);

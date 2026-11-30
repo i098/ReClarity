@@ -31,10 +31,11 @@ Both commands must exit 0. The first coverage and PyInstaller tests build Python
 ## 4. Install the skill
 
 ```bash
-npx skills add i098/ReClarity --skill anti-bla
+npx skills add i098/ReClarity --skill anti-bla -a universal -y
+bun .agents/skills/anti-bla/scripts/install.ts
 ```
 
-Then run `bun install` in the installed `anti-bla` folder. It pins `acorn`.
+The second command also runs `bun install` in the skill folder (it pins `acorn`). It needs REA on `PATH`: `npm install --global rea-agents`.
 
 ## 5. Check the skill
 

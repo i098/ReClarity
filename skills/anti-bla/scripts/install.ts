@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Install ReClarity for REA. No hook and no agent settings are touched.
-//   bun install.ts [--bin <dir>]   copy the shim `rea` before the real REA on PATH, and wrap the MCP launcher of REA
+//   bun install.ts [--bin <dir>]   copy the shim `rea` before the real REA on PATH, wrap the MCP launcher of REA, and run `bun install` in the skill folder when acorn is missing
 //   bun install.ts --check         report both; exit 1 when one is missing
 //   bun install.ts --remove        take the shim and the wrap away: plain REA again
 // The shim goes in a PATH folder that comes before the real REA (or `--bin`). A shell profile is never edited:
@@ -132,6 +132,15 @@ if (mode !== "remove") {
     ok = false;
     say(`shim: ${dest} is first on PATH but it is not the one of this skill folder. Run install.ts again.`);
   } else say(`shim: ${dest} (first on PATH)`);
+}
+// 1b. the skill's one dependency (acorn): `scan`, `run` and the clean copy need it, so one command installs everything
+if (mode === "install" && !existsSync(join(SKILL, "node_modules", "acorn"))) {
+  const r = Bun.spawnSync([process.execPath, "install"], { cwd: SKILL, stdout: "ignore", stderr: "pipe" });
+  if (r.exitCode === 0) say("deps: acorn installed");
+  else {
+    ok = false;
+    say(`deps: bun install failed in ${SKILL}: ${r.stderr.toString().trim()}`);
+  }
 }
 
 // 2. the MCP launchers

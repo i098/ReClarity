@@ -9,20 +9,14 @@ ReClarity is an **anti-BLA** toolkit. [BLA](https://github.com/qybaihe/bla) (Bli
 
 ## Install
 
+Needs [Bun](https://bun.sh) and [REA](https://github.com/morluto/rea) on `PATH` (`npm install --global rea-agents`). Run from your project root:
+
 ```bash
-agent=claude-code   # or codex, cursor, opencode, gemini-cli: any agent that `npx skills add` lists
-npx skills add i098/ReClarity --skill anti-bla -a "$agent" -y
-# <skill>: the anti-bla folder that the command printed
-(cd <skill> && bun install)
-bun <skill>/scripts/install.ts
+npx skills add i098/ReClarity --skill anti-bla -a universal -y
+bun .agents/skills/anti-bla/scripts/install.ts
 ```
 
-| Agent | `-a` value | Skill folder |
-| --- | --- | --- |
-| Claude Code | `claude-code` | `.claude/skills/anti-bla` |
-| Codex, Cursor, opencode, Gemini CLI | `codex`, `cursor`, `opencode`, `gemini-cli` | `.agents/skills/anti-bla` |
-
-Needs [Bun](https://bun.sh) and REA on `PATH`; coverage needs `bwrap`. The last command needs no agent and no hook: it puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA, for a shell and for the MCP tools of any client. Details: [docs/install.md](docs/install.md).
+The second command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. It needs no agent and no hook. If it says the shim is not first on `PATH`, add the line it prints to your shell profile. Other agents, hooks, `--check` and `--remove`: [docs/install.md](docs/install.md).
 
 ## Run
 
@@ -44,7 +38,11 @@ The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usa
 
 ![ReClarity and LASIK on BLA 3.6.1: of 5 JS seeds, LASIK gives 0 correct copies and ReClarity 5; of 3 release files, LASIK gives 2 and ReClarity 3](docs/lasik-vs-reclarity.svg)
 
-On BLA 3.2.1 and 3.5.9, [LASIK](https://github.com/pktq/lasik) gives the same counts (0 of 5, 2 of 3) and ReClarity gives 5 of 5 and 3 of 3. The 3.6.1 numbers are from the run on 2026-11-29 ([`bla-3.6.1.json`](docs/benchmark/results/bla-3.6.1.json)). A weekly workflow runs the benchmark, with REA 6.10.1, on the newest `bla-agents` release and fails when a correct answer is lost or REA's status on the clean copy is worse. One run per cell, no agent run. The tables, plain REA, the method and the limits are in [docs/measured-comparison.md](docs/measured-comparison.md).
+Tables, method and limits: [docs/measured-comparison.md](docs/measured-comparison.md).
+
+## Reproduce
+
+`bun docs/benchmark/bench-lasik.ts --bla 3.6.1=$(command -v bla) --lasik /tmp/tools/lasik/dist/cli.js --work /tmp/bench --out /tmp/bench.json`: tool setup and run time in [docs/measured-comparison.md](docs/measured-comparison.md#reproduce).
 
 ## Side by side: REA with BLA, and REA with BLA + ReClarity
 
@@ -54,7 +52,7 @@ https://github.com/user-attachments/assets/2e0db108-73c8-4d9e-ab13-d5953bb93be3
 
 https://github.com/user-attachments/assets/903bf115-3d72-4181-9e47-de52aae9f505
 
-The video shows the earlier route: after a failed REA call, a hook gave the `run.ts` command (recorded checks: [docs/auto-trigger.md](docs/auto-trigger.md)). The current route is the `rea` shim: for `rea analyze-javascript-application <path>`, it runs the real REA once, and `decide.ts` judges the result. Size alone, a scan score, or a hook never gives `hardened`.
+The video shows the earlier hook route; the current route is the `rea` shim ([docs/install.md](docs/install.md#start-when-rea-runs-no-hook)).
 
 ```mermaid
 flowchart TD
@@ -70,17 +68,9 @@ flowchart TD
     I --> J["The shim runs REA again, on the clean copy"]
 ```
 
-The `setup-clarity` hooks are optional. They stop an agent that obeys text in a target, and they do not start ReClarity:
+## Optional hooks
 
-```bash
-npx skills add i098/ReClarity --skill setup-clarity -a "$agent" -y
-# <skill>: the setup-clarity folder that the command printed; run these from the project root
-bun <skill>/hooks/install.ts --target app.asar                  # Claude Code: writes .claude/settings.json
-bun <skill>/hooks/install.ts --target app.asar --agent generic  # no agent settings: writes .reclarity/hooks
-git config core.hooksPath .reclarity/hooks                      # any agent: a commit of a target file is blocked
-```
-
-`--agent claude`, `codex` and `gemini` merge the hook entries into the settings file of that agent. `--agent generic` writes no settings file: it installs a `git` `pre-commit` that runs the same write check, and the hooks for a harness whose events you map by hand. Details: [docs/usage.md](docs/usage.md#optional-hooks-setup-clarity).
+The `setup-clarity` hooks stop an agent that obeys text in a target. They do not start ReClarity: [docs/install.md](docs/install.md#optional-hooks-setup-clarity).
 
 ## BLA de-obfuscation: what it does
 

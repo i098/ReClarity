@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Score a build 0-100 for BLA trap shapes. The score and the level are hints: they do not decide what REA reads (`decide.ts` does).
 // Shapes are pinned to BLA_VERSION (references/signatures.md). Reads only; never runs target code.
+import { bindScopeWhere } from "./lib/gap121.ts";
 import { lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { openAsar, type OpenAsar } from "./lib/asar.ts";
@@ -179,6 +180,7 @@ const RULES: Record<string, { weight: number; min: number }> = {
   bun_sidecar_decoy: { weight: 40, min: 1 },
   native_header_decoy: { weight: 40, min: 1 },
   enclave_code_island: { weight: 40, min: 1 },
+  bind_scope: { weight: 25, min: 1 },
 };
 export const CONFIG_NAMES = [".blarc", ".blarc.json", "bla.config.json", ".bla-manifest.json"];
 /** BLA 3.2 text formats (PTX, plist, source map, UF2, JVM class) carry a shield tag, a diagnostic key or a canary credential. They have no code shape to match, so the marker is the finding. */
@@ -469,6 +471,7 @@ function scanText(src: string, label: string, acc: Acc): void {
 function scanFile(path: string, size: number, acc: Acc): void {
   const name = basename(path);
   const ext = extname(name);
+  for (const w of bindScopeWhere(path, size)) acc.add("bind_scope", w);
   if (CONFIG_NAMES.includes(name)) acc.add("config_file", path);
   else if (name === "package.json" && size < 1 << 20) {
     try {

@@ -43,7 +43,7 @@ describe("weave behind a call parameter (issue #123)", () => {
   });
 
   test("real BLA 3.6.1 sample: call sites pass `_depth > 2`, so the fold report counts the kept links", () => {
-    const src = readFileSync(join(import.meta.dir, "fixtures/gap123/main.bla361.js"), "utf8");
+    const src = new TextDecoder().decode(Bun.gunzipSync(readFileSync(join(import.meta.dir, "fixtures/gap123/main.bla361.js.gz"))));
     const r = foldJs(src);
     expect(r.stats.weave).toEqual({ folded: 0, kept: 28 });
   });

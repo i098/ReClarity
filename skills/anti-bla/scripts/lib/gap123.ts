@@ -13,73 +13,96 @@ export interface WeaveResult {
   kept: number;
 }
 
+interface Link {
+  start: number;
+  end: number;
+  yes: AnyNode;
+  no: AnyNode;
+}
+
+interface Holder {
+  name: string;
+  param: string;
+  index: number;
+  links: Link[];
+  fn: AnyNode;
+  id: AnyNode;
+}
+
 /** `a?.x`: an optional member read on a name. */
 const isPick = (n: AnyNode): boolean => n.type === "ChainExpression" && n.expression.type === "MemberExpression" && n.expression.object.type === "Identifier";
 
-export function foldWeave(src: string, program: Program): WeaveResult {
-  const rebound = reboundNames(program);
-  const holders: { name: string; index: number; links: { start: number; end: number; yes: AnyNode; no: AnyNode }[]; fn: AnyNode }[] = [];
+/** `const aN = param ? aM?.x : aM?.y` declarators in `body`. */
+function linksOf(body: AnyNode, param: string): Link[] {
+  const links: Link[] = [];
+  walk(body, (c) => {
+    if (c.type !== "VariableDeclarator" || c.init?.type !== "ConditionalExpression") return;
+    const t = c.init;
+    if (t.test.type === "Identifier" && t.test.name === param && isPick(t.consequent) && isPick(t.alternate)) links.push({ start: t.start, end: t.end, yes: t.consequent, no: t.alternate });
+  });
+  return links;
+}
+
+function holdersOf(program: Program): Holder[] {
+  const holders: Holder[] = [];
   walk(program, (n) => {
     if (n.type !== "FunctionDeclaration" || !n.id) return;
+    const id = n.id;
     n.params.forEach((p, index) => {
-      if (p.type !== "Identifier") return;
-      const links: (typeof holders)[number]["links"] = [];
-      walk(n.body, (c) => {
-        if (c.type === "VariableDeclarator" && c.init?.type === "ConditionalExpression" && c.init.test.type === "Identifier" && c.init.test.name === p.name && isPick(c.init.consequent) && isPick(c.init.alternate))
-          links.push({ start: c.init.start, end: c.init.end, yes: c.init.consequent, no: c.init.alternate });
-      });
-      if (links.length && n.id) holders.push({ name: n.id.name, index, links, fn: n });
+      const links = p.type === "Identifier" ? linksOf(n.body, p.name) : [];
+      if (p.type === "Identifier" && links.length) holders.push({ name: id.name, param: p.name, index, links, fn: n, id });
     });
   });
-  let folded = 0;
-  let kept = 0;
+  return holders;
+}
+
+export function foldWeave(src: string, program: Program): WeaveResult {
+  const rebound = reboundNames(program);
+  const result: WeaveResult = { code: src, folded: 0, kept: 0 };
   const edits: { start: number; end: number; text: string }[] = [];
-  for (const h of holders) {
-    const arg = h.fn.type === "FunctionDeclaration" ? h.fn.params[h.index] : undefined;
-    const param = arg?.type === "Identifier" ? arg.name : "";
-    const value = !rebound.has(h.name) && !rebound.has(param) && !writes(h.fn, param) ? oneLiteral(program, h.name, h.fn, h.index) : undefined;
-    if (value === undefined) {
-      kept += h.links.length;
-      continue;
+  for (const h of holdersOf(program)) {
+    const value = rebound.has(h.name) || rebound.has(h.param) || writes(h.fn, h.param) ? undefined : oneLiteral(program, h);
+    if (value === undefined) result.kept += h.links.length;
+    else {
+      result.folded += h.links.length;
+      for (const l of h.links) edits.push({ start: l.start, end: l.end, text: src.slice((value ? l.yes : l.no).start, (value ? l.yes : l.no).end) });
     }
-    for (const l of h.links) {
-      const arm = value ? l.yes : l.no;
-      edits.push({ start: l.start, end: l.end, text: src.slice(arm.start, arm.end) });
-    }
-    folded += h.links.length;
   }
-  let code = src;
-  for (const e of edits.sort((a, b) => b.start - a.start)) code = code.slice(0, e.start) + e.text + code.slice(e.end);
-  return { code, folded, kept };
+  for (const e of edits.sort((a, b) => b.start - a.start)) result.code = result.code.slice(0, e.start) + e.text + result.code.slice(e.end);
+  return result;
+}
+
+/** The name an assignment or update writes, if it is a plain identifier. */
+function written(n: AnyNode): string | undefined {
+  const target = n.type === "AssignmentExpression" ? n.left : n.type === "UpdateExpression" ? n.argument : undefined;
+  return target?.type === "Identifier" ? target.name : undefined;
 }
 
 /** True when the function body writes `name` or reads `arguments` (which can alias the parameter). */
 function writes(fn: AnyNode, name: string): boolean {
   let hit = false;
   walk(fn, (n) => {
-    if (n.type === "AssignmentExpression" && n.left.type === "Identifier" && n.left.name === name) hit = true;
-    else if (n.type === "UpdateExpression" && n.argument.type === "Identifier" && n.argument.name === name) hit = true;
-    else if (n.type === "Identifier" && n.name === "arguments") hit = true;
+    hit ||= written(n) === name || (n.type === "Identifier" && n.name === "arguments");
   });
   return hit;
 }
 
-/** The truthiness of the literal every call of `name` passes at `index`; undefined when any reference is not such a call. */
-function oneLiteral(program: Program, name: string, decl: AnyNode, index: number): boolean | undefined {
-  const callees = new Set<AnyNode>();
-  let raw: string | undefined;
+/** The truthiness of the literal every call of the holder passes at its index; undefined when any reference is not such a call. */
+function oneLiteral(program: Program, h: Holder): boolean | undefined {
+  const callees = new Set<AnyNode>([h.id]);
+  const raws = new Set<string | undefined>();
   let value: unknown;
-  let ok = true;
   walk(program, (n) => {
-    if (n.type !== "CallExpression" || n.callee.type !== "Identifier" || n.callee.name !== name) return;
+    if (n.type !== "CallExpression" || n.callee.type !== "Identifier" || n.callee.name !== h.name) return;
     callees.add(n.callee);
-    const a = n.arguments[index];
-    if (a?.type !== "Literal" || (raw !== undefined && a.raw !== raw)) ok = false;
-    else ({ raw, value } = a);
+    const a = n.arguments[h.index];
+    raws.add(a?.type === "Literal" ? a.raw : undefined);
+    if (a?.type === "Literal") value = a.value;
   });
   // every other reference (export, alias, member key) may reach the function with another value
+  let escapes = false;
   walk(program, (n) => {
-    if (n.type === "Identifier" && n.name === name && !callees.has(n) && !(decl.type === "FunctionDeclaration" && n === decl.id)) ok = false;
+    escapes ||= n.type === "Identifier" && n.name === h.name && !callees.has(n);
   });
-  return ok && raw !== undefined ? Boolean(value) : undefined;
+  return !escapes && raws.size === 1 && !raws.has(undefined) ? Boolean(value) : undefined;
 }

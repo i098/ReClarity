@@ -50,7 +50,7 @@ BLA 3.7.0, 10 seeds per type, pass = same output as the unhardened app (95% Wils
 
 Method, per-format table and limits: [docs/bla-3.7.0-results.md](docs/bla-3.7.0-results.md).
 
-![ReClarity and LASIK on BLA 3.6.1: of 5 JS seeds, LASIK gives 0 correct copies and ReClarity 5; of 3 release files, LASIK gives 2 and ReClarity 3](docs/lasik-vs-reclarity.svg)
+![ReClarity and LASIK on BLA 3.7.0, 10 seeds per type: of 60 JS builds, LASIK gives 0 correct copies and ReClarity 60; of 30 release files, LASIK gives 20 and ReClarity 30](docs/lasik-vs-reclarity.svg)
 
 Tables, method and limits: [docs/measured-comparison.md](docs/measured-comparison.md).
 

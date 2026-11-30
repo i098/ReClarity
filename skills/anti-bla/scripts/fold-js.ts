@@ -7,6 +7,7 @@ import { copyFileSync, cpSync, lstatSync, mkdirSync, readdirSync, readFileSync, 
 import { dirname, extname, join } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { findSeeds, kids, opaqueValue, parseJs, SIDECAR_SEAL, walk, type AnyNode, type Seed, type SeedFlag } from "./lib/js.ts";
+import { localSeeds, mbaNote } from "./lib/gap122.ts";
 import { cutDeadText } from "./lib/dead-text.ts";
 import { isModule, pruneJs, uses, type FileContext, type PageScript } from "./lib/prune.ts";
 import { cutSealChecks } from "./lib/seal.ts";
@@ -105,6 +106,8 @@ export function foldJs(src: string, seedFlag: SeedFlag = 1, readView = false, pa
   const seeds = findSeeds(first, seedFlag, readView, alone(first));
   if (!seeds.length && !cutSeal && !strings.decoded) return { code: src, stats, liveText: [] };
   let code = seeds.length ? foldPass(src, seeds, stats) : src;
+  const local = seeds.length ? localSeeds(parseJs(code)) : [];
+  if (local.length) code = foldPass(code, local, stats);
   // a dead-text or seal cut can leave a top-level declaration unreached, so prune again until none cuts
   for (let again = true; again; ) {
     const ast = parseJs(code);
@@ -367,6 +370,8 @@ function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport, ctx
     const text = readFileSync(src, "utf8");
     const r = foldSource(src, src, text, flag, rep, ctx(src));
     writeFileSync(dst, r?.code ?? text);
+    const note = mbaNote(src, r?.code ?? text);
+    if (note) rep.notes.push(note);
     if (r && changed(r.stats)) {
       rep.files.push({ path: src, stats: r.stats });
       rep.liveText.push(...r.liveText.map((t) => ({ path: src, ...t })));

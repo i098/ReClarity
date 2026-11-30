@@ -16,12 +16,14 @@ import { cleanPcap } from "./lib/pcap.ts";
 import { cleanPyc, extractBundle, isPyInstaller } from "./lib/pybox.ts";
 import { cleanClass } from "./lib/jvm.ts";
 import { pycDecoyNames, tarpitDecoyCount } from "./lib/pytarpit.ts";
+import { cutPySidecar } from "./lib/gap124.ts";
 import { EMPTY_MAP, SHIELD_MARKER, cleanPlist, cleanPtx, cleanUf2, isBaitMap, mapRef } from "./lib/textfmt.ts";
 import { dropHoney, isSqlite } from "./lib/sqlite.ts";
 import { CONFIG_NAMES, DECOY_NAME, FLOOD_MIN, MAX_BIN, REA_ASAR_DEFAULT_HEADER, blaWroteAsar, floodEntries } from "./scan.ts";
 import { BAIT, LURE } from "./lib/trap.ts";
 import { cleanBeam } from "./lib/beam.ts";
 import { REA_MAX_RUSTC_HASHES, enclaveSections, goBuildInfos, isGoFlood, rustcPaths, trailerStart } from "./lib/native.ts";
+import { unnamedEnclaveIslands } from "./lib/gap125.ts";
 import { cleanWasm } from "./lib/wasm.ts";
 import { cleanDex, cleanIl2cpp, cleanZip, dotnetTrailerStart, isDexXref, shieldFileId, zipHits } from "./lib/bla322.ts";
 import { readZip } from "./lib/zip.ts";
@@ -119,6 +121,8 @@ function sanitizeBinary(src: string, dst: string, r: SanitizeReport): void {
   const island = enclaveSections(bytes);
   // zero only the decoy marker, hash or plant: REA no longer sees it. The whole `.enclave` section is BLA's, so all of it goes.
   const zero: [number, number][] = [...fuses.map((s): [number, number] => [s.offset, SENTINEL.length]), ...go.map((g): [number, number] => [g.offset, g.plantEnd - g.offset]), ...rust.map((o): [number, number] => [o, 40]), ...dart.map((d): [number, number] => [d.start, d.end - d.start]), ...island];
+  const unnamed = unnamedEnclaveIslands(bytes);
+  zero.push(...unnamed);
   if (!zero.length) return;
   const fd = openSync(dst, "r+");
   try {
@@ -130,6 +134,7 @@ function sanitizeBinary(src: string, dst: string, r: SanitizeReport): void {
   if (go.length) r.actions.push({ kind: "go-buildinfo-plant-zeroed", path: src, detail: `${go.length} BLA build-info plant zeroed; real build info that BLA overwrote is not restored` });
   if (dart.length) r.actions.push({ kind: "dart-decoys-zeroed", path: src, detail: `${dart.length} blocks, ${dart.reduce((n, d) => n + d.entries, 0)} pool entries, ${dart.reduce((n, d) => n + d.records, 0)} fake snapshot records` });
   if (island.length) r.actions.push({ kind: "enclave-section-zeroed", path: src, detail: `${island.reduce((n, [, len]) => n + len, 0)} B of code island zeroed; the section header and the file layout stay` });
+  if (unnamed.length) r.actions.push({ kind: "enclave-section-zeroed", path: src, detail: `${unnamed.reduce((n, [, len]) => n + len, 0)} B of unnamed code island zeroed (found by its RTTI names and dispatch table); the file layout stays` });
   if (rust.length) r.actions.push({ kind: "rustc-decoys-zeroed", path: src, detail: `${rust.length} decoy rustc hashes zeroed of ${rustFlood.distinct}` });
 }
 
@@ -251,6 +256,11 @@ function reportPython(_ext: string, src: string, dst: string, r: SanitizeReport)
   copyFileSync(src, dst);
   if (statSync(src).size > MAX_TEXT) return;
   const text = readFileSync(src, "latin1");
+  const side = cutPySidecar(text);
+  if (side.cut) {
+    writeFileSync(dst, Buffer.from(side.code, "latin1"));
+    r.actions.push({ kind: "copied", path: src, detail: `${side.cut} BLA sidecar load-time check blocks cut (they raise "integrity binding mismatch" once a hashed sibling is cleaned)` });
+  }
   if (tarpitDecoyCount(text) || LURE.test(text)) reportKept(src, r, "Python source: a decoy is proved unused only by a run, so use `coverage.ts` (it removes the tarpit from its own copy)");
 }
 

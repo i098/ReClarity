@@ -9,6 +9,7 @@ import { findApkDecoys, findDartDecoys } from "./lib/dart.ts";
 import { cleanEvm, cleanEvmHex } from "./lib/evm.ts";
 import { MAX_APK_FILE, MAX_EVM_FILE, MAX_PCAP_FILE, dataKind } from "./lib/formats.ts";
 import { REA_MAX_SENTINELS, findSentinels, isNativeExecutable } from "./lib/fuses.ts";
+import { hardenedFuses } from "./lib/gap130.ts";
 import { countStrongMarkers } from "./lib/guard-markers.ts";
 import { findModelDecoys } from "./lib/model.ts";
 import { countShieldRecords } from "./lib/pcap.ts";
@@ -17,6 +18,7 @@ import { SIDECAR_SEAL, findSeeds, opaqueValue, parseJs, walk, type AnyNode, type
 import { isModule } from "./lib/prune.ts";
 import { countBeamDecoys } from "./lib/beam.ts";
 import { REA_MAX_GO_BUILDINFO, REA_MAX_RUSTC_HASHES, enclaveSections, goBuildInfos, isGoFlood, rustcPaths, trailerStart } from "./lib/native.ts";
+import { unnamedEnclaveIslands } from "./lib/gap125.ts";
 import { findWasmDecoys, parseSections } from "./lib/wasm.ts";
 import { pycDecoyNames, tarpitDecoyCount } from "./lib/pytarpit.ts";
 import { BAIT, DIRECTIVE } from "./lib/trap.ts";
@@ -142,6 +144,7 @@ const RULES: Record<string, { weight: number; min: number }> = {
   // a header over REA's limit holds many dirs of uncited files on a plain build too (assets read by a built path), so this alone is `suspect`
   asar_header_flood: { weight: 25, min: 1 },
   fuse_decoy: { weight: 40, min: 1 },
+  fuse_hardened: { weight: 10, min: 1 },
   opaque_predicate: { weight: 25, min: 3 },
   ternary_chunks: { weight: 15, min: 1 },
   getter_ring: { weight: 10, min: 1 },
@@ -335,6 +338,7 @@ function scanPy(src: string, label: string, acc: Acc): void {
   acc.add("bait_text", label, src.match(BAIT)?.length ?? 0);
   acc.add("agent_directive", label, src.match(DIRECTIVE)?.length ?? 0);
   acc.add("enclave_words", label, src.match(ENCLAVE)?.length ?? 0);
+  acc.add("sidecar_seal", label, SIDECAR_SEAL.test(src) ? 1 : 0);
 }
 
 /** BLA's decoy code objects and honey trailer in a `.pyc`: names sit in the marshal stream as plain bytes. */
@@ -448,6 +452,8 @@ function scanNative(bytes: Buffer, path: string, acc: Acc): void {
   const s = findSentinels(bytes);
   const decoys = s.filter((x) => x.decoy).length;
   if (decoys) acc.add("fuse_decoy", `${path}: ${decoys} decoys of ${s.length} sentinels (REA limit ${REA_MAX_SENTINELS})`, decoys);
+  const hard = hardenedFuses(s);
+  if (hard.length) acc.add("fuse_hardened", `${path}: real fuse wire ${hard.join(", ")} (kept by the clean: it changes behavior)`, hard.length);
   const cut = trailerStart(bytes);
   if (cut >= 0) acc.add("native_shield_trailer", `${path}: ${bytes.length - cut} B appended at ${cut}`);
   const rust = rustcPaths(bytes);
@@ -459,6 +465,8 @@ function scanNative(bytes: Buffer, path: string, acc: Acc): void {
   if (dotnetTrailerStart(bytes) >= 0) acc.add("dotnet_shield", `${path}: BLA .NET metadata section at ${dotnetTrailerStart(bytes)}`);
   const island = enclaveSections(bytes);
   if (island.length) acc.add("enclave_code_island", `${path}: ${island.reduce((n, [, len]) => n + len, 0)} B of code island in a section named .enclave`, island.length);
+  const unnamed = unnamedEnclaveIslands(bytes);
+  if (unnamed.length) acc.add("enclave_code_island", `${path}: ${unnamed.reduce((n, [, len]) => n + len, 0)} B of code island with no .enclave section name, found by its RTTI names and dispatch table`, unnamed.length);
 }
 
 function scanText(src: string, label: string, acc: Acc): void {

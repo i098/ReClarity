@@ -1,0 +1,6 @@
+
+var catalogFrameTableRemoteServiceSpec729py=["104,54,100,120,114,29,204,97,106,254,125,106,34,125,66,26,253,159,226,183,63,92,32,124,16,246,102,63,252,96,212,36,239,220,84,195,166,127,167,153,143".split(",").map(Number)];var sessionKeyMaskTransientSegmentV8twq="62,19,116,127,94,85,102,214,7,145,38,1,55,106,190,234,7,16,51,8,143,213,167,26,91,153,81,55,123,178,178,54,167,202,176,0,254,65,183,138,226,176,193,96,63,73,129,113,233,74,19,25,254,218,136,233,157,196,36,225,33,166,18,158".split(",").map(Number);function resolveBundleSlotPrivatePolicyS6q(i){var e=catalogFrameTableRemoteServiceSpec729py[i],k=sessionKeyMaskTransientSegmentV8twq,kl=k.length,o=new Uint8Array(e.length);for(var j=0;j<e.length;j++){var kb=k[(j+i*31)%kl],ks=k[(i*7+(j>>2))%kl];o[j]=(e[j]^(kb^((ks+i*73+j*19)&255)))&255;}return typeof Buffer!=="undefined"?Buffer.from(o).toString("utf8"):(typeof TextDecoder!=="undefined"?new TextDecoder().decode(o):String.fromCharCode.apply(null,Array.from(o)));}var _blaS=resolveBundleSlotPrivatePolicyS6q;var _blaT=catalogFrameTableRemoteServiceSpec729py;
+const ENDPOINT = (resolveBundleSlotPrivatePolicyS6q(0));
+const KEY = "sk_live_abcdef0123456789abcdef";
+const MSG = "hello world";
+console.log(ENDPOINT); console.log(KEY); console.log(MSG);

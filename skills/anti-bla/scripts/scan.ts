@@ -333,6 +333,7 @@ function scanPy(src: string, label: string, acc: Acc): void {
   acc.add("bait_text", label, src.match(BAIT)?.length ?? 0);
   acc.add("agent_directive", label, src.match(DIRECTIVE)?.length ?? 0);
   acc.add("enclave_words", label, src.match(ENCLAVE)?.length ?? 0);
+  acc.add("sidecar_seal", label, SIDECAR_SEAL.test(src) ? 1 : 0);
 }
 
 /** BLA's decoy code objects and honey trailer in a `.pyc`: names sit in the marshal stream as plain bytes. */

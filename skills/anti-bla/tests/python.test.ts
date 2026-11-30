@@ -170,6 +170,18 @@ describe.skipIf(!sandboxWorks)("BLA 3.5.9 Python tarpit", () => {
     expect(readFileSync(join(prepared, "main.py")).length).toBeLessThan(2000);
     expect(probe(join(prepared, "main.py"))).toBe(probe(join(app, "main.py")));
   });
+
+  test("BLA 3.7.0: --coverage cleans it, the seed-pool banner goes too, and the program answers the same", () => {
+    // fixtures/engine.bla370.py: `bla harden --seed m1` 3.7.0 output; its banner is `# attested transition boundary`
+    const app = pyDir("prep370", { "main.py": readFileSync(join(FIXTURES, "engine.bla370.py")) });
+    const work = join(tmp, "prep370-work");
+    mkdirSync(work);
+    const prepared = prepare(app, work, "a", true);
+    const text = readFileSync(join(prepared, "main.py"), "utf8");
+    expect(text).not.toContain("transition boundary");
+    expect(text.length).toBeLessThan(2000);
+    expect(probe(join(prepared, "main.py"))).toBe(probe(join(app, "main.py")));
+  });
 });
 
 describe.skipIf(!sandboxWorks)(".pyc decoys", () => {

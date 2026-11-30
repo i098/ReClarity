@@ -1,6 +1,6 @@
 # BLA 3.7.0: repeated runs with 95% intervals
 
-Each content type that BLA 3.7.0 hardens in this test was hardened 10 times, each time with a new seed. Each hardened build went through LASIK 0.3.2 (`be5a1b1`) and through ReClarity (`fde39c3`). Raw results: [`benchmark/results/bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (summary and one row per run, type and arm).
+Each content type that BLA 3.7.0 hardens in this test was hardened 10 times, each time with a new seed. Each hardened build went through LASIK 0.3.2 (`be5a1b1`) and through ReClarity (`d2313b7`). Raw results: [`benchmark/results/bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (summary and one row per run, type and arm).
 
 ## Method
 
@@ -44,7 +44,7 @@ Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte
 | PCAP | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | Go ELF | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | Flutter `.so` | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
-| Python source (no coverage) | 0/10 unchanged | 0/10 unchanged | output equals the unhardened file byte for byte |
+| Python source | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 
 ## What changed for 3.7.0
 
@@ -58,9 +58,8 @@ From the 3.6.1 and 3.7.0 `dist` folders: 3.7.0 adds seed-derived text where 3.6.
 
 - WASM export names: BLA renames them and keeps no map, so no tool can give the names back. The code section is restored exactly; the output differs from the unhardened file only in the export names.
 - SQLite header offset 96 (the writer version) is part of the byte-for-byte check. A hardened file that differs there counts as `changed`.
-- Python source in the format run has no coverage data, so both tools give `unchanged`. The release Python file passes 10/10 in the table above.
 - REA was not run in this test, so the table gives no REA status.
-- One host (load 23.17 at the start), one fixture app, one release. "Pass" means the oracle output, not an agent's answer.
+- One host (load 54.4 at the start), one fixture app, one release. "Pass" means the oracle output, not an agent's answer.
 
 ## Reproduce
 

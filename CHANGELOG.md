@@ -3,6 +3,10 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Changed (README drops the redundant Reproduce section, refs #134)
+- README translations: removed the `Reproduce` section; the steps stay in `docs/measured-comparison.md#reproduce`.
+### Changed (chart drops "newest BLA checked", refs #137)
+- `docs/lasik-vs-reclarity.svg` title line reads "ReClarity and LASIK on BLA 3.6.1".
 ### Added (README in the six UN languages, refs #128)
 - README: translations in Arabic, Chinese, French, Russian and Spanish (`README.ar.md`, `README.zh.md`, `README.fr.md`, `README.ru.md`, `README.es.md`) and a language line under the badges.
 ### Fixed (install makes ReClarity start by default when REA runs, refs #116)

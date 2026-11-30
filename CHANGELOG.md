@@ -3,6 +3,8 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+### Fixed (install makes ReClarity start by default when REA runs, refs #116)
+- `install.ts` adds one marked `PATH` line to the shell profiles that exist (`.bashrc` and `.profile` when none) when the shim folder is not before REA on `PATH`, so a new shell runs the shim first and the install exits 0; `--remove` deletes that line.
 ### Added (BLA 3.6.1 parity checklist, refs #117)
 - `docs/bla-parity.md` lists every BLA 3.6.1 shield, format and delivery feature with its ReClarity status and evidence; the eight partials and gaps link their issues.
 ### Changed (README badges use one flat-square palette, refs #115)

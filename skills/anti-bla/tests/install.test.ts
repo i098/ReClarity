@@ -26,7 +26,7 @@ function machine(name: string, extraEnv: Record<string, string> = {}) {
     return { code: p.exitCode, out: p.stdout.toString() + p.stderr.toString() };
   };
   const launcher = (): { command: string; args: string[] } => JSON.parse(readFileSync(claude, "utf8")).mcpServers.rea;
-  return { home, front, install, launcher, state: join(home, ".config", "reclarity", "install.json"), claude };
+  return { home, front, env, install, launcher, state: join(home, ".config", "reclarity", "install.json"), claude };
 }
 
 describe("install.ts", () => {
@@ -102,5 +102,35 @@ describe("install.ts", () => {
     const r = m.install();
     expect(r.code).toBe(1);
     expect(r.out).toContain("No REA on PATH");
+  });
+
+  test("a shim folder that is not first on PATH gets one marked PATH line in the profiles that exist; install again changes nothing; --remove deletes only that line", () => {
+    const m = machine("profile");
+    const bin = join(m.home, ".local", "bin");
+    writeFileSync(join(m.home, ".zshrc"), "alias a=b");
+    const r = m.install("--bin", bin);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain(`profile: PATH line added to ${join(m.home, ".zshrc")}`);
+    expect(existsSync(join(m.home, ".bashrc"))).toBe(false);
+    const line = 'export PATH="$HOME/.local/bin:$PATH" # reclarity-shim';
+    expect(readFileSync(join(m.home, ".zshrc"), "utf8")).toBe(`alias a=b\n${line}\n`);
+    expect(m.install("--check").code).toBe(0);
+    expect(m.install("--bin", bin).out).toContain("PATH line already in");
+    expect(readFileSync(join(m.home, ".zshrc"), "utf8")).toBe(`alias a=b\n${line}\n`);
+
+    const r2 = m.install("--remove");
+    expect(r2.code).toBe(0);
+    expect(r2.out).toContain(`profile: PATH line removed from ${join(m.home, ".zshrc")}`);
+    expect(readFileSync(join(m.home, ".zshrc"), "utf8")).toBe("alias a=b\n");
+  });
+
+  test("a HOME with no profile gets .bashrc and .profile, and a new login shell finds the shim first", () => {
+    const m = machine("fresh-home");
+    expect(m.install("--bin", join(m.home, ".local", "bin")).code).toBe(0);
+    for (const f of [".bashrc", ".profile"]) expect(readFileSync(join(m.home, f), "utf8")).toContain("# reclarity-shim");
+    const p = Bun.spawnSync(["bash", "-lc", "command -v rea"], { env: m.env, stdout: "pipe" });
+    expect(p.stdout.toString().trim()).toBe(join(m.home, ".local", "bin", "rea"));
+    m.install("--remove");
+    expect(readFileSync(join(m.home, ".profile"), "utf8")).toBe("");
   });
 });

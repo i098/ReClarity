@@ -154,3 +154,33 @@ describe("guard retry with the record", () => {
     }
   });
 });
+
+// Real REA 7.0.0 output, local paths replaced by `/fx/`. REA 7.0.0 writes a compact summary when the complete Evidence
+// is over its agent result budget (32768 B), and a refusal with `code: partial` and `details.truncated: true`.
+//   plain-7.0.0    the plain s1 build (`/fx/plain`)
+//   limited-7.0.0  the BLA 3.6.1 hardened s1 build (`/fx/hard`); the complete Evidence is 72 MB. `-mcp.json` is the
+//                  text of the MCP `analyze_javascript_application` result, where the summary is the root
+//   refusal-7.0.0  a BLA 3.7.0 hardened ASAR, read with REA_ASAR_MAX_HEADER_BYTES=64
+describe("REA 7.0.0", () => {
+  test("the compact summary of a plain build shows no limit", () => {
+    expect(readReaRecord({ file: fixture("plain-7.0.0.toon") })).toEqual({ limitHit: false });
+  });
+
+  test("the compact summary of a hardened build shows the limit and its kinds, from the CLI in both forms and from MCP", () => {
+    for (const name of ["limited-7.0.0.json", "limited-7.0.0.toon", "limited-7.0.0-mcp.json"])
+      expect(readReaRecord({ file: fixture(name) })).toEqual({
+        limitHit: true,
+        kind: "coverage",
+        status: "limited",
+        limits: ["alias-selections", "getter-expansion", "primitive-bytes", "primitive-candidates"],
+      });
+  });
+
+  test("a refusal is a refusal with its setting and value, and a capacity error, in both forms", () => {
+    for (const form of ["json", "toon"]) {
+      const name = `refusal-7.0.0.${form}`;
+      expect(readReaRecord({ file: fixture(name) })).toEqual({ limitHit: true, kind: "refusal", admission: "asar-header", setting: "asar.max_header_bytes", effectiveValue: 64, requiredValue: 1036 });
+      expect(isReaCapacityError(1, read(name), "")).toBe(true);
+    }
+  });
+});

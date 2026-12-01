@@ -1,6 +1,6 @@
 # Install
 
-Needs [Bun](https://bun.sh) and REA on `PATH` (`npm install --global rea-agents`); coverage needs `bwrap`. Run from your project root:
+Needs [Bun](https://bun.sh) and REA on `PATH` (`npm install --global rea-agents`; REA 6.10.1 and 7.0.0 are checked); coverage needs `bwrap`. Run from your project root:
 
 ```bash
 npx skills add i098/ReClarity --skill anti-bla -a universal -y

@@ -1,0 +1,162 @@
+summary:
+  evidence_id: ev_a0965a2f1227cefd1f8555404b57a6d1af81f330f493e426f2a5d841113f0138
+  evidence_format: 2
+  subject:
+    identity:
+      kind: file
+      sha256: 931c9514e9f7593f7d6bae9adb704037a5912b2b16034df0afbac6ae845a3af5
+      selection: null
+      format: directory
+      architecture: null
+    name: plain
+    local_path: /fx/plain
+  provider:
+    id: rea-analysis-view
+    name: REA analysis view projection
+    version: "1"
+  analysis_profile: null
+  predicate_type: rea.analysis-view
+  operation: inspect_analysis_view
+  parameters:
+    parent_evidence_id: ev_caf723eb7bd0d75a3cb4c5d889f2513f84a681094d3a7c762e016c28038b6c44
+    view:
+      kind: summary
+  raw_result: null
+  normalized_result:
+    kind: summary
+    view:
+      kind: summary
+    parent_evidence_id: ev_caf723eb7bd0d75a3cb4c5d889f2513f84a681094d3a7c762e016c28038b6c44
+    parent_digest: caf723eb7bd0d75a3cb4c5d889f2513f84a681094d3a7c762e016c28038b6c44
+    view_digest: 719aded6d76e5e409cad124db5c6dcdd8b78c808b6923eabf6421354f774cf44
+    artifact:
+      path: /fx/plain
+      sha256: 931c9514e9f7593f7d6bae9adb704037a5912b2b16034df0afbac6ae845a3af5
+    coverage:
+      status: complete-within-view
+      examined: 8
+      total: 8
+      next_offset: null
+      exhausted: true
+    limitations[20]: Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.,"Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.,"Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.","Electron API identity follows proven lexical module aliases and structurally verified module-namespace interop. Other reassignments, dynamic selections, and visibly overwritten namespace members are unresolved; missing findings do not establish absence. Arbitrary call side effects and runtime registration are not evaluated.","Electron modules are referenced but no Electron boundary fact was recovered from inert syntax. Zero IPC operations and zero BrowserWindows here mean empty coverage, not evidence that the application has none.","Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.,Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.,JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.,Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.,"Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.","Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.,"Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.,The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.,"Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code.,"src/index.html has 1 inline JavaScript body starting at line 2 that was not analyzed; endpoints, storage, imports and other facts in it are absent from the evidence."
+    unknowns[24]: 1 application graph unknowns remain in the parent Evidence.,199 semantic graph unknowns remain in the parent Evidence.,Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.,"Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.,"Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.","Electron API identity follows proven lexical module aliases and structurally verified module-namespace interop. Other reassignments, dynamic selections, and visibly overwritten namespace members are unresolved; missing findings do not establish absence. Arbitrary call side effects and runtime registration are not evaluated.","Electron modules are referenced but no Electron boundary fact was recovered from inert syntax. Zero IPC operations and zero BrowserWindows here mean empty coverage, not evidence that the application has none.","Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.,Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.,JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.,Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.,"Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.","Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.,"Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.,The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.,"Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code.,graph.coverage.status is partial,semantic_graph.coverage.status is unknown,"src/index.html has 1 inline JavaScript body starting at line 2 that was not analyzed; endpoints, storage, imports and other facts in it are absent from the evidence."
+    summary:
+      input_path: /fx/plain
+      format: directory
+      root_artifact_sha256: 931c9514e9f7593f7d6bae9adb704037a5912b2b16034df0afbac6ae845a3af5
+      statistics:
+        relevant_files: 4
+        nested_asar_containers: 0
+        text_bytes_read: 2712
+        invalid_utf8_files: 0
+        parsed_javascript_files: 2
+        skipped_javascript_files: 0
+        visited_ast_nodes: 542
+        findings: 9
+        modules: 0
+        parse_failures: 0
+      electron:
+        browser_windows: 0
+        explicit_web_preferences: 0
+        preload_entrypoints: 0
+        context_bridge_apis: 0
+        exposed_api_members: 0
+        ipc:
+          operations: 0
+          literal_channels: 0
+          dynamic_channel_operations: 0
+          renderer_transmissions: 0
+          renderer_listeners: 0
+          main_handlers: 0
+          paired_renderer_transmissions: 0
+          ambiguous_renderer_transmissions: 0
+          unpaired_literal_renderer_transmissions: 0
+        sender_validation_observations: 0
+        utility_processes: 0
+        resolved_utility_entrypoints: 0
+        native_addon_bindings: 0
+        resolved_native_addon_bindings: 0
+        protocol_registrations: 0
+        v8_cached_data_compilations: 0
+        electron_semantics: empty
+      coverage:
+        static_sources:
+          sources: 2
+          unmeasured_sources: 0
+          syntax:
+            complete: 2
+            recovered: 0
+            failed: 0
+            "not-examined": 0
+          semantics:
+            unknown_sources: 0
+            unexamined_sources: 0
+          examination:
+            complete: 2
+            limited: 0
+            "not-examined": 0
+          electron_applicability:
+            observed: 1
+            unknown: 1
+        application:
+          status: partial
+          truncated: false
+          omitted_count: null
+          limits: []
+        semantic:
+          status: unknown
+          truncated: false
+          omitted_nodes: 0
+          omitted_relations: 0
+          limits: []
+          families[12]{family,status,retained_relations,omitted_relations,unknown_count}:
+            boundary,partial,1,0,0
+            call-flow,partial,6,0,25
+            child-process,partial,0,0,0
+            closure,partial,14,0,0
+            configuration,partial,0,0,0
+            data-flow,partial,253,0,124
+            event,partial,0,0,0
+            object-flow,partial,25,0,48
+            promise-ownership,partial,3,0,2
+            request,partial,0,0,0
+            resource-lifecycle,partial,0,0,0
+            timer,partial,0,0,0
+        application_unknowns: 1
+        semantic_unknowns: 199
+      limitation_count: 20
+    parent_operation: analyze_javascript_application
+  confidence: derived
+  authority: shipped-artifact
+  environment: null
+  limitations[20]: Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.,"Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.,"Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.","Electron API identity follows proven lexical module aliases and structurally verified module-namespace interop. Other reassignments, dynamic selections, and visibly overwritten namespace members are unresolved; missing findings do not establish absence. Arbitrary call side effects and runtime registration are not evaluated.","Electron modules are referenced but no Electron boundary fact was recovered from inert syntax. Zero IPC operations and zero BrowserWindows here mean empty coverage, not evidence that the application has none.","Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.,Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.,JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.,Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.,"Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.","Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.,"Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.,The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.,"Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code.,"src/index.html has 1 inline JavaScript body starting at line 2 that was not analyzed; endpoints, storage, imports and other facts in it are absent from the evidence."
+  relationship_coverage: null
+  locations[1]{kind,path}:
+    artifact-path,/fx/plain
+  evidence_links[1]: ev_caf723eb7bd0d75a3cb4c5d889f2513f84a681094d3a7c762e016c28038b6c44
+evidence_bundle:
+  path: /home/u/.cache/rea/evidence/8868de75d7c81d01e0c9ad131978fdf3624b868217f4c83e10792f34d54a8f03.json
+  bytes: 772005
+  record_sha256: ceb27692555fab46ec71204e579f1685993551f09ecd2c6e7e0ca3db3e404c74
+delivery:
+  kind: agent-budget-summary
+  setting: delivery.agent_result_budget_bytes
+  budget_bytes: 32768
+  budget_source: default
+  budget_minimum: 4096
+  budget_maximum: 10485760
+  complete_bytes: 771657
+  estimated_complete_tokens: 257219
+  evidence_id: ev_caf723eb7bd0d75a3cb4c5d889f2513f84a681094d3a7c762e016c28038b6c44
+  retained: cache-file
+  next:
+    operation: inspect_analysis_view
+    arguments:
+      source:
+        kind: evidence-file
+        path: /home/u/.cache/rea/evidence/8868de75d7c81d01e0c9ad131978fdf3624b868217f4c83e10792f34d54a8f03.json
+        evidence_id: ev_caf723eb7bd0d75a3cb4c5d889f2513f84a681094d3a7c762e016c28038b6c44
+      view:
+        kind: evidence-json
+        offset: 0
+  note: "Complete analyze_javascript_application Evidence ev_caf723eb7bd0d75a3cb4c5d889f2513f84a681094d3a7c762e016c28038b6c44 is 771657 bytes (about 257219 tokens, estimated at 3 bytes per token), over the agent result budget of 32768 bytes (delivery.agent_result_budget_bytes, source default), so its summary was delivered. Nothing was truncated. It was saved to REA's private retained-Evidence cache, named by its Evidence ID: rea inspect-analysis-view with next.arguments pages its exact JSON. The cache keeps at most delivery.cli_retained_evidence_bytes bytes in total and removes records unused for 7 days. Pass --detail complete for all of it inline, --evidence_output <path> to save it elsewhere, or --no-retain to write nothing."

@@ -84,7 +84,8 @@ void (async () => {
 function toRea(m: Json, spool: string): ReaResult | undefined {
   const res = m.result;
   if (!Array.isArray(res?.content)) return undefined; // a JSON-RPC error
-  let text = res.content.filter((c: Json) => c?.type === "text").map((c: Json) => String(c.text)).join("\n");
+  // REA 7.0.0 adds a second text part (`delivery`, the paging hint of a compact answer); the result of REA is the first one.
+  let text = String(res.content.find((c: Json) => c?.type === "text")?.text ?? "");
   if (res.isError) {
     try {
       const body = JSON.parse(text);

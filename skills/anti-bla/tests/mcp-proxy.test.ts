@@ -87,6 +87,13 @@ describe("the MCP proxy", () => {
     expect(r.stderr).toContain("[reclarity] limited-real: REA status limited (alias-selections, primitive-bytes, primitive-candidates)");
   });
 
+  test("REA 7.0.0: a compact answer with a second `delivery` part is judged by its first part", async () => {
+    const dir = plain("limited-7-app");
+    const r = await session([callTool(2, "analyze_javascript_application", dir)], { FAKE_OUT: record("limited-7.0.0-mcp.json"), FAKE_DELIVERY: '{"delivery":{"kind":"agent-budget-summary"}}' });
+    expect(r.paths).toEqual([dir]);
+    expect(r.stderr).toContain("[reclarity] limited-real: REA status limited (alias-selections, getter-expansion, primitive-bytes, primitive-candidates)");
+  });
+
   test("a result that is an error of REA but not a limit, a JSON-RPC error, and other tools pass through and are not judged", async () => {
     const dir = plain("not-judged-app");
     const broken = await session([callTool(2, "analyze_javascript_application", dir)], { FAKE_OUT: BROKEN, FAKE_EXIT: "1" });

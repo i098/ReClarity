@@ -2,9 +2,11 @@
 // find it, because the strings of the target sit in the same output. REA writes two forms: `--json` and toon text.
 import { closeSync, openSync, readSync } from "node:fs";
 
-/** What REA 6.10.1 writes about a limit. `coverage`: REA exited 0 and did not examine each source in full; `status` is
+/** What REA writes about a limit. `coverage`: REA exited 0 and did not examine each source in full; `status` is
  * the first one in the document and `limits` has every name of `semantic_resource_limits`, in order and once each.
- * `refusal`: REA exited 1 before it analyzed; `requiredValue` is the value that its `setting` needs. */
+ * REA 7.0.0 by default writes a compact summary instead of the complete Evidence (CLI: under `summary`, MCP: at the root);
+ * there the counts of `static_sources.examination` give the status and `application.limits` the names
+ * (`javascript_semantic_alias_selections` is `alias-selections`). `refusal`: REA exited 1 before it analyzed; `requiredValue` is the value that its `setting` needs. */
 export type ReaRecord =
   | { limitHit: false }
   | { limitHit: true; kind: "coverage"; status: "limited" | "not-examined"; limits: string[] }
@@ -19,20 +21,27 @@ const UNREADABLE = new Error("not REA output");
 type Trie = { kids: Record<string, Trie>; item?: Trie; hit?: string };
 const ROOT: Trie = { kids: {} };
 const EXAMINATION = "normalized_result.graph.nodes.*.observations.*.properties.analysis_coverage.examination";
+const SUMMARY = "normalized_result.summary.coverage";
+const SEMANTIC = "javascript_semantic_";
 const WANTED = {
   status: `${EXAMINATION}.status`,
   limits: `${EXAMINATION}.semantic_resource_limits`,
+  limited: `${SUMMARY}.static_sources.examination.limited`,
+  notExamined: `${SUMMARY}.static_sources.examination.not-examined`,
+  summaryLimits: `${SUMMARY}.application.limits.*.name`,
   code: "code",
+  truncated: "details.truncated",
   admission: "details.admission",
   setting: "details.limit.setting",
   effectiveValue: "details.limit.effective_value",
   requiredValue: "details.limit.required_value",
 };
-for (const [hit, path] of Object.entries(WANTED)) {
-  let t = ROOT;
-  for (const seg of path.split(".")) t = seg === "*" ? (t.item ??= { kids: {} }) : (t.kids[seg] ??= { kids: {} });
-  t.hit = hit;
-}
+for (const [hit, path] of Object.entries(WANTED))
+  for (const p of path.startsWith(SUMMARY) ? [path, `summary.${path}`] : [path]) {
+    let t = ROOT;
+    for (const seg of p.split(".")) t = seg === "*" ? (t.item ??= { kids: {} }) : (t.kids[seg] ??= { kids: {} });
+    t.hit = hit;
+  }
 /** The node below `t` for the path segment `s`. An array index takes the `*` branch. `undefined`: nothing below is wanted. */
 const step = (t: Trie | undefined, s: string | number): Trie | undefined =>
   t === undefined ? undefined : typeof s === "number" ? t.item : Object.hasOwn(t.kids, s) ? t.kids[s] : undefined;
@@ -65,11 +74,16 @@ export function readReaRecord(out: string | { file: string }): ReaRecord {
 function assemble(found: Found[]): ReaRecord {
   const all = (hit: string): unknown[] => found.filter((f) => f[0] === hit).map((f) => f[1]);
   const [admission, setting, effectiveValue, requiredValue] = ["admission", "setting", "effectiveValue", "requiredValue"].map((hit) => all(hit)[0]);
-  if (all("code")[0] === "truncated" && typeof admission === "string" && typeof setting === "string" && typeof effectiveValue === "number" && typeof requiredValue === "number")
+  // REA 6.10.1 writes `code: truncated`; REA 7.0.0 writes `code: partial` with `details.truncated: true`.
+  if ((all("code")[0] === "truncated" || all("truncated")[0] === true) && typeof admission === "string" && typeof setting === "string" && typeof effectiveValue === "number" && typeof requiredValue === "number")
     return { limitHit: true, kind: "refusal", admission, setting, effectiveValue, requiredValue };
-  const status = all("status").find((s): s is "limited" | "not-examined" => s === "limited" || s === "not-examined");
+  const count = (hit: string): boolean => all(hit).some((n) => typeof n === "number" && n > 0);
+  const status =
+    all("status").find((s): s is "limited" | "not-examined" => s === "limited" || s === "not-examined") ??
+    (count("limited") ? "limited" : count("notExamined") ? "not-examined" : undefined);
   if (status === undefined) return NONE;
-  return { limitHit: true, kind: "coverage", status, limits: [...new Set(all("limits").flat().filter((x): x is string => typeof x === "string"))] };
+  const summary = all("summaryLimits").filter((x): x is string => typeof x === "string" && x.startsWith(SEMANTIC)).map((x) => x.slice(SEMANTIC.length).replaceAll("_", "-"));
+  return { limitHit: true, kind: "coverage", status, limits: [...new Set([...all("limits").flat(), ...summary].filter((x): x is string => typeof x === "string"))] };
 }
 
 /** The output in chunks of at most `CHUNK` characters. A character that crosses a chunk boundary waits for the next chunk. */
@@ -206,7 +220,7 @@ function jsonFound(src: Iterable<string>): Found[] {
  * `at` and its elements at `at + 1`; `owed` is the count that the header still owes. */
 function toonFound(src: Iterable<string>): Found[] {
   const found: Found[] = [];
-  const stack: { kind: "object" | "list" | "table"; at: number; trie?: Trie; owed: number }[] = [{ kind: "object", at: 0, trie: ROOT, owed: 0 }];
+  const stack: { kind: "object" | "list" | "table"; at: number; trie?: Trie; owed: number; fields?: string[] }[] = [{ kind: "object", at: 0, trie: ROOT, owed: 0 }];
   /** One `key: value` line at depth `at`. A block goes on the stack; a wanted value goes to `found`. */
   const kv = (text: string, at: number, trie: Trie | undefined): void => {
     const quote = text[0] === '"' ? closingQuote(text) : -1;
@@ -220,7 +234,7 @@ function toonFound(src: Iterable<string>): Found[] {
     const value = raw.trim();
     const node = step(trie, name);
     if (value === "") {
-      if (fields !== undefined) stack.push({ kind: "table", at, owed: Number(count) });
+      if (fields !== undefined) stack.push({ kind: "table", at, trie: step(node, 0), owed: Number(count), fields: split(fields.slice(1, -1)).map((f) => (f[0] === '"' ? JSON.parse(f) : f)) });
       else if (list !== undefined) stack.push({ kind: "list", at: quote === -1 && name === "" ? at - 1 : at, trie: node, owed: Number(count) });
       else stack.push({ kind: "object", at: at + 1, trie: node, owed: 0 });
     } else if (fields !== undefined) throw UNREADABLE;
@@ -234,6 +248,13 @@ function toonFound(src: Iterable<string>): Found[] {
     const top = stack.at(-1);
     if (top?.kind === "table" && top.at === depth - 1 && top.owed > 0 && isRow(text)) {
       top.owed--;
+      if (top.trie) {
+        const cells = split(text);
+        top.fields!.forEach((f, i) => {
+          const hit = step(top.trie, f)?.hit;
+          if (hit !== undefined && i < cells.length) found.push([hit, primitive(cells[i]!)]);
+        });
+      }
       continue;
     }
     for (let t = stack.at(-1); t && (t.kind === "object" ? t.at > depth : t.at >= depth); t = stack.at(-1)) {

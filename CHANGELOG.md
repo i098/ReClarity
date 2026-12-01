@@ -4,6 +4,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 ### Changed
+- REA 7.0.0 support: `rea-record.ts` reads the compact summary that REA 7.0.0 writes for a result over its agent budget (examination counts and `application.limits`, also as a toon table; CLI and MCP) and its refusal (`code: partial`, `details.truncated: true`), and `mcp-proxy.ts` judges the first text part of a result, not the added `delivery` part; before, each gave no limit, so REA 7.0.0 on a hardened build got `clear`, refs #172.
 - BLA 3.7.0 numbers re-measured on `main` after #168: ReClarity restores the Python source format 10/10, so 12 of 13 formats (not WASM export names); refs #169.
 - BLA 3.7.0 numbers re-measured on `main` after the restore fixes (10 runs, `bla-3.7.0.json`): ReClarity restores 12 of 13 formats (not WASM export names); the README no longer holds the LASIK comparison, it lives in `docs/measured-comparison.md`, refs #165.
 - BLA 3.7.0 format table: one row per format, one result per cell, and a `Pass means` column (README, `bla-3.7.0-results.md`, `measured-comparison.md`), refs #151.

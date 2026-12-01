@@ -1,0 +1,177 @@
+summary:
+  evidence_id: ev_bbdbef93dce8da7837a0d1d26750e5933cc88d4f58774ceb88a13726de209656
+  evidence_format: 2
+  subject:
+    identity:
+      kind: file
+      sha256: 549afb9a5d75e879fdf63fb3da56aa585fab64e668228815aded8f97c11c26d7
+      selection: null
+      format: directory
+      architecture: null
+    name: hard
+    local_path: /fx/hard
+  provider:
+    id: rea-analysis-view
+    name: REA analysis view projection
+    version: "1"
+  analysis_profile: null
+  predicate_type: rea.analysis-view
+  operation: inspect_analysis_view
+  parameters:
+    parent_evidence_id: ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33
+    view:
+      kind: summary
+  raw_result: null
+  normalized_result:
+    kind: summary
+    view:
+      kind: summary
+    parent_evidence_id: ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33
+    parent_digest: 1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33
+    view_digest: 45ea8a314edc5ba3cbfee8864f0f58c519e839b7b97c0538c130df49ad6a8f0f
+    artifact:
+      path: /fx/hard
+      sha256: 549afb9a5d75e879fdf63fb3da56aa585fab64e668228815aded8f97c11c26d7
+    coverage:
+      status: complete-within-view
+      examined: 12
+      total: 12
+      next_offset: null
+      exhausted: true
+    limitations[22]: "Alias selection expansion was conservatively bounded (maximum 512 additional selector states); selected paths remain unknown. Semantic alias-selections budget reached: semantic_precision.alias_selections=512 additional selector states (default 512). Increase semantic_precision.alias_selections on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.,"Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.,"Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.","Electron API identity follows proven lexical module aliases and structurally verified module-namespace interop. Other reassignments, dynamic selections, and visibly overwritten namespace members are unresolved; missing findings do not establish absence. Arbitrary call side effects and runtime registration are not evaluated.","Electron boundary facts are partial: 1 Electron-loading source(s) were not fully examined or reported because syntax was recovered, semantics remained unresolved, analysis was interrupted, or a resource limit was reached. BrowserWindows, preloads, bridges, and IPC operations from those sources are unknown, not absent; analyze fewer sources, such as first-party main and preload files selected with source_paths.","Electron relationships are derived from inert syntax; runtime registration, reachability, defaults, and enforcement remain unproven.","Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.,"Getter expansion was conservatively bounded (maximum 512 scheduled states or a growing receiver cycle). Semantic getter-expansion budget reached: semantic_precision.getter_expansions=512 scheduled states (default 512). Increase semantic_precision.getter_expansions on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.,JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.,Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.,"Primitive candidate budget exceeded (maximum 256 alternatives). Semantic primitive-candidates budget reached: semantic_precision.primitive_candidates=256 alternatives (default 256). Increase semantic_precision.primitive_candidates on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.","Primitive string-byte budget exceeded (maximum 1048576 estimated JSON bytes). Semantic primitive-bytes budget reached: semantic_precision.primitive_bytes=1048576 estimated JSON bytes (default 1048576). Increase semantic_precision.primitive_bytes on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.","Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.","Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.,Some IPC transmissions have competing handlers or unresolved application ownership; ambiguous calls are not paired to any handler.,"Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.","6 additional limitations omitted from this view; consult source parent Evidence ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33 for the complete list (the caller-supplied record, or its retaining session)."
+    unknowns[25]: 1 application graph unknowns remain in the parent Evidence.,18165 semantic graph unknowns remain in the parent Evidence.,"Alias selection expansion was conservatively bounded (maximum 512 additional selector states); selected paths remain unknown. Semantic alias-selections budget reached: semantic_precision.alias_selections=512 additional selector states (default 512). Increase semantic_precision.alias_selections on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.,"Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.,"Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.","Electron API identity follows proven lexical module aliases and structurally verified module-namespace interop. Other reassignments, dynamic selections, and visibly overwritten namespace members are unresolved; missing findings do not establish absence. Arbitrary call side effects and runtime registration are not evaluated.","Electron boundary facts are partial: 1 Electron-loading source(s) were not fully examined or reported because syntax was recovered, semantics remained unresolved, analysis was interrupted, or a resource limit was reached. BrowserWindows, preloads, bridges, and IPC operations from those sources are unknown, not absent; analyze fewer sources, such as first-party main and preload files selected with source_paths.","Electron relationships are derived from inert syntax; runtime registration, reachability, defaults, and enforcement remain unproven.","Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.,"Getter expansion was conservatively bounded (maximum 512 scheduled states or a growing receiver cycle). Semantic getter-expansion budget reached: semantic_precision.getter_expansions=512 scheduled states (default 512). Increase semantic_precision.getter_expansions on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.,JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.,Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.,"Primitive candidate budget exceeded (maximum 256 alternatives). Semantic primitive-candidates budget reached: semantic_precision.primitive_candidates=256 alternatives (default 256). Increase semantic_precision.primitive_candidates on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.","Primitive string-byte budget exceeded (maximum 1048576 estimated JSON bytes). Semantic primitive-bytes budget reached: semantic_precision.primitive_bytes=1048576 estimated JSON bytes (default 1048576). Increase semantic_precision.primitive_bytes on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.","Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.","Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.,"Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",graph.coverage.status is partial,semantic_graph.coverage.status is partial,"7 additional unknowns omitted from this view; consult source parent Evidence ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33 for the complete list (the caller-supplied record, or its retaining session)."
+    summary:
+      input_path: /fx/hard
+      format: directory
+      root_artifact_sha256: 549afb9a5d75e879fdf63fb3da56aa585fab64e668228815aded8f97c11c26d7
+      statistics:
+        relevant_files: 4
+        nested_asar_containers: 0
+        text_bytes_read: 661520
+        invalid_utf8_files: 0
+        parsed_javascript_files: 2
+        skipped_javascript_files: 0
+        visited_ast_nodes: 69903
+        findings: 83
+        modules: 0
+        parse_failures: 0
+      electron:
+        browser_windows: 0
+        explicit_web_preferences: 0
+        preload_entrypoints: 0
+        context_bridge_apis: 2
+        exposed_api_members: 4
+        ipc:
+          operations: 4
+          literal_channels: 2
+          dynamic_channel_operations: 0
+          renderer_transmissions: 2
+          renderer_listeners: 0
+          main_handlers: 2
+          paired_renderer_transmissions: 0
+          ambiguous_renderer_transmissions: 2
+          unpaired_literal_renderer_transmissions: 0
+        sender_validation_observations: 0
+        utility_processes: 0
+        resolved_utility_entrypoints: 0
+        native_addon_bindings: 0
+        resolved_native_addon_bindings: 0
+        protocol_registrations: 16
+        v8_cached_data_compilations: 0
+        electron_semantics: partial
+      coverage:
+        static_sources:
+          sources: 2
+          unmeasured_sources: 0
+          syntax:
+            complete: 2
+            recovered: 0
+            failed: 0
+            "not-examined": 0
+          semantics:
+            unknown_sources: 2
+            unexamined_sources: 0
+          examination:
+            complete: 0
+            limited: 2
+            "not-examined": 0
+          electron_applicability:
+            observed: 1
+            unknown: 1
+        application:
+          status: partial
+          truncated: false
+          omitted_count: null
+          limits[4]{name,value,unit}:
+            javascript_semantic_alias_selections,512,items
+            javascript_semantic_getter_expansion,512,items
+            javascript_semantic_primitive_bytes,1048576,bytes
+            javascript_semantic_primitive_candidates,256,items
+        semantic:
+          status: partial
+          truncated: true
+          omitted_nodes: null
+          omitted_relations: null
+          limits[4]{name,value,unit}:
+            max_semantic_nodes,100000,items
+            max_semantic_nodes_per_file,20000,items
+            semantic_graph_file_node_ceiling,20000,items
+            semantic_graph_node_ceiling,100000,items
+          controls[6]{control_kind,parameter,effective_value,unit,minimum,maximum,default_value,applies_at}:
+            parameter,max_semantic_nodes_per_file,20000,count,1,1000000,20000,next_call
+            parameter,semantic_precision.alias_selections,512,count,1,9007199254740991,512,next_call
+            parameter,semantic_precision.getter_expansions,512,count,1,9007199254740991,512,next_call
+            parameter,semantic_precision.primitive_bytes,1048576,bytes,1,9007199254740991,1048576,next_call
+            parameter,semantic_precision.primitive_candidates,256,count,1,9007199254740991,256,next_call
+            parameter,semantic_precision.wrapper_visits,1000000,count,1,9007199254740991,1000000,next_call
+          families[12]{family,status,retained_relations,omitted_relations,unknown_count}:
+            boundary,partial,0,null,0
+            call-flow,partial,5747,null,2225
+            child-process,partial,0,null,0
+            closure,partial,2329,null,0
+            configuration,partial,0,null,0
+            data-flow,partial,30682,null,12261
+            event,partial,0,null,0
+            object-flow,partial,2845,null,3679
+            promise-ownership,partial,0,null,0
+            request,partial,0,null,0
+            resource-lifecycle,partial,0,null,0
+            timer,partial,0,null,0
+        application_unknowns: 1
+        semantic_unknowns: 18165
+      limitation_count: 27
+    parent_operation: analyze_javascript_application
+  confidence: derived
+  authority: shipped-artifact
+  environment: null
+  limitations[22]: "Alias selection expansion was conservatively bounded (maximum 512 additional selector states); selected paths remain unknown. Semantic alias-selections budget reached: semantic_precision.alias_selections=512 additional selector states (default 512). Increase semantic_precision.alias_selections on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.,"Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.,"Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.","Electron API identity follows proven lexical module aliases and structurally verified module-namespace interop. Other reassignments, dynamic selections, and visibly overwritten namespace members are unresolved; missing findings do not establish absence. Arbitrary call side effects and runtime registration are not evaluated.","Electron boundary facts are partial: 1 Electron-loading source(s) were not fully examined or reported because syntax was recovered, semantics remained unresolved, analysis was interrupted, or a resource limit was reached. BrowserWindows, preloads, bridges, and IPC operations from those sources are unknown, not absent; analyze fewer sources, such as first-party main and preload files selected with source_paths.","Electron relationships are derived from inert syntax; runtime registration, reachability, defaults, and enforcement remain unproven.","Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.,"Getter expansion was conservatively bounded (maximum 512 scheduled states or a growing receiver cycle). Semantic getter-expansion budget reached: semantic_precision.getter_expansions=512 scheduled states (default 512). Increase semantic_precision.getter_expansions on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.,JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.,Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.,"Primitive candidate budget exceeded (maximum 256 alternatives). Semantic primitive-candidates budget reached: semantic_precision.primitive_candidates=256 alternatives (default 256). Increase semantic_precision.primitive_candidates on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.","Primitive string-byte budget exceeded (maximum 1048576 estimated JSON bytes). Semantic primitive-bytes budget reached: semantic_precision.primitive_bytes=1048576 estimated JSON bytes (default 1048576). Increase semantic_precision.primitive_bytes on the next analysis call (analyze_javascript_application or analyze_web_bundle); no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.","Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.","Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.,Some IPC transmissions have competing handlers or unresolved application ownership; ambiguous calls are not paired to any handler.,"Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.","6 additional limitations omitted from this view; consult source parent Evidence ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33 for the complete list (the caller-supplied record, or its retaining session)."
+  relationship_coverage: null
+  locations[1]{kind,path}:
+    artifact-path,/fx/hard
+  evidence_links[1]: ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33
+evidence_bundle:
+  path: /home/u/.cache/rea/evidence/45435ea0e8a0566788a031aa31dade4a9b3fe9367fe0003a9eb49162cd5d8ef3.json
+  bytes: 72278381
+  record_sha256: 54b4e4a16464c46f12abbc97dd638edd47341975c9f0abf9ae1ec3fa1c1b0113
+delivery:
+  kind: agent-budget-summary
+  setting: delivery.agent_result_budget_bytes
+  budget_bytes: 32768
+  budget_source: default
+  budget_minimum: 4096
+  budget_maximum: 10485760
+  complete_bytes: 72278033
+  estimated_complete_tokens: 24092678
+  evidence_id: ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33
+  retained: cache-file
+  next:
+    operation: inspect_analysis_view
+    arguments:
+      source:
+        kind: evidence-file
+        path: /home/u/.cache/rea/evidence/45435ea0e8a0566788a031aa31dade4a9b3fe9367fe0003a9eb49162cd5d8ef3.json
+        evidence_id: ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33
+      view:
+        kind: evidence-json
+        offset: 0
+  note: "Complete analyze_javascript_application Evidence ev_1031ed25a979708a26355a971bf0d560bebc01a17f00beb61e5584a63a363b33 is 72278033 bytes (about 24092678 tokens, estimated at 3 bytes per token), over the agent result budget of 32768 bytes (delivery.agent_result_budget_bytes, source default), so its summary was delivered. Nothing was truncated. It was saved to REA's private retained-Evidence cache, named by its Evidence ID: rea inspect-analysis-view with next.arguments pages its exact JSON. The cache keeps at most delivery.cli_retained_evidence_bytes bytes in total and removes records unused for 7 days. Pass --detail complete for all of it inline, --evidence_output <path> to save it elsewhere, or --no-retain to write nothing."

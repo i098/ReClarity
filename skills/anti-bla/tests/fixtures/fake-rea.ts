@@ -3,7 +3,8 @@
 //   rea analyze-javascript-application <path>   prints the file $FAKE_OUT and exits $FAKE_EXIT (default 0). A path that ends in `a-clean`
 //                                               (a clean copy of ReClarity) gets $FAKE_CLEAN and $FAKE_CLEAN_EXIT instead.
 //   rea mcp                                     MCP server on stdio. `analyze_javascript_application` gives the same two outputs; a failed
-//                                               run is an error result whose text is `{"error": <the output>}`, as REA writes it.
+//                                               run is an error result whose text is `{"error": <the output>}`, as REA writes it. With
+//                                               $FAKE_DELIVERY, a success has a second text part with that text, as REA 7.0.0 writes it.
 //   rea setup --dry-run --json, rea mcp add     the registrations in $HOME/.claude.json, and the change of one with --command.
 //   any other command                           exits $FAKE_EXIT.
 // Every analyze call appends its path to $FAKE_LOG.
@@ -37,7 +38,8 @@ if (args[0] === "analyze-javascript-application") {
       if (m.id === undefined) continue;
       if (m.method === "tools/call" && m.params.name === "analyze_javascript_application") {
         const { text, code } = answer(m.params.arguments.input_path);
-        send({ jsonrpc: "2.0", id: m.id, result: code ? { isError: true, content: [{ type: "text", text: JSON.stringify({ error: JSON.parse(text) }) }] } : { content: [{ type: "text", text }] } });
+        const delivery = env.FAKE_DELIVERY ? [{ type: "text", text: env.FAKE_DELIVERY }] : [];
+        send({ jsonrpc: "2.0", id: m.id, result: code ? { isError: true, content: [{ type: "text", text: JSON.stringify({ error: JSON.parse(text) }) }] } : { content: [{ type: "text", text }, ...delivery] } });
       } else if (m.method === "tools/call") send({ jsonrpc: "2.0", id: m.id, error: { code: -32602, message: "unknown tool" } });
       else send({ jsonrpc: "2.0", id: m.id, result: m.method === "initialize" ? { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "fake-rea", version: "0" } } : {} });
     }

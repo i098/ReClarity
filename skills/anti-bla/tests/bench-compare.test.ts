@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { regressions, type Result } from "../../../docs/benchmark/compare.ts";
+import { latestComparable, regressions, type Result } from "../../../docs/benchmark/compare.ts";
 
 const cell = (behaviour: string) => [{ arm: "plain", behaviour: "equal" }, { arm: "reclarity", behaviour }];
 const run = (version: string, js: string, release: string, rea?: string): Result => ({
@@ -17,4 +17,10 @@ test("a lost correct answer or a worse measured REA status is a regression; a ne
 
 test("a new run without a REA status does not fail on REA", () => {
   expect(regressions(run("3.5.9", "equal", "equal", "ok"), run("3.6.1", "equal", "equal"))).toEqual([]);
+});
+
+test("the recorded results hold a comparable run, and bla-3.7.0.json (no per-seed cells) is skipped", () => {
+  const recorded = latestComparable("docs/benchmark/results")!;
+  expect(recorded.versions).toBeDefined();
+  expect(regressions(recorded, recorded)).toEqual([]);
 });

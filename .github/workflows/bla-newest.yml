@@ -1,6 +1,6 @@
 name: bla-newest
 
-# Weekly check against the newest `bla-agents` release: runs the benchmark with REA 6.10.1 and compares it with the latest
+# Weekly check against the newest `bla-agents` release: runs the benchmark with REA 7.0.0 and compares it with the latest
 # recorded result in docs/benchmark/results. Fails when a JS seed or release file that ReClarity got right is lost,
 # or when REA's status on the clean copy is worse. REA needs no sign-in (measured with an empty HOME and stdin from
 # /dev/null); each REA run is bounded by --rea-seconds.
@@ -25,10 +25,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
         working-directory: skills/anti-bla
-      - name: Install the newest bla-agents, REA 6.10.1 and LASIK 0.3.2
+      - name: Install the newest bla-agents, REA 7.0.0 and LASIK 0.3.2
         run: |
           mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
-          bun add bla-agents@latest rea-agents@6.10.1
+          bun add bla-agents@latest rea-agents@7.0.0
           git clone https://github.com/pktq/lasik lasik
           git -C lasik checkout be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c
           # LASIK ships a package-lock.json and no bun lockfile, so it is built with npm

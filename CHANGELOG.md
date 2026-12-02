@@ -4,6 +4,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 ### Changed
+- `@toon-format/toon` 2.3.1 -> 4.4.0 (dev; REA 7.0.0 ships 4.4.0): `rea-record.ts` reads a toon 4 table of nested objects (header `{a,b{c,d}}`) and trims only spaces, as toon does, so a limit in such a table or a value of U+2028 is no longer lost; the differential test text pool has no lone surrogate (`\ud800`), which toon 4 refuses and REA output never holds; refs #174, #171.
 - REA 7.0.0 support: `rea-record.ts` reads the compact summary that REA 7.0.0 writes for a result over its agent budget (examination counts and `application.limits`, also as a toon table; CLI and MCP) and its refusal (`code: partial`, `details.truncated: true`), and `mcp-proxy.ts` judges the first text part of a result, not the added `delivery` part; before, each gave no limit, so REA 7.0.0 on a hardened build got `clear`, refs #172.
 - BLA 3.7.0 numbers re-measured on `main` after #168: ReClarity restores the Python source format 10/10, so 12 of 13 formats (not WASM export names); refs #169.
 - BLA 3.7.0 numbers re-measured on `main` after the restore fixes (10 runs, `bla-3.7.0.json`): ReClarity restores 12 of 13 formats (not WASM export names); the README no longer holds the LASIK comparison, it lives in `docs/measured-comparison.md`, refs #165.

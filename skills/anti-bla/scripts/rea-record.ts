@@ -217,10 +217,11 @@ function jsonFound(src: Iterable<string>): Found[] {
 
 /** The toon form, as REA writes it (indent 2, comma delimiter, no key folding): one pass over the lines. The stack
  * holds each block that is open. An object has its keys at depth `at`. A list or a table has its header at depth
- * `at` and its elements at `at + 1`; `owed` is the count that the header still owes. */
+ * `at` and its elements at `at + 1`; `owed` is the count that the header still owes. A table field is a key path:
+ * toon 4 (REA 7.0.0) writes rows of nested objects with a header such as `{a,b{c,d}}`. */
 function toonFound(src: Iterable<string>): Found[] {
   const found: Found[] = [];
-  const stack: { kind: "object" | "list" | "table"; at: number; trie?: Trie; owed: number; fields?: string[] }[] = [{ kind: "object", at: 0, trie: ROOT, owed: 0 }];
+  const stack: { kind: "object" | "list" | "table"; at: number; trie?: Trie; owed: number; fields?: string[][] }[] = [{ kind: "object", at: 0, trie: ROOT, owed: 0 }];
   /** One `key: value` line at depth `at`. A block goes on the stack; a wanted value goes to `found`. */
   const kv = (text: string, at: number, trie: Trie | undefined): void => {
     const quote = text[0] === '"' ? closingQuote(text) : -1;
@@ -228,17 +229,25 @@ function toonFound(src: Iterable<string>): Found[] {
     if (cut === -1) throw UNREADABLE;
     const name = quote === -1 ? text.slice(0, cut) : JSON.parse(text.slice(0, cut));
     const rest = text.slice(cut);
-    const m = /^(\[(\d+)\](\{.*?\})?)?:\s*([\s\S]*)/.exec(rest);
-    if (!m) throw UNREADABLE;
-    const [, list, count, fields, raw = ""] = m;
-    const value = raw.trim();
+    const list = /^\[(\d+)\]/.exec(rest);
+    let pos = list ? list[0].length : 0;
+    let fields: string[][] | undefined;
+    if (list && rest[pos] === "{") {
+      const end = closingBrace(rest, pos);
+      if (end === -1) throw UNREADABLE;
+      fields = fieldPaths(rest.slice(pos + 1, end));
+      pos = end + 1;
+    }
+    if (rest[pos] !== ":") throw UNREADABLE;
+    const count = list?.[1];
+    const value = trimSpaces(rest.slice(pos + 1));
     const node = step(trie, name);
     if (value === "") {
-      if (fields !== undefined) stack.push({ kind: "table", at, trie: step(node, 0), owed: Number(count), fields: split(fields.slice(1, -1)).map((f) => (f[0] === '"' ? JSON.parse(f) : f)) });
-      else if (list !== undefined) stack.push({ kind: "list", at: quote === -1 && name === "" ? at - 1 : at, trie: node, owed: Number(count) });
+      if (fields !== undefined) stack.push({ kind: "table", at, trie: step(node, 0), owed: Number(count), fields });
+      else if (list) stack.push({ kind: "list", at: quote === -1 && name === "" ? at - 1 : at, trie: node, owed: Number(count) });
       else stack.push({ kind: "object", at: at + 1, trie: node, owed: 0 });
     } else if (fields !== undefined) throw UNREADABLE;
-    else if (node?.hit !== undefined) found.push([node.hit, list !== undefined ? split(value).map(primitive) : value === "[]" ? [] : primitive(value)]);
+    else if (node?.hit !== undefined) found.push([node.hit, list ? split(value).map(primitive) : value === "[]" ? [] : primitive(value)]);
   };
   for (const line of lines(src)) {
     const pad = line.search(/[^ ]/);
@@ -251,7 +260,7 @@ function toonFound(src: Iterable<string>): Found[] {
       if (top.trie) {
         const cells = split(text);
         top.fields!.forEach((f, i) => {
-          const hit = step(top.trie, f)?.hit;
+          const hit = f.reduce<Trie | undefined>(step, top.trie)?.hit;
           if (hit !== undefined && i < cells.length) found.push([hit, primitive(cells[i]!)]);
         });
       }
@@ -314,6 +323,45 @@ const closingQuote = (text: string): number => {
   return -1;
 };
 
+/** The index of the `}` that closes the `{` at `text[from]`, outside quotes; -1 when there is none. */
+const closingBrace = (text: string, from: number): number => {
+  for (let i = from, depth = 0, quote = false; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\\") i++;
+    else if (c === '"') quote = !quote;
+    else if (!quote && c === "{") depth++;
+    else if (!quote && c === "}" && --depth === 0) return i;
+  }
+  return -1;
+};
+
+/** The key paths of the fields of a table header (the text in its outer braces): `a,b{c,d}` gives a, b.c and b.d. */
+const fieldPaths = (text: string): string[][] => {
+  const paths: string[][] = [];
+  const prefix: string[] = [];
+  let name: string | undefined;
+  for (let i = 0, from = 0; i <= text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      const end = i + closingQuote(text.slice(i));
+      name = JSON.parse(text.slice(i, end + 1));
+      i = end;
+    } else if (c === "{" || c === "," || c === "}" || c === undefined) {
+      // An unquoted name is the text since the last separator; after a `}` that text is empty and names nothing.
+      if (name === undefined && trimSpaces(text.slice(from, i)) !== "") name = trimSpaces(text.slice(from, i));
+      if (c === "{") prefix.push(name ?? "");
+      else if (name !== undefined) paths.push([...prefix, name]);
+      if (c === "}") prefix.pop();
+      name = undefined;
+      from = i + 1;
+    }
+  }
+  return paths;
+};
+
+/** Toon trims spaces only: other whitespace (U+2028, NBSP, tab) is part of the value. */
+const trimSpaces = (text: string): string => text.replace(/^ +| +$/g, "");
+
 /** The values of an inline list, each one trimmed. */
 const split = (text: string): string[] => {
   const values: string[] = [];
@@ -323,11 +371,11 @@ const split = (text: string): string[] => {
     if (c === "\\") i++;
     else if (c === '"') quote = !quote;
     else if (c === "," && !quote) {
-      values.push(text.slice(from, i).trim());
+      values.push(trimSpaces(text.slice(from, i)));
       from = i + 1;
     }
   }
-  values.push(text.slice(from).trim());
+  values.push(trimSpaces(text.slice(from)));
   return values;
 };
 

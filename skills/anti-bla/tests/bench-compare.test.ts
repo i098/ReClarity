@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { expect, test } from "bun:test";
 import { latestComparable, regressions, type Result } from "../../../docs/benchmark/compare.ts";
 
@@ -20,7 +21,7 @@ test("a new run without a REA status does not fail on REA", () => {
 });
 
 test("the recorded results hold a comparable run, and bla-3.7.0.json (no per-seed cells) is skipped", () => {
-  const recorded = latestComparable("docs/benchmark/results")!;
+  const recorded = latestComparable(join(import.meta.dir, "../../../docs/benchmark/results"))!;
   expect(recorded.versions).toBeDefined();
   expect(regressions(recorded, recorded)).toEqual([]);
 });

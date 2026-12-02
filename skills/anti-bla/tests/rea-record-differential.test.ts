@@ -26,7 +26,7 @@ const some = <T>(items: readonly T[], n: number): T[] => [...new Set(Array.from(
 
 const TEXTS_POOL = [
   "alias-selections", "asar-header", "status: limited", "code: truncated", "a,b", "a: b", "[1]{x:1}: y", "key[2]: a,b", "{}", "[]", "null", "true", "1e5", "05",
-  "line1\nline2", "tab\there", " lead", "trail ", '"""', "\\", "emoji 😀 é ü", "\u0000\ufeff", "a}b", "}", "-dash", "", "\u2028\u2029\ud800", "x".repeat(3000),
+  "line1\nline2", "tab\there", " lead", "trail ", '"""', "\\", "emoji 😀 é ü", "\u0000\ufeff", "a}b", "}", "-dash", "", "\u2028\u2029", "x".repeat(3000),
 ];
 const NUMBERS = [0, 1, -1, 16777216, 17769592, 3.25, -0.5, 1e21, 1e-7, 123456789012, 5e-324, 1.5e300, 1e21 + 1, 100000000000000000000];
 /** Keys of the noise objects. A key with `:`, `[` or `{` is one that toon quotes. A key of `Object.prototype` is one

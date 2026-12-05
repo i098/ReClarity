@@ -1,0 +1,38 @@
+{
+  "schema": "bla-harden-summary/v2",
+  "runId": "bla-run-aa4704351862272ddff35e28",
+  "signature": "unsigned",
+  "directory": "/tmp/wr/hhr2x2/in",
+  "intensity": "bankrupt",
+  "weaveDecoys": false,
+  "selfSeal": false,
+  "sidecarEntangle": false,
+  "artifacts": [
+    {
+      "inputPath": "/tmp/wr/hhr2x2/in/tiny.wasm",
+      "relativePath": "tiny.wasm",
+      "format": "wasm",
+      "outputPath": "/tmp/wr/hhr2x2/out/tiny.wasm",
+      "success": true,
+      "defenseScore": 93,
+      "tokenAmplificationFactor": 381.5,
+      "costAmplificationFactor": 151.2,
+      "outputExisted": false,
+      "wasmExportRenames": [
+        {
+          "from": "add",
+          "to": "ops_da90_index_quota_dispatch_v0a",
+          "kind": "function"
+        },
+        {
+          "from": "mul",
+          "to": "ops_9b36_quota_manifest_dispatch_j9w",
+          "kind": "function"
+        }
+      ]
+    }
+  ],
+  "written": [
+    "/tmp/wr/hhr2x2/out/tiny.wasm"
+  ]
+}

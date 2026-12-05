@@ -10,6 +10,13 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 - BLA 3.7.0 numbers re-measured on `main` after #168: ReClarity restores the Python source format 10/10, so 12 of 13 formats (not WASM export names); refs #169.
 - BLA 3.7.0 numbers re-measured on `main` after the restore fixes (10 runs, `bla-3.7.0.json`): ReClarity restores 12 of 13 formats (not WASM export names); the README no longer holds the LASIK comparison, it lives in `docs/measured-comparison.md`, refs #165.
 - BLA 3.7.0 format table: one row per format, one result per cell, and a `Pass means` column (README, `bla-3.7.0-results.md`, `measured-comparison.md`), refs #151.
+- BLA 3.8.0 measured, 10 seeds per type (`docs/benchmark/results/bla-3.8.0.json`, `docs/bla-3.8.0-results.md`): ReClarity 10/10 on every JS type (60/60), ASAR, Python, SQLite and 12 of 13 formats; `tiny.wasm` was the only 0/10 (LASIK 0/10 too); LASIK 0.3.2 `be5a1b1`; `bench-repeat.ts` records per-arm wall time; refs #178.
+
+### Fixed
+- BLA 3.8.0: the seal digest folded to 0 in read views; the fold and the seal cut now use one zero-test predicate (`scripts/lib/js.ts`, `scripts/lib/seal.ts`); refs #178.
+- BLA 3.8.0: `bankrupt` EVM is padded with `0x00`; the EVM cleaner strips both fillers (`scripts/lib/evm.ts`); refs #178.
+- BLA 3.8.0: Python woven decoder calls in customer code are inlined before the preamble cut, so `ledger.py` is restored byte for byte (`scripts/lib/pyweave.ts`); refs #178.
+- WASM: ReClarity drops the BLA 3.8 custom sections that carry seeded names (`pkg.manifest.<h4>`, `vendor.attest.<h4>.<n>`, `telemetry.lease.<h4>`, `runtime.diag.<h4>`, `symbol.index.<h4>`, `abi.descriptor.<h4>`; the payload must match), and restores the export names and their order from the `bla-harden-summary.json` that `bla harden` leaves next to the output. `tiny.wasm` from `bla harden` is restored byte for byte, 10/10 (BLA 3.8.0). From `bla protect` it stays 0/10: BLA keeps no map, and two originals that differ only in export names give the same hardened file. The sanitize report names what stays changed. `bench-repeat.ts` has a row for `bla harden`. Refs #181.
 
 ## [0.1.1] - 2026-11-30
 ### Fixed (npm package holds every skill file, refs #149)

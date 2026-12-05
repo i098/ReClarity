@@ -71,6 +71,16 @@ for (let i = 1; i <= runs; i++) {
     const c = runReclarity(hard, `fmt-${f}-${i}`);
     for (const [arm, result, ms] of [["lasik", classify(l.ok ? join(d, "lasik", f) : undefined), l.ms], ["reclarity", classify(c.path), c.ms]] as const) raw.push({ run: i, seed, type: `format ${f}`, arm, pass: result === "restored", result, ms });
     console.error(`${i} ${f}: ${raw.slice(-2).map((r) => `${r.arm}=${r.result}`).join(" ")}`);
+    if (f === "tiny.wasm") {
+      // `bla harden` writes bla-harden-summary.json (the export rename map) next to the file; `bla protect` does not.
+      mkdirSync(join(d, "in"));
+      cpSync(join(FX, f), join(d, "in", f));
+      sh(`${bla} harden in -o hout --seed ${seed} --intensity bankrupt`, d, 600_000);
+      const lh = runLasik(join(d, "hout"), join(d, "lasik-h"));
+      const ch = runReclarity(join(d, "hout", f), `fmt-harden-${f}-${i}`);
+      for (const [arm, result, ms] of [["lasik", classify(lh.ok ? join(d, "lasik-h", f) : undefined), lh.ms], ["reclarity", classify(ch.path), ch.ms]] as const) raw.push({ run: i, seed, type: `format ${f} (bla harden)`, arm, pass: result === "restored", result, ms });
+      console.error(`${i} ${f} (bla harden): ${raw.slice(-2).map((r) => `${r.arm}=${r.result}`).join(" ")}`);
+    }
     rmSync(d, { recursive: true, force: true });
   }
   rmSync(join(work, "rc"), { recursive: true, force: true });

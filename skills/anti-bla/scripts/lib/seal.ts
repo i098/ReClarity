@@ -3,7 +3,7 @@
 //               one or two such functions per file, called once in `var D = (measureA() ^ measureB()) >>> 0;` (the seal digest, read only by seeds)
 //   sidecar     `(function () { ... hash the sibling files, throw new Error("integrity binding mismatch") ... })();` (its result is not used)
 // The cut only removes the call. What the program computes stays as it was; `decide.ts` proves that by a run, and a copy that fails the proof stays a read view.
-import { parseJs, walk, type AnyNode } from "./js.ts";
+import { parseJs, walk, zeroTestedNames, type AnyNode } from "./js.ts";
 
 const SELF = "integrity check failed";
 const SIDECAR = "integrity binding mismatch";
@@ -34,18 +34,26 @@ function digestOf(init: AnyNode, checks: Set<string>): boolean {
   return ok && calls > 0;
 }
 
+/** The init of the cut digest declared by `st`: `1` when every read of its name only tests it against 0, else `0`. */
+function digestInit(zeroTested: Set<string>, st: AnyNode): string {
+  const id = st.type === "VariableDeclaration" ? st.declarations[0]?.id : undefined;
+  return id?.type === "Identifier" && zeroTested.has(id.name) ? "1" : "0";
+}
+
 /**
- * Cut the seal checks of `code`: a top-level `var D = <seal digest>` gets the init `0` (the value a read view gives the digest, see `lib/js.ts`), and a top-level sidecar check is replaced by `;`.
+ * Cut the seal checks of `code`: a top-level `var D = <seal digest>` gets a fixed init, and a top-level sidecar check is replaced by `;`.
+ * The init is `1` when every read of `D` only tests it against 0 (BLA 3.8.0: `D >>> 0 !== 0 ? 0 : 0x9e3779b9`). The intact seal never gives 0 (`if (digest === 0) digest = 0x40000100`), so `1` takes the same branch as the build. It is `0` when the digest feeds arithmetic (BLA 3.6.1 XORs it into a seed), the value a read view gives it too (see `zeroTestedNames` in `lib/js.ts`).
  * `cut` counts them. The functions that only the digest called, and `D` when nothing reads it, go with the next prune. shortcut: only these two shapes count; a seal check called any other way stays and keeps the copy a read view.
  */
 export function cutSealChecks(code: string): { code: string; cut: number } {
   const ast = parseJs(code);
+  const zeroTested = zeroTestedNames(ast);
   const checks = new Set(ast.body.flatMap((st) => (st.type === "FunctionDeclaration" && st.id && st.params.length === 0 && throwsSeal(st, SELF) ? [st.id.name] : [])));
   const edits: [number, number, string][] = [];
   for (const st of ast.body) {
     const init = st.type === "VariableDeclaration" && st.declarations.length === 1 ? st.declarations[0]!.init : undefined;
     const e = st.type === "ExpressionStatement" ? st.expression : undefined;
-    if (init && checks.size && digestOf(init, checks)) edits.push([init.start, init.end, "0"]);
+    if (init && checks.size && digestOf(init, checks)) edits.push([init.start, init.end, digestInit(zeroTested, st)]);
     else if (e?.type === "CallExpression" && e.callee.type === "FunctionExpression" && e.callee.params.length === 0 && e.arguments.length === 0 && throwsSeal(e.callee, SIDECAR)) edits.push([st.start, st.end, ";"]);
   }
   let out = code;

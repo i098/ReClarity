@@ -13,9 +13,9 @@ Each type was hardened 10 times with new seeds; the tables give passes of 10 wit
 | 3.8.0 | Python source | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 | 3.8.0 | SQLite | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 
-Formats on BLA 3.8.0, 10 runs each: ReClarity 10/10 on 12 of 13 formats; WASM is 0/10 for both arms (known gap). LASIK 10/10 on 2 of 13 formats (`tiny.beam`, `tiny.safetensors`). Full table: [bla-3.8.0-results.md](bla-3.8.0-results.md).
+Formats on BLA 3.8.0, 10 runs each: ReClarity 10/10 on 12 of 13 formats hardened with `bla protect`; WASM is 0/10 for both arms there, because BLA keeps no export rename map in the file (proof: [bla-3.8.0-results.md](bla-3.8.0-results.md#limits)). WASM hardened with `bla harden`, which writes `bla-harden-summary.json` next to the output: ReClarity 10/10, LASIK 0/10. LASIK 10/10 on 2 of 13 formats (`tiny.beam`, `tiny.safetensors`). Full table: [bla-3.8.0-results.md](bla-3.8.0-results.md).
 
-Wall time for the run: 1378 s. Per-arm build and prep time summed over all types: LASIK 676 s, ReClarity 168 s.
+Wall time for the run: 1060 s. Per-arm build and prep time summed over all types: LASIK 582 s, ReClarity 136 s.
 
 ## History
 

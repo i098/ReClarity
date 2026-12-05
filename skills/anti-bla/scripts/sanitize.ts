@@ -18,6 +18,7 @@ import { cleanClass } from "./lib/jvm.ts";
 import { pycDecoyNames, tarpitDecoyCount } from "./lib/pytarpit.ts";
 import { cutPySidecar } from "./lib/gap124.ts";
 import { cutPySourcePreamble } from "./lib/pysrc.ts";
+import { inlineWovenDecodes } from "./lib/pyweave.ts";
 import { EMPTY_MAP, SHIELD_MARKER, cleanPlist, cleanPtx, cleanUf2, isBaitMap, mapRef } from "./lib/textfmt.ts";
 import { dropHoney, isSqlite } from "./lib/sqlite.ts";
 import { CONFIG_NAMES, DECOY_NAME, FLOOD_MIN, MAX_BIN, REA_ASAR_DEFAULT_HEADER, blaWroteAsar, floodEntries } from "./scan.ts";
@@ -260,7 +261,8 @@ function reportPython(_ext: string, src: string, dst: string, r: SanitizeReport)
   const side = cutPySidecar(text);
   const code = side.cut ? side.code : text;
   if (side.cut) r.actions.push({ kind: "copied", path: src, detail: `${side.cut} BLA sidecar load-time check blocks cut (they raise "integrity binding mismatch" once a hashed sibling is cleaned)` });
-  const restored = cutPySourcePreamble(code);
+  const inlined = inlineWovenDecodes(code) ?? code;
+  const restored = cutPySourcePreamble(inlined);
   if (restored !== undefined) r.actions.push({ kind: "copied", path: src, detail: "BLA Python source preamble (builtins alias, tarpit, canary block) cut: no customer line names it" });
   if (side.cut || restored !== undefined) writeFileSync(dst, Buffer.from(restored ?? code, "latin1"));
   if (restored === undefined && (tarpitDecoyCount(code) || LURE.test(code))) reportKept(src, r, "Python source: a decoy is proved unused only by a run, so use `coverage.ts` (it removes the tarpit from its own copy)");
@@ -334,7 +336,7 @@ function sanitizeData(kind: NonNullable<ReturnType<typeof dataKind>>, src: strin
       if (!hex && !raw) return plain();
       writeFileSync(dst, hex ? hex.text : raw!.buffer);
       const c = hex ?? raw!;
-      r.actions.push({ kind: "evm-trailer-removed", path: src, detail: `${c.trailerBytes} B trailer and ${c.fillerBytes} B JUMPDEST filler removed${hex ? " (hex carrier)" : ""}` });
+      r.actions.push({ kind: "evm-trailer-removed", path: src, detail: `${c.trailerBytes} B trailer and ${c.fillerBytes} B filler removed${hex ? " (hex carrier)" : ""}` });
       return;
     }
     case "zip": {

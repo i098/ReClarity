@@ -1,0 +1,4460 @@
+{
+  "date": "2026-12-05T00:17:36.448Z",
+  "host": {
+    "node": "v26.3.0",
+    "bun": "1.4.4",
+    "load1": 56.24
+  },
+  "reclarity": "16c134a44c8423fd743972ebf587997623d06bbe+dirty",
+  "lasik": "be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c+dirty",
+  "bla": "3.8.0",
+  "runsPerType": 10,
+  "summary": {
+    "js-cjs": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 92285
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 19449
+      }
+    },
+    "js-esm": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 67130
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 11861
+      }
+    },
+    "js-balanced": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 44378
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 8580
+      }
+    },
+    "js-self-seal": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 94308
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 17518
+      }
+    },
+    "js-sidecar": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 81705
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 17517
+      }
+    },
+    "js-directives-weave": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 84402
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 17798
+      }
+    },
+    "asar": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 60759
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 27710
+      }
+    },
+    "python": {
+      "lasik": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 60759
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 10459
+      }
+    },
+    "sqlite": {
+      "lasik": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 60759
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 27710
+      }
+    },
+    "format app.evm": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2209
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 379
+      }
+    },
+    "format app.flutter.so": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2250
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 41
+      }
+    },
+    "format app.pcap": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2725
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 52
+      }
+    },
+    "format app.sqlite": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2172
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 50
+      }
+    },
+    "format go.elf": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2334
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 36
+      }
+    },
+    "format ledger.py": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2212
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 31
+      }
+    },
+    "format ledger.py312.pyc": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2131
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 4180
+      }
+    },
+    "format ledger.py314.pyc": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2171
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 2996
+      }
+    },
+    "format ledger.py37.pyc": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2116
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 1112
+      }
+    },
+    "format tiny.beam": {
+      "lasik": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 2403
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 51
+      }
+    },
+    "format tiny.gguf": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2324
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 16
+      }
+    },
+    "format tiny.safetensors": {
+      "lasik": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 2333
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 10,
+        "rate": 1,
+        "ci95": [
+          0.722,
+          1
+        ],
+        "wallMs": 23
+      }
+    },
+    "format tiny.wasm": {
+      "lasik": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 2561
+      },
+      "reclarity": {
+        "runs": 10,
+        "passes": 0,
+        "rate": 0,
+        "ci95": [
+          0,
+          0.278
+        ],
+        "wallMs": 327
+      }
+    }
+  },
+  "raw": [
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8132
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1924
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5804
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1049
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 3886
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 776
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 8147
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1500
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7932
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1742
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8395
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1528
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5409
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2251
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5409
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 882
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5409
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2251
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 241
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 66
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 234
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 9
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 261
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 11
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 228
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 197
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 203
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 237
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 238
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 254
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 84
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 198
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 341
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 228
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 6
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 205
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 237
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 264
+    },
+    {
+      "run": 1,
+      "seed": "r1x17wdrqp",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 30
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7456
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1371
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5985
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1023
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 3886
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 754
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 8487
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1457
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7801
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1573
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8083
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1505
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5555
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2658
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5555
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 648
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5555
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2658
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 193
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 29
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 209
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 6
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 236
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 186
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 188
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 200
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 199
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 82
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 182
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 72
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 190
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 68
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 200
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 6
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 189
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 188
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 215
+    },
+    {
+      "run": 2,
+      "seed": "r2xgrnhia",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 32
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7897
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1587
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5812
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 925
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 3907
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 785
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 8684
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1476
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8074
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1485
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8190
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1651
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5009
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2147
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5009
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 649
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5009
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2147
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 217
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 27
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 189
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 254
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 197
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 204
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 201
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 209
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 75
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 210
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 77
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 217
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 72
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 201
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 185
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 209
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 2
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 200
+    },
+    {
+      "run": 3,
+      "seed": "r3x1oo198z",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 24
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8175
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1739
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5621
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 995
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 3696
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 679
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 8598
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1609
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8608
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1616
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8487
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1554
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5029
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2264
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5029
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 650
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5029
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2264
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 192
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 26
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 201
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 216
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 220
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 233
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 235
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 193
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 85
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 191
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 76
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 196
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 76
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 212
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 210
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 212
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 2
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 206
+    },
+    {
+      "run": 4,
+      "seed": "r4xxjaz0k",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 27
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8306
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1579
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 6194
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1132
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4417
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 684
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 8541
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1717
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7816
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1616
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7633
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1407
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4792
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2324
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4792
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 690
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4792
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2324
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 182
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 60
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 189
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 218
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 195
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 211
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 202
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 2
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 189
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 73
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 198
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 74
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 184
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 74
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 214
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 193
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 186
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 209
+    },
+    {
+      "run": 5,
+      "seed": "r5x6ekos5",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 26
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7654
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1435
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5779
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 992
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 3943
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 986
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 7749
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1673
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7995
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1858
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7822
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1545
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4893
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2562
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4893
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 681
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4893
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2562
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 189
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 32
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 229
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 206
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 202
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 197
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 211
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 185
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 81
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 192
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 83
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 203
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 75
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 250
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 202
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 2
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 201
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 211
+    },
+    {
+      "run": 6,
+      "seed": "r6x1eaygiu",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 31
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7822
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1765
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 6163
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 893
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4433
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 772
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 7926
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1503
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 9021
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2065
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8226
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1989
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4871
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2354
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4871
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 942
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4871
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2354
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 206
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 32
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 189
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 215
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 240
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 283
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 303
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 312
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 98
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 296
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 117
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 283
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 106
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 338
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 8
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 287
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 283
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 2
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 285
+    },
+    {
+      "run": 7,
+      "seed": "r7xn686af",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 42
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 10037
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1582
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5558
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1137
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4105
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 784
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 15943
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 3155
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8800
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1955
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8435
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1711
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 5074
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2705
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5074
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 653
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 5074
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2705
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 195
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 43
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 203
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 236
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 253
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 9
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 365
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 248
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 200
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3269
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 213
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 94
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 186
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 154
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 332
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 436
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 377
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 429
+    },
+    {
+      "run": 8,
+      "seed": "r8x1v2ly14",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 51
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 18707
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 4304
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 11444
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2296
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7887
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1580
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 11126
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1679
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7890
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1779
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 10802
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 3235
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 15143
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 6098
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 15143
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2498
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 15143
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 6098
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 397
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 39
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 418
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 674
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 14
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 274
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 10
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 242
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 215
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 215
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 85
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 248
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 87
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 228
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 73
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 212
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 6
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 191
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 201
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 243
+    },
+    {
+      "run": 9,
+      "seed": "r9x13xvnsp",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 31
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-cjs",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8099
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-cjs",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2163
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-esm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8770
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-esm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1419
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-balanced",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4218
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-balanced",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 780
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-self-seal",
+      "arm": "lasik",
+      "pass": false,
+      "result": "crash",
+      "ms": 9107
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-self-seal",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1749
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-sidecar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 7768
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-sidecar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1828
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-directives-weave",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 8329
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "js-directives-weave",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 1673
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "asar",
+      "arm": "lasik",
+      "pass": false,
+      "result": "diff",
+      "ms": 4984
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "asar",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2347
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "python",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4984
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "python",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2166
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "sqlite",
+      "arm": "lasik",
+      "pass": true,
+      "result": "equal",
+      "ms": 4984
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "equal",
+      "ms": 2347
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.evm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 197
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.evm",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 25
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.flutter.so",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 189
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.flutter.so",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.pcap",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 209
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.pcap",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.sqlite",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 177
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format app.sqlite",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 4
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format go.elf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 214
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format go.elf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 194
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py312.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 192
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py312.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 94
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py314.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 187
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py314.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 2232
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py37.pyc",
+      "arm": "lasik",
+      "pass": false,
+      "result": "unchanged",
+      "ms": 231
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format ledger.py37.pyc",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 73
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.beam",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 216
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.beam",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 5
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.gguf",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 226
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.gguf",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 1
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.safetensors",
+      "arm": "lasik",
+      "pass": true,
+      "result": "restored",
+      "ms": 239
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.safetensors",
+      "arm": "reclarity",
+      "pass": true,
+      "result": "restored",
+      "ms": 3
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.wasm",
+      "arm": "lasik",
+      "pass": false,
+      "result": "changed",
+      "ms": 299
+    },
+    {
+      "run": 10,
+      "seed": "r10xct5dka",
+      "type": "format tiny.wasm",
+      "arm": "reclarity",
+      "pass": false,
+      "result": "changed",
+      "ms": 33
+    }
+  ]
+}

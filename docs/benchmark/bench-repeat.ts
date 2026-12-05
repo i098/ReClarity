@@ -38,7 +38,7 @@ const FORMATS = ["app.evm", "app.flutter.so", "app.pcap", "app.sqlite", "go.elf"
 const FX = join(REPO, "skills/anti-bla/tests/fixtures");
 
 /** One row per run, type and arm. */
-const raw: { run: number; seed: string; type: string; arm: Arm; pass: boolean; result: string }[] = [];
+const raw: { run: number; seed: string; type: string; arm: Arm; pass: boolean; result: string; ms: number }[] = [];
 for (let i = 1; i <= runs; i++) {
   const seed = `r${i}x${(i * 2654435761 >>> 0).toString(36)}`;
   for (const [type, t] of Object.entries(JS)) {
@@ -48,14 +48,14 @@ for (let i = 1; i <= runs; i++) {
     const lb = l.ok ? jsOracle(`${dist}.lasik`) : "tool-failed";
     const c = runReclarity(dist, `${type}-${i}`);
     const cb = c.path ? jsOracle(c.path) : "tool-failed";
-    raw.push({ run: i, seed, type, arm: "lasik", pass: lb === "equal", result: lb });
-    raw.push({ run: i, seed, type, arm: "reclarity", pass: cb === "equal", result: cb });
+    raw.push({ run: i, seed, type, arm: "lasik", pass: lb === "equal", result: lb, ms: l.ms });
+    raw.push({ run: i, seed, type, arm: "reclarity", pass: cb === "equal", result: cb, ms: c.ms });
     console.error(`${i} ${type}: lasik=${lb} reclarity=${cb}`);
     rmSync(dirname(dirname(dist)), { recursive: true, force: true });
   }
   const rel = releaseRows(ver, bla, seed);
   rmSync(join(work, ver, "release"), { recursive: true, force: true });
-  for (const [type, cells] of Object.entries(rel)) for (const c of cells) if (c.arm !== "plain") raw.push({ run: i, seed, type, arm: c.arm, pass: c.behaviour === "equal", result: c.behaviour });
+  for (const [type, cells] of Object.entries(rel)) for (const c of cells) if (c.arm !== "plain") raw.push({ run: i, seed, type, arm: c.arm, pass: c.behaviour === "equal", result: c.behaviour, ms: c.prepMs });
   for (const f of FORMATS) {
     const d = join(work, "fmtrep", f);
     rmSync(d, { recursive: true, force: true });
@@ -69,18 +69,19 @@ for (let i = 1; i <= runs; i++) {
     const classify = (p?: string) => (!p || !existsSync(p) ? "tool-failed" : readFileSync(p).equals(want) ? "restored" : readFileSync(p).equals(hardened) ? "unchanged" : "changed");
     const l = runLasik(join(d, "hard"), join(d, "lasik"));
     const c = runReclarity(hard, `fmt-${f}-${i}`);
-    for (const [arm, result] of [["lasik", classify(l.ok ? join(d, "lasik", f) : undefined)], ["reclarity", classify(c.path)]] as const) raw.push({ run: i, seed, type: `format ${f}`, arm, pass: result === "restored", result });
+    for (const [arm, result, ms] of [["lasik", classify(l.ok ? join(d, "lasik", f) : undefined), l.ms], ["reclarity", classify(c.path), c.ms]] as const) raw.push({ run: i, seed, type: `format ${f}`, arm, pass: result === "restored", result, ms });
     console.error(`${i} ${f}: ${raw.slice(-2).map((r) => `${r.arm}=${r.result}`).join(" ")}`);
     rmSync(d, { recursive: true, force: true });
   }
   rmSync(join(work, "rc"), { recursive: true, force: true });
 }
 
-const summary: Record<string, Record<Arm, { runs: number; passes: number; rate: number; ci95: [number, number] }>> = {};
+const summary: Record<string, Record<Arm, { runs: number; passes: number; rate: number; ci95: [number, number]; wallMs: number }>> = {};
 for (const r of raw) {
   const s = (summary[r.type] ??= {} as (typeof summary)[string]);
-  const a = (s[r.arm] ??= { runs: 0, passes: 0, rate: 0, ci95: [0, 1] });
+  const a = (s[r.arm] ??= { runs: 0, passes: 0, rate: 0, ci95: [0, 1], wallMs: 0 });
   a.runs++;
+  a.wallMs += r.ms;
   if (r.pass) a.passes++;
 }
 for (const s of Object.values(summary)) for (const a of Object.values(s)) {

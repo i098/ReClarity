@@ -11,6 +11,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 - BLA 3.7.0 numbers re-measured on `main` after the restore fixes (10 runs, `bla-3.7.0.json`): ReClarity restores 12 of 13 formats (not WASM export names); the README no longer holds the LASIK comparison, it lives in `docs/measured-comparison.md`, refs #165.
 - BLA 3.7.0 format table: one row per format, one result per cell, and a `Pass means` column (README, `bla-3.7.0-results.md`, `measured-comparison.md`), refs #151.
 - BLA 3.8.0 measured, 10 seeds per type (`docs/benchmark/results/bla-3.8.0.json`, `docs/bla-3.8.0-results.md`): ReClarity 10/10 on every JS type (60/60), ASAR, Python, SQLite and 12 of 13 formats; `tiny.wasm` was the only 0/10 (LASIK 0/10 too); LASIK 0.3.2 `be5a1b1`; `bench-repeat.ts` records per-arm wall time; refs #178.
+- BLA 3.8.0 re-measured on `main` after #182 (`bla-3.8.0.json`): WASM hardened with the default `bla harden` is 10/10 for ReClarity (LASIK 0/10), so ReClarity restores 13 of 13 formats; with `bla protect` it stays 0/10. BLA 3.7.0 `bla harden` WASM also 10/10 (measured, not in `bla-3.7.0.json`); the 42 non-WASM cells (21 types, two arms) equal the earlier run; refs #183.
 
 ### Fixed
 - BLA 3.8.0: the seal digest folded to 0 in read views; the fold and the seal cut now use one zero-test predicate (`scripts/lib/js.ts`, `scripts/lib/seal.ts`); refs #178.

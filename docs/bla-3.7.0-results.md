@@ -36,7 +36,8 @@ Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte
 | safetensors | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
 | BEAM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
 | EVM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
-| WASM | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| WASM (`bla protect`) | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| WASM (`bla harden`) | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
 | SQLite (single file) | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
 | `.pyc` 3.7 | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | `.pyc` 3.12 | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
@@ -48,6 +49,8 @@ Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte
 
 ## What changed for 3.7.0
 
+The WASM `bla harden` row was measured on 2026-12-05 with ReClarity `48296ff`: the two WASM rows of [`bench-repeat.ts`](benchmark/bench-repeat.ts) were run alone, 10 seeds, BLA 3.7.0; it is not in `bla-3.7.0.json`. BLA 3.7.0 writes `bla-harden-summary.json` too, so the export names and their order come back. With `bla protect` (the other WASM row, as recorded) the 2 export names stay `ops_*`: BLA keeps no map ([proof](bla-3.8.0-results.md#limits)).
+
 From the 3.6.1 and 3.7.0 `dist` folders: 3.7.0 adds seed-derived text where 3.6.1 had fixed text.
 
 - **Attestation banner** (`shields/deception/comment-scramble.js`): the Python tarpit banner comes from a pool of 8 phrases, for example `# attested transition boundary`. `pytarpit.ts` now drops all of them. Without this, the cleaned release `engine.py` kept the banner (1262 B against 1231 B).
@@ -56,7 +59,7 @@ From the 3.6.1 and 3.7.0 `dist` folders: 3.7.0 adds seed-derived text where 3.6.
 
 ## Limits
 
-- WASM export names: BLA renames them and keeps no map, so no tool can give the names back. The code section is restored exactly; the output differs from the unhardened file only in the export names.
+- WASM export names with `bla protect`: BLA renames them and keeps no map, so no tool can give the names back. The code section is restored exactly; the output differs from the unhardened file only in the export names. With `bla harden`, the map is in `bla-harden-summary.json` and ReClarity restores the module byte for byte (10/10, measured 2026-12-05 with ReClarity `48296ff`; LASIK 0/10).
 - SQLite header offset 96 (the writer version) is part of the byte-for-byte check. A hardened file that differs there counts as `changed`.
 - REA was not run in this test, so the table gives no REA status.
 - One host (load 54.4 at the start), one fixture app, one release. "Pass" means the oracle output, not an agent's answer.

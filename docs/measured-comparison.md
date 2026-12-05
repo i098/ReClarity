@@ -13,9 +13,9 @@ Each type was hardened 10 times with new seeds; the tables give passes of 10 wit
 | 3.8.0 | Python source | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 | 3.8.0 | SQLite | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
 
-Formats on BLA 3.8.0, 10 runs each: ReClarity 10/10 on 12 of 13 formats hardened with `bla protect`; WASM is 0/10 for both arms there, because BLA keeps no export rename map in the file (proof: [bla-3.8.0-results.md](bla-3.8.0-results.md#limits)). WASM hardened with `bla harden`, which writes `bla-harden-summary.json` next to the output: ReClarity 10/10, LASIK 0/10. LASIK 10/10 on 2 of 13 formats (`tiny.beam`, `tiny.safetensors`). Full table: [bla-3.8.0-results.md](bla-3.8.0-results.md).
+Formats on BLA 3.8.0, 10 runs each: ReClarity 10/10 on 13 of 13 formats, with WASM hardened by the default command `bla harden` (it writes `bla-harden-summary.json` next to the output; LASIK 0/10 there). With `bla protect`, WASM is 0/10 for both arms, because BLA keeps no export rename map in the file (proof: [bla-3.8.0-results.md](bla-3.8.0-results.md#limits)). LASIK 10/10 on 2 of 13 formats (`tiny.beam`, `tiny.safetensors`). Full table: [bla-3.8.0-results.md](bla-3.8.0-results.md).
 
-Wall time for the run: 1060 s. Per-arm build and prep time summed over all types: LASIK 582 s, ReClarity 136 s.
+Wall time for the run: 868 s. Per-arm build and prep time summed over all types: LASIK 615 s, ReClarity 142 s.
 
 ## History
 
@@ -40,7 +40,8 @@ Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte
 | safetensors | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
 | BEAM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
 | EVM | 10/10 restored | 10/10 restored | output equals the unhardened file byte for byte |
-| WASM | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| WASM (`bla protect`) | 0/10 changed | 0/10 changed | output equals the unhardened file byte for byte |
+| WASM (`bla harden`) | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
 | SQLite (single file) | 10/10 restored | 0/10 changed | output equals the unhardened file byte for byte |
 | `.pyc` 3.7 | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | `.pyc` 3.12 | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
@@ -49,6 +50,8 @@ Formats on BLA 3.7.0, 10 runs each. `restored` means the output is byte-for-byte
 | Go ELF | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | Flutter `.so` | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
 | Python source | 10/10 restored | 0/10 unchanged | output equals the unhardened file byte for byte |
+
+The WASM `bla harden` row was measured on 2026-12-05 with ReClarity `48296ff`: the two WASM rows of [`bench-repeat.ts`](benchmark/bench-repeat.ts) were run alone, 10 seeds, BLA 3.7.0; it is not in `bla-3.7.0.json`. BLA 3.7.0 writes `bla-harden-summary.json` too, so the export names and their order come back. With `bla protect` (the other WASM row, as recorded) the 2 export names stay `ops_*`: BLA keeps no map ([proof](bla-3.8.0-results.md#limits)).
 
 Full method: [bla-3.7.0-results.md](bla-3.7.0-results.md#results).
 

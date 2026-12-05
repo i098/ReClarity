@@ -2,9 +2,9 @@
 
 Each content type that BLA 3.8.0 hardens in this test was hardened 10 times, each time with a new seed. Each hardened build went through LASIK 0.3.2 (`be5a1b1`) and through ReClarity. Raw results: [`benchmark/results/bla-3.8.0.json`](benchmark/results/bla-3.8.0.json). Harness: [`benchmark/bench-repeat.ts`](benchmark/bench-repeat.ts). The same types and formats as [BLA 3.7.0](bla-3.7.0-results.md) were used.
 
-Run: `bun docs/benchmark/bench-repeat.ts --bla 3.8.0=<bla> --lasik <lasik cli.js> --runs 10 --out docs/benchmark/results/bla-3.8.0.json`. Host: node v26.3.0, bun 1.4.4, load average about 20 during the run. ReClarity `684bf9a`; two later edits (summary lookup stops at the cleaned folder, shorter report code) were checked by the tests and by a file-target run, not by a second bench.
+Run: `bun docs/benchmark/bench-repeat.ts --bla 3.8.0=<bla> --lasik <lasik cli.js> --runs 10 --out docs/benchmark/results/bla-3.8.0.json`. Host: node v26.3.0, bun 1.4.4, load average about 15 during the run (15.09 at its end). ReClarity `48296ff` (`main` after #182, the base commit of the branch that records this run), clean tree.
 
-Wall time for the whole run: 1060 s (18 min). Summed per-arm build and prep time across all types: LASIK 582 s, ReClarity 136 s.
+Wall time for the whole run: 868 s (14 min). Summed per-arm build and prep time across all types: LASIK 615 s, ReClarity 142 s.
 
 ## Results
 
@@ -36,10 +36,9 @@ Formats, 10 runs each:
 | tiny.beam | 10/10 | 10/10 |
 | tiny.gguf | 10/10 | 0/10 |
 | tiny.safetensors | 10/10 | 10/10 |
-| tiny.wasm (`bla protect`) | 0/10 | 0/10 |
 | tiny.wasm (`bla harden`) | 10/10 | 0/10 |
 
-Format rows are hardened with `bla protect <file>`, which writes no export rename map. The last row is the same fixture hardened with `bla harden <folder>`, which writes `bla-harden-summary.json` next to the output; the clean copy is made from that folder's file.
+The format rows are hardened with `bla protect <file>`. The WASM row uses the default command of BLA, `bla harden <folder>`, which writes `bla-harden-summary.json` next to the output; the clean copy is made from that folder's file. With `bla protect`, WASM is 0/10 for both arms (see Limits).
 
 Pass means the output equals the unhardened file byte for byte (format rows) or the JS or ASAR copy runs and matches the unhardened output (type rows). Pass rates of 10 give a 95% Wilson interval of 72.2-100%; 0 gives 0-27.8%.
 

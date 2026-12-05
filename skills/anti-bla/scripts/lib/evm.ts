@@ -1,15 +1,15 @@
 // BLA 3.1.0 EVM shield: replaces the terminal Solidity metadata (CBOR map + 2-byte big-endian length) with
-// its own, whose `bla` entry is `[BLA-EVM-SHIELD]`, and at `maximum`/`bankrupt` puts a run of JUMPDEST
-// (0x5b) filler in front of it (64 KiB, or up to REA's 4 MiB input limit). BLA drops the original
+// its own, whose `bla` entry is `[BLA-EVM-SHIELD]`, and at `maximum`/`bankrupt` puts a run of filler in front of it:
+// JUMPDEST (0x5b) in 3.1.0 and 3.6.1, STOP (0x00) in 3.8.0 (64 KiB, or up to REA's 4 MiB input limit). BLA drops the original
 // metadata before it adds its own, so that metadata cannot come back.
 // The clean copy removes BLA's trailer and the filler. `maximum` filler is exactly 64 KiB, so that cut is
 // exact. `bankrupt` filler pads the file to a fixed size (`target - base - metadata`, evm-bytecode.js), so
-// its length carries no information: the whole run goes, and a contract that itself ended in JUMPDESTs
-// loses them (BLA leaves nothing to tell them from filler; solc output ends in metadata, not 0x5b).
+// its length carries no information: the whole run goes, and a contract that itself ended in that byte loses it
+// (BLA leaves nothing to tell them from filler; solc output ends in metadata, not a run of 0x5b or 0x00).
 
-/** Real code never ends in this many JUMPDESTs; BLA's smallest filler is 64 KiB. */
+/** Real code never ends in this many filler bytes; BLA's smallest filler is 64 KiB. */
 export const MIN_FILLER_RUN = 1024;
-const JUMPDEST = 0x5b;
+const FILLER = [0x5b, 0x00];
 const MAXIMUM_FILLER = 64 * 1024;
 // BLA's bankrupt sizes: REA's 4 MiB input limit less 4096 B slack, or the EIP-170 code cap
 const BANKRUPT_SIZES = [4_194_304 - 4096, 24_576];
@@ -35,7 +35,8 @@ export function cleanEvm(code: Buffer): EvmResult | undefined {
   const at = shieldTrailerAt(code);
   if (at < 0) return undefined;
   let end = at;
-  while (end > 0 && code[end - 1] === JUMPDEST) end--;
+  const filler = code[at - 1];
+  while (end > 0 && code[end - 1] === filler && filler !== undefined && FILLER.includes(filler)) end--;
   const run = at - end;
   const maximum = run >= MAXIMUM_FILLER && !BANKRUPT_SIZES.includes(code.length);
   const fillerBytes = run < MIN_FILLER_RUN ? 0 : maximum ? MAXIMUM_FILLER : run;

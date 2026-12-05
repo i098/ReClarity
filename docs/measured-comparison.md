@@ -2,7 +2,24 @@
 
 Plain REA, REA + [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and REA + ReClarity, on the same BLA-hardened builds. The harness is [`docs/benchmark/bench-lasik.ts`](benchmark/bench-lasik.ts); raw results are in [`docs/benchmark/results/`](benchmark/results) (`before.json`: ReClarity at `92fa888`, the base commit, with this harness copied over it, so it records `+dirty`; `after.json`: ReClarity at `287f54e` plus the uncommitted `before.json`, so it also records `+dirty`. Each file records the full commit SHA). The test does not run REA or an agent. A prepared copy counts as **correct** when the program gives the same output as on the unhardened app (the oracles `fixtures/check.cjs` and `check_py.py`, a SQLite view query); a copy that crashes or answers differently is wrong, however small it is. Samples: BLA 3.2.1 and 3.5.9, five JS seeds each (`s1 s2 s3 s4all s5bal`), plus one ASAR + Python + SQLite release per version. Host load was 190 to 295 during the runs, so times are only comparable inside one run. One run per cell.
 
-## BLA 3.7.0
+## BLA 3.8.0
+
+Each type was hardened 10 times with new seeds; the tables give passes of 10 with a 95% Wilson interval. Method, per-type rows and limits: [bla-3.8.0-results.md](bla-3.8.0-results.md). Raw results: [`bla-3.8.0.json`](benchmark/results/bla-3.8.0.json).
+
+| BLA | Content | ReClarity pass (95% CI) | LASIK pass (95% CI) |
+| --- | --- | --- | --- |
+| 3.8.0 | 6 JS types (CommonJS, ES module, balanced, self-seal, sidecar, directives + weave) | **60 of 60** (each type 10/10, 72.2-100%) | 0 of 60 (each type 0/10, 0-27.8%) |
+| 3.8.0 | ASAR | **10/10** (72.2-100%) | 0/10 (0-27.8%) |
+| 3.8.0 | Python source | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
+| 3.8.0 | SQLite | **10/10** (72.2-100%) | 10/10 (72.2-100%) |
+
+Formats on BLA 3.8.0, 10 runs each: ReClarity 10/10 on 12 of 13 formats; WASM is 0/10 for both arms (known gap). LASIK 10/10 on 2 of 13 formats (`tiny.beam`, `tiny.safetensors`). Full table: [bla-3.8.0-results.md](bla-3.8.0-results.md).
+
+Wall time for the run: 1378 s. Per-arm build and prep time summed over all types: LASIK 676 s, ReClarity 168 s.
+
+## History
+
+### BLA 3.7.0
 
 Each type was hardened 10 times with new seeds; the tables give passes of 10 with a 95% Wilson interval. Method, per-type rows and limits: [bla-3.7.0-results.md](bla-3.7.0-results.md). Raw results: [`bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (ReClarity `d2313b7`, LASIK 0.3.2 `be5a1b1`, run by [`bench-repeat.ts`](benchmark/bench-repeat.ts)).
 

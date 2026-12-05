@@ -179,6 +179,25 @@ function withAliases(program: Program, seeds: Seed[], rebound: Set<string>): See
 
 
 /**
+ * Names whose every read only tests them against 0 (`D >>> 0 !== 0 ? 0 : K`, `D === 0`): the BLA 3.8.0 seal digest.
+ * The intact seal never gives 0, so 1 takes the build's branch. Each read counts once; the declaration is the one extra occurrence.
+ * shortcut: matches by name over the whole file, so a same-named local elsewhere makes the name fail the test and it keeps 0 (the conservative fallback); a shadowing case is not separated.
+ */
+export function zeroTestedNames(program: AnyNode): Set<string> {
+  const all = new Map<string, number>();
+  const tests = new Map<string, number>();
+  const zero = (n: AnyNode): boolean => n.type === "Literal" && n.value === 0;
+  walk(program, (n) => {
+    if (n.type === "Identifier") all.set(n.name, (all.get(n.name) ?? 0) + 1);
+    if (n.type !== "BinaryExpression" || !["!==", "===", "!=", "=="].includes(n.operator)) return;
+    const operand = zero(n.right) ? n.left : zero(n.left) ? n.right : undefined;
+    const name = operand?.type === "BinaryExpression" && operand.operator === ">>>" && zero(operand.right) ? operand.left : operand;
+    if (name?.type === "Identifier") tests.set(name.name, (tests.get(name.name) ?? 0) + 1);
+  });
+  return new Set([...all].filter(([name, count]) => (tests.get(name) ?? 0) === count - 1).map(([name]) => name));
+}
+
+/**
  * BLA 3.5.x seed: `const S = L | (F1.length >= 0 && ... && D === K ? 1 : 0)` where `D = digest(0)` is a top-level
  * constant and `K` the digest the intact file gives. With the integrity bit set (flag 1) D is K, every `Fn.length >= 0`
  * term is true, and L reads only literals and `Obj.prop[i]` cells of a top-level `new Uint32Array([...])`. Then S is one
@@ -187,15 +206,16 @@ function withAliases(program: Program, seeds: Seed[], rebound: Set<string>): See
  * With `--self-seal` (BLA 3.6.1) L also reads the seal digest, a hash of the file bytes that calls compute at run time,
  * and S joins it with `^`: `const S = L ^ seal >>> 0 ^ (check ? 1 : 0)`. A copy that still runs cannot know that hash,
  * so S is no seed there. A read view (`readView`) never runs. There every top-level value that a call computes reads as
- * 0 (`var seal = (F() ^ G()) >>> 0`): S is the number it holds in the build without the seal, and the view folds and
+ * 0 (`var seal = (F() ^ G()) >>> 0`), or 1 when every read only tests it against 0 (`zeroTestedNames`): S is the number it holds in the build without the seal, and the view folds and
  * prints it as that build does. BLA 3.6.1 zeroes the low 8 bits of the digest (`digest & 0xffffff00`). A seed folds to
  * one number for every such digest: four probed digests (0x100, 0xabcd0000, 0x12345600, 0xffffff00) gave equal fold
  * stats on the 3.6.1 samples, but a literal that only the build computes can differ. The copy does not run, so it is read.
- * shortcut: in a read view every call-computed top-level name of L reads as 0, not only the seal digest; tighten this when BLA puts another call-computed value into a seed.
+ * shortcut: in a read view every call-computed top-level name of L reads as 0 or 1, not only the seal digest; tighten this when BLA puts another call-computed value into a seed.
  */
 function digestSeedValues(program: Program, rebound: Set<string>, flag: SeedFlag, readView: boolean, written?: Set<string>): Map<AnyNode, number> {
   const out = new Map<AnyNode, number>();
   if (flag !== 1) return out;
+  const zeroTested = readView ? zeroTestedNames(program) : new Set<string>();
   const cells = new Map<string, number[]>();
   /** Top-level value that a call computes -> index of its statement. */
   const computed = new Map<string, number>();
@@ -244,7 +264,7 @@ function digestSeedValues(program: Program, rebound: Set<string>, flag: SeedFlag
       if (between) continue;
       tables = table;
       read = new Set();
-      if (readView) for (const [name, declared] of computed) if (declared < at && !env.has(name)) env.set(name, 0);
+      if (readView) for (const [name, declared] of computed) if (declared < at && !env.has(name)) env.set(name, zeroTested.has(name) ? 1 : 0);
       const v = ev(left as Expression, env);
       tables = new Map();
       if (typeof v === "number") out.set(d, init.operator === "|" ? v | 1 : v ^ 1);

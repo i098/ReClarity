@@ -85,25 +85,27 @@ function sanitizeAsar(src: string, dst: string, r: SanitizeReport): void {
 
 const isRename = (x: unknown): x is WasmRename => typeof x === "object" && x !== null && "from" in x && "to" in x && "kind" in x && typeof x.from === "string" && typeof x.to === "string" && typeof x.kind === "string";
 
-/** `wasmExportRenames` that `bla harden` recorded for `src`: bla-harden-summary.json in the folder of the file or above it, entry whose relativePath leads to the file. */
-function recordedRenames(src: string): WasmRename[] {
-  for (let dir = dirname(resolve(src)); ; dir = dirname(dir)) {
+/** `wasmExportRenames` that `bla harden` recorded for `src`: bla-harden-summary.json in the folder of the file or above it, up to the folder of `target`; the entry whose relativePath leads to the file. */
+function recordedRenames(src: string, target: string): WasmRename[] {
+  const abs = resolve(src);
+  const root = statSync(target).isDirectory() ? realpathSync(target) : dirname(realpathSync(target));
+  for (let dir = dirname(abs); ; dir = dirname(dir)) {
     try {
       const summary: unknown = JSON.parse(readFileSync(join(dir, "bla-harden-summary.json"), "utf8"));
       const artifacts: unknown = typeof summary === "object" && summary !== null && "artifacts" in summary ? summary.artifacts : undefined;
-      const rel = relative(dir, resolve(src)).split(sep).join("/");
+      const rel = relative(dir, abs).split(sep).join("/");
       for (const a of Array.isArray(artifacts) ? artifacts : []) {
         if (typeof a === "object" && a !== null && a.relativePath === rel && Array.isArray(a.wasmExportRenames)) return a.wasmExportRenames.filter(isRename);
       }
     } catch {
       // no readable summary in this folder
     }
-    if (dirname(dir) === dir) return [];
+    if (dir === root || !abs.startsWith(root + sep)) return [];
   }
 }
 
 function sanitizeWasm(src: string, dst: string, r: SanitizeReport, isNamedByGlue: (name: string) => boolean): void {
-  const cleaned = cleanWasm(readFileSync(src), isNamedByGlue, recordedRenames(src));
+  const cleaned = cleanWasm(readFileSync(src), isNamedByGlue, recordedRenames(src, r.target));
   if (!cleaned) return copyFileSync(src, dst);
   writeFileSync(dst, cleaned.buffer, { mode: statSync(src).mode });
   r.actions.push({ kind: "wasm-decoys-dropped", path: src, detail: `${cleaned.droppedExports} alias exports, ${cleaned.flowerBlocks} flower blocks, ${cleaned.restoredExports} export names restored from bla-harden-summary.json, custom sections: ${cleaned.droppedSections.join(", ") || "none"}; stays changed: ${cleaned.stays.join("; ")}` });

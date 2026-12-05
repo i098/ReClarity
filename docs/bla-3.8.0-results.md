@@ -2,7 +2,7 @@
 
 Each content type that BLA 3.8.0 hardens in this test was hardened 10 times, each time with a new seed. Each hardened build went through LASIK 0.3.2 (`be5a1b1`) and through ReClarity. Raw results: [`benchmark/results/bla-3.8.0.json`](benchmark/results/bla-3.8.0.json). Harness: [`benchmark/bench-repeat.ts`](benchmark/bench-repeat.ts). The same types and formats as [BLA 3.7.0](bla-3.7.0-results.md) were used.
 
-Run: `bun docs/benchmark/bench-repeat.ts --bla 3.8.0=<bla> --lasik <lasik cli.js> --runs 10 --out docs/benchmark/results/bla-3.8.0.json`. Host: node v26.3.0, bun 1.4.4, load average about 20 during the run. ReClarity `684bf9a`.
+Run: `bun docs/benchmark/bench-repeat.ts --bla 3.8.0=<bla> --lasik <lasik cli.js> --runs 10 --out docs/benchmark/results/bla-3.8.0.json`. Host: node v26.3.0, bun 1.4.4, load average about 20 during the run. ReClarity `684bf9a`; two later edits (summary lookup stops at the cleaned folder, shorter report code) were checked by the tests and by a file-target run, not by a second bench.
 
 Wall time for the whole run: 1060 s (18 min). Summed per-arm build and prep time across all types: LASIK 582 s, ReClarity 136 s.
 
@@ -46,7 +46,7 @@ Pass means the output equals the unhardened file byte for byte (format rows) or 
 ## Limits
 
 - `tiny.wasm` hardened with `bla protect` is 0/10 for both arms, and a byte-for-byte restore is not reachable. BLA renames the exports and keeps no map in the file: two originals that differ only in export names (`add`, `mul` and `plus_numbers`, `times`) give the same hardened file with the same seed (SHA-256 `28d11e28...6612`). ReClarity restores the code section and drops 9 BLA custom sections, 250 alias exports and 8 flower blocks; the 2 export names stay `ops_*`, and the sanitize report says so. A custom section of the original module (debug names, producers) is dropped by BLA 3.8.0 and cannot come back.
-- With `bla harden`, the map is in `bla-harden-summary.json` (`artifacts[].wasmExportRenames`, in the original export order). When that file is in the folder of the module or above it, ReClarity restores the names and the order. The order comes back only when the map names every export of the module. That row is 10/10 for ReClarity and 0/10 for LASIK, on one fixture with 2 exports.
+- With `bla harden`, the map is in `bla-harden-summary.json` (`artifacts[].wasmExportRenames`, in the original export order). When that file is in the folder of the module or in a folder above it (up to the folder that is cleaned), ReClarity restores the names and the order. The order comes back only when the map names every export of the module. That row is 10/10 for ReClarity and 0/10 for LASIK, on one fixture with 2 exports.
 - The fold-js test `a call to a function with any loop is kept` times out at 5 s on the base branch too. It is pre-existing and not related to this change.
 - Several tests time out at 5 s under the host load above. They pass with a 120 s timeout.
 

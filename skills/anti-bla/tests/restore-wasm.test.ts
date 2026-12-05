@@ -31,18 +31,18 @@ describe("wasm flower blocks (BLA 3.7 bankrupt)", () => {
 describe("wasm 3.8 shield (bla harden --intensity bankrupt, 2 seeds)", () => {
   const want = readFileSync(join(FX, "tiny.wasm"));
   const seeds = ["r1x1", "r2x2"];
-  /** Gunzips the hardened module into a fresh folder (with the summary of `bla harden` when `summary` is set), sanitizes it and returns the clean module and the action detail. */
-  function clean(seed: string, summary: string | undefined, glue?: string) {
+  /** Gunzips the hardened module into `sub` of a fresh folder (with the summary of `bla harden` at the top when `summary` is set), sanitizes the folder and returns the clean module and the action detail. */
+  function clean(seed: string, summary: string | undefined, glue?: string, sub = "") {
     const root = mkdtempSync(join(tmpdir(), "antibla-wasm-"));
     const dir = join(root, "in");
     try {
-      mkdirSync(dir);
-      writeFileSync(join(dir, "tiny.wasm"), Bun.gunzipSync(readFileSync(join(FX, `restore-wasm/bla380-${seed}/tiny.wasm.gz`))));
+      mkdirSync(join(dir, sub), { recursive: true });
+      writeFileSync(join(dir, sub, "tiny.wasm"), Bun.gunzipSync(readFileSync(join(FX, `restore-wasm/bla380-${seed}/tiny.wasm.gz`))));
       if (summary) writeFileSync(join(dir, "bla-harden-summary.json"), summary);
       if (glue) writeFileSync(join(dir, "glue.js"), glue);
       const out = join(root, "out");
       const report = sanitize(dir, out);
-      return { out: readFileSync(join(out, "tiny.wasm")), detail: report.actions.find((a) => a.kind === "wasm-decoys-dropped")?.detail ?? "" };
+      return { out: readFileSync(join(out, sub, "tiny.wasm")), detail: report.actions.find((a) => a.kind === "wasm-decoys-dropped")?.detail ?? "" };
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -65,6 +65,11 @@ describe("wasm 3.8 shield (bla harden --intensity bankrupt, 2 seeds)", () => {
     expect(exportNames(c.out)?.every((n) => n.startsWith("ops_"))).toBe(true);
     expect(c.out.equals(want)).toBe(false);
     expect(c.detail).toContain("stays changed: 2 export names that BLA renamed");
+  });
+
+  test("a summary in a folder above the module restores it by relative path", () => {
+    const c = clean("r1x1", summaryOf("r1x1").replace('"relativePath": "tiny.wasm"', '"relativePath": "sub/tiny.wasm"'), undefined, "sub");
+    expect(c.out.equals(want)).toBe(true);
   });
 
   test("a summary entry of another kind, or that glue already names, restores nothing", () => {

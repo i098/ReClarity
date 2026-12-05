@@ -434,8 +434,10 @@ export function cleanWasm(bytes: Buffer, isNamedByGlue: (name: string) => boolea
     parts.push(Buffer.from([7]), encodeUleb(body.length), body);
   });
   const left = names.names.filter((n) => BLA_EXPORT_NAME.test(n)).length;
-  const stays = ["original custom sections that BLA stripped, if any (BLA keeps no copy)"];
-  if (left) stays.unshift(`${left} export names that BLA renamed (no map in bla-harden-summary.json next to the file)`);
-  if (kept.length > 1 && !names.ordered && (left || names.restored)) stays.splice(left ? 1 : 0, 0, "the export order, which BLA shuffles and keeps no copy of");
+  const stays = [
+    left ? `${left} export names that BLA renamed (no map in bla-harden-summary.json next to the file)` : "",
+    kept.length > 1 && !names.ordered && (left || names.restored) ? "the export order, which BLA shuffles and keeps no copy of" : "",
+    "original custom sections that BLA stripped, if any (BLA keeps no copy)",
+  ].filter(Boolean);
   return { buffer: Buffer.concat(parts), droppedExports: decoys.exports.length, droppedSections: [...decoys.sections.values()], flowerBlocks: flowers?.blocks ?? 0, restoredExports: names.restored, stays };
 }

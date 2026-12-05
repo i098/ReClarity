@@ -85,18 +85,22 @@ function sanitizeAsar(src: string, dst: string, r: SanitizeReport): void {
 
 const isRename = (x: unknown): x is WasmRename => typeof x === "object" && x !== null && "from" in x && "to" in x && "kind" in x && typeof x.from === "string" && typeof x.to === "string" && typeof x.kind === "string";
 
-/** `wasmExportRenames` that `bla harden` recorded for `src`: bla-harden-summary.json in the folder of the file or above it, up to the folder of `target`; the entry whose relativePath leads to the file. */
+/** Renames of the artifact with this relativePath in the summary at `file`, or undefined. */
+function summaryRenames(file: string, rel: string): WasmRename[] | undefined {
+  const summary: unknown = JSON.parse(readFileSync(file, "utf8"));
+  const artifacts: unknown = typeof summary === "object" && summary !== null && "artifacts" in summary ? summary.artifacts : undefined;
+  const hit = (Array.isArray(artifacts) ? artifacts : []).find((a) => typeof a === "object" && a !== null && a.relativePath === rel && Array.isArray(a.wasmExportRenames));
+  return hit?.wasmExportRenames.filter(isRename);
+}
+
+/** `wasmExportRenames` that `bla harden` recorded for `src`: bla-harden-summary.json in the folder of the file or above it, up to the folder of `target`. */
 function recordedRenames(src: string, target: string): WasmRename[] {
   const abs = resolve(src);
   const root = statSync(target).isDirectory() ? realpathSync(target) : dirname(realpathSync(target));
   for (let dir = dirname(abs); ; dir = dirname(dir)) {
     try {
-      const summary: unknown = JSON.parse(readFileSync(join(dir, "bla-harden-summary.json"), "utf8"));
-      const artifacts: unknown = typeof summary === "object" && summary !== null && "artifacts" in summary ? summary.artifacts : undefined;
-      const rel = relative(dir, abs).split(sep).join("/");
-      for (const a of Array.isArray(artifacts) ? artifacts : []) {
-        if (typeof a === "object" && a !== null && a.relativePath === rel && Array.isArray(a.wasmExportRenames)) return a.wasmExportRenames.filter(isRename);
-      }
+      const found = summaryRenames(join(dir, "bla-harden-summary.json"), relative(dir, abs).split(sep).join("/"));
+      if (found) return found;
     } catch {
       // no readable summary in this folder
     }

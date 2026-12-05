@@ -384,7 +384,14 @@ function encodeExport(name: string, kind: number, index: number): Buffer {
  * Export entries with the old names put back. The order of the original section comes back only when the map
  * names every entry: `bla harden` lists the renames in the original order, and keeps no place for an entry it did not rename.
  */
-function restoreNames(entries: WasmExport[], renames: WasmRename[], isNamedByGlue: (name: string) => boolean): { names: string[]; raws: Buffer[]; restored: number; ordered: boolean } {
+interface RestoredNames {
+  names: string[];
+  raws: Buffer[];
+  restored: number;
+  ordered: boolean;
+}
+
+function restoreNames(entries: WasmExport[], renames: WasmRename[], isNamedByGlue: (name: string) => boolean): RestoredNames {
   const byTo = new Map(renames.map((r, order) => [r.to, { from: r.from, kind: r.kind, order }]));
   const picks = entries.map((e) => {
     const r = byTo.get(e.name);
@@ -407,6 +414,17 @@ export interface CleanedWasm {
   restoredExports: number;
   /** What differs from the unhardened module after the cleaning, as far as the file shows. */
   stays: string[];
+}
+
+/** What differs from the unhardened module once the names of `names` are in: BLA names left, the export order, stripped custom sections. */
+function staysChanged(exportCount: number, names: RestoredNames): string[] {
+  const left = names.names.filter((n) => BLA_EXPORT_NAME.test(n)).length;
+  const orderLost = exportCount > 1 && !names.ordered && (left || names.restored);
+  return [
+    left ? `${left} export names that BLA renamed (no map in bla-harden-summary.json next to the file)` : "",
+    orderLost ? "the export order, which BLA shuffles and keeps no copy of" : "",
+    "original custom sections that BLA stripped, if any (BLA keeps no copy)",
+  ].filter(Boolean);
 }
 
 /**
@@ -433,11 +451,5 @@ export function cleanWasm(bytes: Buffer, isNamedByGlue: (name: string) => boolea
     const body = Buffer.concat([encodeUleb(names.raws.length), ...names.raws]);
     parts.push(Buffer.from([7]), encodeUleb(body.length), body);
   });
-  const left = names.names.filter((n) => BLA_EXPORT_NAME.test(n)).length;
-  const stays = [
-    left ? `${left} export names that BLA renamed (no map in bla-harden-summary.json next to the file)` : "",
-    kept.length > 1 && !names.ordered && (left || names.restored) ? "the export order, which BLA shuffles and keeps no copy of" : "",
-    "original custom sections that BLA stripped, if any (BLA keeps no copy)",
-  ].filter(Boolean);
-  return { buffer: Buffer.concat(parts), droppedExports: decoys.exports.length, droppedSections: [...decoys.sections.values()], flowerBlocks: flowers?.blocks ?? 0, restoredExports: names.restored, stays };
+  return { buffer: Buffer.concat(parts), droppedExports: decoys.exports.length, droppedSections: [...decoys.sections.values()], flowerBlocks: flowers?.blocks ?? 0, restoredExports: names.restored, stays: staysChanged(kept.length, names) };
 }

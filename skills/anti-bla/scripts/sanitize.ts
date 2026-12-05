@@ -26,7 +26,7 @@ import { BAIT, LURE } from "./lib/trap.ts";
 import { cleanBeam } from "./lib/beam.ts";
 import { REA_MAX_RUSTC_HASHES, enclaveSections, goBuildInfos, isGoFlood, rustcPaths, trailerStart } from "./lib/native.ts";
 import { unnamedEnclaveIslands } from "./lib/gap125.ts";
-import { cleanWasm } from "./lib/wasm.ts";
+import { cleanWasm, type WasmRename } from "./lib/wasm.ts";
 import { cleanDex, cleanIl2cpp, cleanZip, dotnetTrailerStart, isDexXref, shieldFileId, zipHits } from "./lib/bla322.ts";
 import { readZip } from "./lib/zip.ts";
 import { bindScopeActions } from "./lib/gap121.ts";
@@ -83,11 +83,30 @@ function sanitizeAsar(src: string, dst: string, r: SanitizeReport): void {
   }
 }
 
+const isRename = (x: unknown): x is WasmRename => typeof x === "object" && x !== null && "from" in x && "to" in x && "kind" in x && typeof x.from === "string" && typeof x.to === "string" && typeof x.kind === "string";
+
+/** `wasmExportRenames` that `bla harden` recorded for `src`: bla-harden-summary.json in the folder of the file or above it, entry whose relativePath leads to the file. */
+function recordedRenames(src: string): WasmRename[] {
+  for (let dir = dirname(resolve(src)); ; dir = dirname(dir)) {
+    try {
+      const summary: unknown = JSON.parse(readFileSync(join(dir, "bla-harden-summary.json"), "utf8"));
+      const artifacts: unknown = typeof summary === "object" && summary !== null && "artifacts" in summary ? summary.artifacts : undefined;
+      const rel = relative(dir, resolve(src)).split(sep).join("/");
+      for (const a of Array.isArray(artifacts) ? artifacts : []) {
+        if (typeof a === "object" && a !== null && a.relativePath === rel && Array.isArray(a.wasmExportRenames)) return a.wasmExportRenames.filter(isRename);
+      }
+    } catch {
+      // no readable summary in this folder
+    }
+    if (dirname(dir) === dir) return [];
+  }
+}
+
 function sanitizeWasm(src: string, dst: string, r: SanitizeReport, isNamedByGlue: (name: string) => boolean): void {
-  const cleaned = cleanWasm(readFileSync(src), isNamedByGlue);
+  const cleaned = cleanWasm(readFileSync(src), isNamedByGlue, recordedRenames(src));
   if (!cleaned) return copyFileSync(src, dst);
   writeFileSync(dst, cleaned.buffer, { mode: statSync(src).mode });
-  r.actions.push({ kind: "wasm-decoys-dropped", path: src, detail: `${cleaned.droppedExports} alias exports, ${cleaned.flowerBlocks} flower blocks, custom sections: ${cleaned.droppedSections.join(", ") || "none"}` });
+  r.actions.push({ kind: "wasm-decoys-dropped", path: src, detail: `${cleaned.droppedExports} alias exports, ${cleaned.flowerBlocks} flower blocks, ${cleaned.restoredExports} export names restored from bla-harden-summary.json, custom sections: ${cleaned.droppedSections.join(", ") || "none"}; stays changed: ${cleaned.stays.join("; ")}` });
 }
 
 function sanitizeBeam(src: string, dst: string, r: SanitizeReport): void {

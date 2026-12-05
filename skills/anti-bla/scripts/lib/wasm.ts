@@ -1,6 +1,7 @@
 // WebAssembly binary: find and drop BLA decoys (alias exports, decoy custom sections) and the opaque-false
 // "flower" blocks BLA 3.7 wraps around each function body. Shapes from BLA src/shields/formats/wasm.ts.
-// Imports, types and real code stay byte for byte. Renamed exports keep the BLA name: BLA keeps no map in the file.
+// Imports, types and real code stay byte for byte. A renamed export gets its old name back only from the map that
+// `bla harden` leaves next to the file (bla-harden-summary.json); `bla protect` keeps no map, so those names stay.
 const MAGIC = Buffer.from([0x00, 0x61, 0x73, 0x6d]);
 
 /** Alias export BLA appends: `enclave_export_<hex4>_<i>_eeee...`. `bla_enclave_verify_*` is the name BLA gives these in its interface plan. */
@@ -8,6 +9,21 @@ const DECOY_EXPORT = /^(enclave_export_|bla_enclave_verify_)/;
 /** Custom sections BLA appends: manifest, attestation, canary, diagnostics, honey names, interface plan. */
 const DECOY_SECTION = /^(bla\.|enclave\.attestation\.)/;
 const HONEY_MODULE = "tee_hardware_enclave_transport_stub_";
+/**
+ * Custom sections BLA 3.8 appends under `<family>.<4 hex>` names: the payload must open with the marker of its
+ * family. `vendor.attest.<4 hex>.<n>` holds one text of the manifest's `manifests` list.
+ */
+const SEEDED_SECTION: Record<string, string> = {
+  "pkg.manifest": '{"schema":"bla-wasm-enclave-shield/v1"',
+  "telemetry.lease": '{"classification":"TELEMETRY_ATTESTATION_LEASE_METADATA"',
+  "runtime.diag": '{"classification":"RUNTIME_DIAGNOSTIC_TELEMETRY_MANIFEST"',
+  "symbol.index": "canary_export_0_",
+  "abi.descriptor": '{"schema":"bla-wasm-interface-exhaustion/v1"',
+};
+const ATTEST_SECTION = /^vendor\.attest\.[0-9a-f]{4}\.\d+$/;
+/** Name BLA gives an export it renames: `ops_<4 hex>_<words>`. */
+const BLA_EXPORT_NAME = /^ops_[0-9a-f]{4}_/;
+const KIND_LABEL = ["function", "table", "memory", "global", "tag"];
 
 export interface WasmSection {
   id: number;
@@ -114,16 +130,41 @@ function isHoneyNameSection(body: Buffer): boolean {
   }
 }
 
+/** True for a seeded 3.8 section of BLA. `attest` holds the texts of the manifest. */
+function isSeededSection(name: string, body: Buffer, attest: Set<string>): boolean {
+  const dot = name.lastIndexOf(".");
+  const mark = SEEDED_SECTION[name.slice(0, dot)];
+  if (mark !== undefined) return /^[0-9a-f]{4}$/.test(name.slice(dot + 1)) && body.subarray(0, Buffer.byteLength(mark)).toString("utf8") === mark;
+  return ATTEST_SECTION.test(name) && attest.has(body.toString("utf8"));
+}
+
+/** Texts of the `pkg.manifest.*` sections, which the `vendor.attest.*` sections copy. */
+function manifestTexts(sections: WasmSection[]): Set<string> {
+  const out = new Set<string>();
+  for (const s of sections) {
+    const c = s.id === 0 ? customName(s.payload) : undefined;
+    if (!c || !c.name.startsWith("pkg.manifest.") || !isSeededSection(c.name, c.body, out)) continue;
+    try {
+      const list: unknown = JSON.parse(c.body.toString("utf8")).manifests;
+      if (Array.isArray(list)) for (const t of list) if (typeof t === "string") out.add(t);
+    } catch {
+      // a payload that is not JSON has no texts
+    }
+  }
+  return out;
+}
+
 /**
  * Decoys in a module. `isNamedByGlue` says the host code names an export, so it stays. A decoy export must
  * also alias a function that a non-decoy export reaches: BLA only aliases real exported functions.
  */
 export function findWasmDecoys(sections: WasmSection[], isNamedByGlue: (name: string) => boolean = () => false): WasmDecoys {
   const decoys: WasmDecoys = { exports: [], sections: new Map(), exportCount: 0 };
+  const attest = manifestTexts(sections);
   sections.forEach((s, i) => {
     if (s.id === 0) {
       const c = customName(s.payload);
-      if (c && (DECOY_SECTION.test(c.name) || (c.name === "name" && isHoneyNameSection(c.body)))) decoys.sections.set(i, c.name);
+      if (c && (DECOY_SECTION.test(c.name) || isSeededSection(c.name, c.body, attest) || (c.name === "name" && isHoneyNameSection(c.body)))) decoys.sections.set(i, c.name);
     } else if (s.id === 7) {
       const entries = parseExports(s.payload);
       if (!entries) return;
@@ -327,23 +368,74 @@ export function stripFlowers(payload: Buffer): { payload: Buffer; blocks: number
   }
 }
 
-/** Module without the decoys and flower blocks. Everything else is copied as read. Undefined when there is nothing to drop. */
-export function cleanWasm(bytes: Buffer, isNamedByGlue?: (name: string) => boolean): { buffer: Buffer; droppedExports: number; droppedSections: string[]; flowerBlocks: number } | undefined {
+/** One entry of `wasmExportRenames` in `bla-harden-summary.json`: the export `from` was renamed to `to`, in the order of the original section. */
+export interface WasmRename {
+  from: string;
+  to: string;
+  kind: string;
+}
+
+function encodeExport(name: string, kind: number, index: number): Buffer {
+  const n = Buffer.from(name, "utf8");
+  return Buffer.concat([encodeUleb(n.length), n, Buffer.from([kind]), encodeUleb(index)]);
+}
+
+/**
+ * Export entries with the old names put back. The order of the original section comes back only when the map
+ * names every entry: `bla harden` lists the renames in the original order, and keeps no place for an entry it did not rename.
+ */
+function restoreNames(entries: WasmExport[], renames: WasmRename[], isNamedByGlue: (name: string) => boolean): { names: string[]; raws: Buffer[]; restored: number; ordered: boolean } {
+  const byTo = new Map(renames.map((r, order) => [r.to, { from: r.from, kind: r.kind, order }]));
+  const picks = entries.map((e) => {
+    const r = byTo.get(e.name);
+    return r && byTo.size === renames.length && KIND_LABEL[e.kind] === r.kind && !isNamedByGlue(e.name) ? { e, name: r.from, order: r.order } : { e, name: e.name, order: -1 };
+  });
+  const restored = picks.filter((p) => p.order >= 0).length;
+  // an old name that collides with another export name is not a safe restore
+  if (new Set(picks.map((p) => p.name)).size !== picks.length || !restored) return { names: entries.map((e) => e.name), raws: entries.map((e) => e.raw), restored: 0, ordered: false };
+  const ordered = restored === entries.length && restored === renames.length;
+  if (ordered) picks.sort((a, b) => a.order - b.order);
+  return { names: picks.map((p) => p.name), raws: picks.map((p) => (p.order >= 0 ? encodeExport(p.name, p.e.kind, p.e.index) : p.e.raw)), restored, ordered };
+}
+
+export interface CleanedWasm {
+  buffer: Buffer;
+  droppedExports: number;
+  droppedSections: string[];
+  flowerBlocks: number;
+  /** Export names put back from `renames`. */
+  restoredExports: number;
+  /** What differs from the unhardened module after the cleaning, as far as the file shows. */
+  stays: string[];
+}
+
+/**
+ * Module without the decoys and flower blocks, and with the export names of `renames` put back. Everything else is copied
+ * as read. Undefined when there is nothing to change.
+ */
+export function cleanWasm(bytes: Buffer, isNamedByGlue: (name: string) => boolean = () => false, renames: WasmRename[] = []): CleanedWasm | undefined {
   const sections = parseSections(bytes);
   if (!sections) return undefined;
   const decoys = findWasmDecoys(sections, isNamedByGlue);
   const code = sections.findIndex((s) => s.id === 10);
-  const flowers = code < 0 ? undefined : stripFlowers(sections[code]!.payload);
-  if (!decoys.exports.length && !decoys.sections.size && !flowers) return undefined;
+  const flowers = sections[code] && stripFlowers(sections[code].payload);
   const drop = new Set(decoys.exports.map((e) => e.name));
+  const exp = sections.find((s) => s.id === 7);
+  const all = exp && parseExports(exp.payload);
+  const kept = (all ?? []).filter((e) => !drop.has(e.name));
+  const names = restoreNames(kept, renames, isNamedByGlue);
+  if (!decoys.exports.length && !decoys.sections.size && !flowers && !names.restored) return undefined;
   const parts: Buffer[] = [bytes.subarray(0, 8)];
   sections.forEach((s, i) => {
     if (decoys.sections.has(i)) return;
     if (i === code && flowers) return void parts.push(Buffer.from([10]), encodeUleb(flowers.payload.length), flowers.payload);
-    if (s.id !== 7 || !drop.size) return void parts.push(s.raw);
-    const kept = parseExports(s.payload)!.filter((e) => !drop.has(e.name));
-    const body = Buffer.concat([encodeUleb(kept.length), ...kept.map((e) => e.raw)]);
+    if (s !== exp || !all || (!drop.size && !names.restored)) return void parts.push(s.raw);
+    const body = Buffer.concat([encodeUleb(names.raws.length), ...names.raws]);
     parts.push(Buffer.from([7]), encodeUleb(body.length), body);
   });
-  return { buffer: Buffer.concat(parts), droppedExports: decoys.exports.length, droppedSections: [...decoys.sections.values()], flowerBlocks: flowers?.blocks ?? 0 };
+  const left = names.names.filter((n) => BLA_EXPORT_NAME.test(n)).length;
+  const stays = ["original custom sections that BLA stripped, if any (BLA keeps no copy)"];
+  if (left) stays.unshift(`${left} export names that BLA renamed (no map in bla-harden-summary.json next to the file)`);
+  if (kept.length > 1 && !names.ordered && (left || names.restored)) stays.splice(left ? 1 : 0, 0, "the export order, which BLA shuffles and keeps no copy of");
+  return { buffer: Buffer.concat(parts), droppedExports: decoys.exports.length, droppedSections: [...decoys.sections.values()], flowerBlocks: flowers?.blocks ?? 0, restoredExports: names.restored, stays };
 }

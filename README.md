@@ -11,22 +11,35 @@ ReClarity is an **anti-BLA** toolkit. [BLA](https://github.com/qybaihe/bla) (Bli
 
 ## Install
 
-Needs [Bun](https://bun.sh) and [REA](https://github.com/morluto/rea) on `PATH` (`npm install --global rea-agents`). Run from your project root:
+Run steps 2 to 4 from your project root.
 
-```bash
-npx skills add i098/ReClarity --skill anti-bla -a universal -y
-bun .agents/skills/anti-bla/scripts/install.ts
-```
+1. **Prerequisites.** Install [Bun](https://bun.sh), then install [REA](https://github.com/morluto/rea):
 
-The second command puts a `rea` shim before the real REA on `PATH` and wraps the MCP launchers of REA. It needs no agent and no hook. When no `PATH` folder before REA is writable, it adds one marked `PATH` line to your shell profiles, so every new shell runs ReClarity when REA runs. `RECLARITY=off` gives plain REA. Other agents, hooks, `--check` and `--remove`: [docs/install.md](docs/install.md).
+   ```bash
+   npm install --global rea-agents
+   ```
 
-## Run
+2. **Add the skill.** This copies the `anti-bla` skill into `.agents/skills/anti-bla`:
 
-```bash
-rea analyze-javascript-application app.asar
-```
+   ```bash
+   npx skills add i098/ReClarity --skill anti-bla -a universal -y
+   ```
 
-Replace `app.asar` with your build. The shim runs the real REA once for this command; every other `rea` command is plain REA. When REA hits a limit, one `[reclarity]` line on stderr names the verdict. Without the shim, run the manual `run.ts` command in [docs/usage.md](docs/usage.md#run).
+3. **Run the install script.** This puts a `rea` shim before the real REA on `PATH`:
+
+   ```bash
+   bun .agents/skills/anti-bla/scripts/install.ts
+   ```
+
+4. **Run `rea` on a build.** Replace `app.asar` with your build:
+
+   ```bash
+   rea analyze-javascript-application app.asar
+   ```
+
+The shim runs the real REA once on this command. Every other `rea` command is plain REA. When REA hits a limit, one `[reclarity]` line on stderr names the verdict.
+
+**How it works.** The install script needs no agent and no hook. If no writable `PATH` folder comes before REA, it adds one marked `PATH` line to your shell profiles, so open a new shell after step 3. `RECLARITY=off` gives plain REA. For other agents, `--check` and `--remove`, see [docs/install.md](docs/install.md). Without the shim, run the manual `run.ts` command in [docs/usage.md](docs/usage.md#run).
 
 ## What to expect
 

@@ -3,6 +3,10 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-08
+ReClarity covers BLA 3.7.0 in full: 12 of 13 formats restored 10/10 (13 of 13 with `bla harden` WASM, measured), and BLA 3.8.0 at 13 of 13 with the default `bla harden`; `bla protect` WASM stays 0/10.
+
 ### Changed
 - Weekly `bla-newest.yml` installs `rea-agents@7.0.0` (was 6.10.1), and `compare.ts` skips recorded results without per-seed cells (`bla-3.7.0.json` from `bench-repeat.ts` crashed it on `versions`); refs #176.
 - `@toon-format/toon` 2.3.1 -> 4.4.0 (dev; REA 7.0.0 ships 4.4.0): `rea-record.ts` reads a toon 4 table of nested objects (header `{a,b{c,d}}`) and trims only spaces, as toon does, so a limit in such a table or a value of U+2028 is no longer lost; the differential test text pool has no lone surrogate (`\ud800`), which toon 4 refuses and REA output never holds; refs #174, #171.

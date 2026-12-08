@@ -3,6 +3,10 @@
 This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-08
+ReClarity covers BLA 3.7.0 in full: 12 of 13 formats restored 10/10 (13 of 13 with `bla harden` WASM, measured), and BLA 3.8.0 at 13 of 13 with the default `bla harden`; `bla protect` WASM stays 0/10.
+
 ### Changed
 - README Install and Run: four numbered steps (prerequisites, add the skill, run the install script, run `rea`) with one sentence each; the shim detail stays in `docs/install.md`; refs #186.
 - Weekly `bla-newest.yml` installs `rea-agents@7.0.0` (was 6.10.1), and `compare.ts` skips recorded results without per-seed cells (`bla-3.7.0.json` from `bench-repeat.ts` crashed it on `versions`); refs #176.

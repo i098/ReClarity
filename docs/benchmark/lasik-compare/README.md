@@ -14,6 +14,7 @@ Score per arm against ground truth from the unhardened program (the fixture's re
 - correct answer: `equal` / `diff` / `crash` / `tool-failed`
 - wall time (ms)
 - Python source is prepared with ReClarity coverage cleaning (`prepare(..., coverage)`), the product's documented path for Python.
+- `prep ms` = tool prep alone (ReClarity clean copy, no REA; LASIK heal). `rea ms` = REA wall time on that output (inside prep for the ReClarity arm: `run()` includes REA). `e2e ms` = prep + REA until the answer.
 - REA exit: `ok` / `limit` / `failed` / `n/a` (REA 6.10.1 has no Python analysis command)
 - output size (bytes) and BLA trap words left
 

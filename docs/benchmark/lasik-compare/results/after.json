@@ -1,12 +1,12 @@
 {
   "intent": "Measured test: BLA 3.6.1 protect/harden --intensity bankrupt, seeds s1-s3; arms plain / LASIK heal / ReClarity run; oracle = output of the unhardened program.",
-  "date": "2026-12-09T11:16:30.642Z",
+  "date": "2026-12-09T11:58:02.019Z",
   "host": {
     "node": "v26.3.0",
     "bun": "1.4.4",
-    "load1": 34.19
+    "load1": 52.27
   },
-  "reclarity": "9df0f228efed223eafb84e9f7a080b705c094e90",
+  "reclarity": "5de0a4a45c6eb785414fae5a6d3775ff30eb33c6+dirty",
   "lasik": "be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c",
   "bla": "3.6.1",
   "rea": "rea 6.10.1",
@@ -27,12 +27,12 @@
       {
         "arm": "lasik",
         "result": "restored",
-        "ms": 211
+        "ms": 188
       },
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 4
+        "ms": 3
       }
     ],
     "app.bla.flutter.so": [
@@ -44,7 +44,7 @@
       {
         "arm": "lasik",
         "result": "changed",
-        "ms": 259
+        "ms": 218
       },
       {
         "arm": "reclarity",
@@ -61,12 +61,12 @@
       {
         "arm": "lasik",
         "result": "restored",
-        "ms": 241
+        "ms": 182
       },
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 1
+        "ms": 2
       }
     ],
     "app.bla.sqlite": [
@@ -78,12 +78,12 @@
       {
         "arm": "lasik",
         "result": "changed",
-        "ms": 247
+        "ms": 190
       },
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 12
+        "ms": 6
       }
     ],
     "go.bla.elf": [
@@ -95,7 +95,7 @@
       {
         "arm": "lasik",
         "result": "changed",
-        "ms": 230
+        "ms": 185
       },
       {
         "arm": "reclarity",
@@ -112,12 +112,12 @@
       {
         "arm": "lasik",
         "result": "changed",
-        "ms": 288
+        "ms": 205
       },
       {
         "arm": "reclarity",
         "result": "changed",
-        "ms": 1011
+        "ms": 835
       }
     ],
     "ledger.py312.bla.pyc": [
@@ -129,12 +129,12 @@
       {
         "arm": "lasik",
         "result": "changed",
-        "ms": 269
+        "ms": 192
       },
       {
         "arm": "reclarity",
         "result": "changed",
-        "ms": 252
+        "ms": 220
       }
     ],
     "ledger.py314.bla.pyc": [
@@ -146,12 +146,12 @@
       {
         "arm": "lasik",
         "result": "changed",
-        "ms": 231
+        "ms": 203
       },
       {
         "arm": "reclarity",
         "result": "changed",
-        "ms": 95
+        "ms": 73
       }
     ],
     "ledger.py37.bla.pyc": [
@@ -163,12 +163,12 @@
       {
         "arm": "lasik",
         "result": "unchanged",
-        "ms": 253
+        "ms": 194
       },
       {
         "arm": "reclarity",
         "result": "changed",
-        "ms": 268
+        "ms": 298
       }
     ],
     "tiny.bla.beam": [
@@ -180,12 +180,12 @@
       {
         "arm": "lasik",
         "result": "restored",
-        "ms": 230
+        "ms": 226
       },
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 3
+        "ms": 2
       }
     ],
     "tiny.bla.gguf": [
@@ -197,12 +197,12 @@
       {
         "arm": "lasik",
         "result": "restored",
-        "ms": 280
+        "ms": 178
       },
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 5
+        "ms": 3
       }
     ],
     "tiny.bla.safetensors": [
@@ -214,7 +214,7 @@
       {
         "arm": "lasik",
         "result": "restored",
-        "ms": 264
+        "ms": 190
       },
       {
         "arm": "reclarity",
@@ -231,12 +231,12 @@
       {
         "arm": "lasik",
         "result": "restored",
-        "ms": 249
+        "ms": 178
       },
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 5
+        "ms": 3
       }
     ]
   },
@@ -251,26 +251,32 @@
           "bytesBefore": 661520,
           "bytesAfter": 661520,
           "trapWords": 152,
+          "e2eMs": 52353,
+          "reaMs": 52353,
           "reaCls": "limit",
           "reaExit": 0
         },
         {
           "arm": "lasik",
           "behaviour": "diff",
-          "prepMs": 12425,
+          "prepMs": 7760,
           "bytesBefore": 661520,
           "bytesAfter": 585227,
           "trapWords": 85,
+          "e2eMs": 64714,
+          "reaMs": 56954,
           "reaCls": "limit",
           "reaExit": 0
         },
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 156742,
+          "prepMs": 93469,
           "bytesBefore": 661520,
           "bytesAfter": 97787,
           "trapWords": 3,
+          "e2eMs": 93469,
+          "cleanMs": 1566,
           "reaCls": "ok",
           "reaExit": 0,
           "reaNote": "run.ts verdict hardened"
@@ -287,26 +293,32 @@
           "bytesBefore": 662974,
           "bytesAfter": 662974,
           "trapWords": 155,
+          "e2eMs": 52654,
+          "reaMs": 52654,
           "reaCls": "limit",
           "reaExit": 0
         },
         {
           "arm": "lasik",
           "behaviour": "diff",
-          "prepMs": 14840,
+          "prepMs": 7736,
           "bytesBefore": 662974,
           "bytesAfter": 581667,
           "trapWords": 84,
+          "e2eMs": 65891,
+          "reaMs": 58155,
           "reaCls": "limit",
           "reaExit": 0
         },
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 161142,
+          "prepMs": 107456,
           "bytesBefore": 662974,
           "bytesAfter": 97549,
           "trapWords": 3,
+          "e2eMs": 107456,
+          "cleanMs": 1462,
           "reaCls": "ok",
           "reaExit": 0,
           "reaNote": "run.ts verdict hardened"
@@ -323,26 +335,32 @@
           "bytesBefore": 664753,
           "bytesAfter": 664753,
           "trapWords": 148,
+          "e2eMs": 56159,
+          "reaMs": 56159,
           "reaCls": "limit",
           "reaExit": 0
         },
         {
           "arm": "lasik",
           "behaviour": "diff",
-          "prepMs": 7942,
+          "prepMs": 8067,
           "bytesBefore": 664753,
           "bytesAfter": 584197,
           "trapWords": 83,
+          "e2eMs": 60617,
+          "reaMs": 52550,
           "reaCls": "limit",
           "reaExit": 0
         },
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 75385,
+          "prepMs": 74714,
           "bytesBefore": 664753,
           "bytesAfter": 98311,
           "trapWords": 3,
+          "e2eMs": 74714,
+          "cleanMs": 1489,
           "reaCls": "ok",
           "reaExit": 0,
           "reaNote": "run.ts verdict hardened"
@@ -361,26 +379,32 @@
           "bytesBefore": 24455163,
           "bytesAfter": 24455163,
           "trapWords": 48151,
+          "e2eMs": 1509,
+          "reaMs": 1509,
           "reaCls": "limit",
           "reaExit": 1
         },
         {
           "arm": "lasik",
           "behaviour": "diff",
-          "prepMs": 4925,
+          "prepMs": 4765,
           "bytesBefore": 24455163,
           "bytesAfter": 24228063,
           "trapWords": 48051,
+          "e2eMs": 6576,
+          "reaMs": 1811,
           "reaCls": "limit",
           "reaExit": 1
         },
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 24274,
+          "prepMs": 24880,
           "bytesBefore": 24455163,
           "bytesAfter": 98960,
           "trapWords": 3,
+          "e2eMs": 24880,
+          "cleanMs": 2399,
           "reaCls": "ok",
           "reaExit": 0,
           "reaNote": "run.ts verdict hardened"
@@ -397,26 +421,32 @@
           "bytesBefore": 24455972,
           "bytesAfter": 24455972,
           "trapWords": 48146,
+          "e2eMs": 1508,
+          "reaMs": 1508,
           "reaCls": "limit",
           "reaExit": 1
         },
         {
           "arm": "lasik",
           "behaviour": "diff",
-          "prepMs": 5032,
+          "prepMs": 4748,
           "bytesBefore": 24455972,
           "bytesAfter": 24227552,
           "trapWords": 48052,
+          "e2eMs": 6458,
+          "reaMs": 1710,
           "reaCls": "limit",
           "reaExit": 1
         },
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 22829,
+          "prepMs": 22593,
           "bytesBefore": 24455972,
           "bytesAfter": 98595,
           "trapWords": 3,
+          "e2eMs": 22593,
+          "cleanMs": 2445,
           "reaCls": "ok",
           "reaExit": 0,
           "reaNote": "run.ts verdict hardened"
@@ -433,26 +463,32 @@
           "bytesBefore": 24453666,
           "bytesAfter": 24453666,
           "trapWords": 48148,
+          "e2eMs": 1611,
+          "reaMs": 1611,
           "reaCls": "limit",
           "reaExit": 1
         },
         {
           "arm": "lasik",
           "behaviour": "diff",
-          "prepMs": 4931,
+          "prepMs": 4951,
           "bytesBefore": 24453666,
           "bytesAfter": 24227905,
           "trapWords": 48052,
+          "e2eMs": 6761,
+          "reaMs": 1810,
           "reaCls": "limit",
           "reaExit": 1
         },
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 23111,
+          "prepMs": 29645,
           "bytesBefore": 24453666,
           "bytesAfter": 98805,
           "trapWords": 3,
+          "e2eMs": 29645,
+          "cleanMs": 2433,
           "reaCls": "ok",
           "reaExit": 0,
           "reaNote": "run.ts verdict hardened"
@@ -471,6 +507,7 @@
           "bytesBefore": 44352,
           "bytesAfter": 44352,
           "trapWords": 49,
+          "e2eMs": 0,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -478,10 +515,11 @@
         {
           "arm": "lasik",
           "behaviour": "equal",
-          "prepMs": 286,
+          "prepMs": 225,
           "bytesBefore": 44352,
           "bytesAfter": 44352,
           "trapWords": 49,
+          "e2eMs": 225,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -489,10 +527,12 @@
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 744,
+          "prepMs": 677,
           "bytesBefore": 44352,
           "bytesAfter": 1182,
           "trapWords": 0,
+          "e2eMs": 677,
+          "cleanMs": 677,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -509,6 +549,7 @@
           "bytesBefore": 44720,
           "bytesAfter": 44720,
           "trapWords": 55,
+          "e2eMs": 0,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -516,10 +557,11 @@
         {
           "arm": "lasik",
           "behaviour": "equal",
-          "prepMs": 216,
+          "prepMs": 245,
           "bytesBefore": 44720,
           "bytesAfter": 44720,
           "trapWords": 55,
+          "e2eMs": 245,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -527,10 +569,12 @@
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 762,
+          "prepMs": 676,
           "bytesBefore": 44720,
           "bytesAfter": 1182,
           "trapWords": 0,
+          "e2eMs": 676,
+          "cleanMs": 676,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -547,6 +591,7 @@
           "bytesBefore": 45108,
           "bytesAfter": 45108,
           "trapWords": 41,
+          "e2eMs": 0,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -554,10 +599,11 @@
         {
           "arm": "lasik",
           "behaviour": "equal",
-          "prepMs": 259,
+          "prepMs": 260,
           "bytesBefore": 45108,
           "bytesAfter": 45108,
           "trapWords": 41,
+          "e2eMs": 260,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"
@@ -565,10 +611,12 @@
         {
           "arm": "reclarity",
           "behaviour": "equal",
-          "prepMs": 717,
+          "prepMs": 697,
           "bytesBefore": 45108,
           "bytesAfter": 1182,
           "trapWords": 0,
+          "e2eMs": 697,
+          "cleanMs": 697,
           "reaCls": "n/a",
           "reaExit": null,
           "reaNote": "REA has no Python analysis command"

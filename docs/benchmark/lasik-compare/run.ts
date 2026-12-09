@@ -160,6 +160,12 @@ interface Cell {
   arm: Arm;
   behaviour: Behaviour;
   prepMs: number;
+  /** ReClarity clean copy alone, without REA (reclarity arm only). */
+  cleanMs?: number;
+  /** REA wall time; inside prepMs for the reclarity arm (run.ts runs REA). */
+  reaMs?: number;
+  /** End to end: prep + REA until the answer. For reclarity, prepMs already includes REA. */
+  e2eMs: number;
   bytesBefore: number;
   bytesAfter: number;
   trapWords: number;
@@ -167,8 +173,11 @@ interface Cell {
   reaExit: number | null;
   reaNote?: string;
 }
-const cell = (arm: Arm, before: number, b: Behaviour, prepMs: number, after: number, traps: number, rea: ReaOutcome): Cell => ({
+const cell = (arm: Arm, before: number, b: Behaviour, prepMs: number, after: number, traps: number, rea: ReaOutcome, cleanMs?: number): Cell => ({
   arm, behaviour: b, prepMs, bytesBefore: before, bytesAfter: after, trapWords: traps,
+  e2eMs: prepMs + (rea.ms || 0),
+  ...(cleanMs !== undefined ? { cleanMs } : {}),
+  ...(rea.ms ? { reaMs: rea.ms } : {}),
   reaCls: rea.cls, reaExit: rea.exitCode, ...(rea.note ? { reaNote: rea.note } : {}),
 });
 /** LASIK heal output path: a directory mirror for a directory input, the healed file for a file input. */
@@ -222,7 +231,7 @@ function runGroup(kind: "js" | "asar" | "py", seed: string): { before: number; c
   const [healed, healMs] = timed(() => healOutput(hard, lOut));
   cells.push(healed
     ? cell("lasik", before, oracle(healed), healMs, treeBytes(healed), trapCount(healed), noReaForPy ?? bareRea(healed))
-    : { arm: "lasik", behaviour: "tool-failed", prepMs: healMs, bytesBefore: before, bytesAfter: 0, trapWords: 0, reaCls: "failed", reaExit: null, reaNote: "LASIK heal failed or produced no output" });
+    : { arm: "lasik", behaviour: "tool-failed", prepMs: healMs, bytesBefore: before, bytesAfter: 0, trapWords: 0, reaCls: "failed", reaExit: null, e2eMs: healMs, reaNote: "LASIK heal failed or produced no output" });
 
   const rc = kind === "py"
     ? (() => {
@@ -237,9 +246,17 @@ function runGroup(kind: "js" | "asar" | "py", seed: string): { before: number; c
       })()
     : runReclarity(hard, kind, seed);
   const prepared = rc.prepared && existsSync(rc.prepared) ? rc.prepared : undefined;
+  const [cleanPath, cleanMs] = timed(() => {
+    try {
+      return prepare(hard, join(work, "cleant", kind, seed), `${kind}-${seed}-clean`, kind === "py");
+    } catch {
+      return undefined;
+    }
+  });
+  const rcCleanMs = kind === "py" ? rc.ms : cleanPath ? cleanMs : undefined;
   cells.push(prepared
-    ? cell("reclarity", before, oracle(prepared), rc.ms, treeBytes(prepared), trapCount(prepared), noReaForPy ?? rc.outcome)
-    : { arm: "reclarity", behaviour: "tool-failed", prepMs: rc.ms, bytesBefore: before, bytesAfter: 0, trapWords: 0, reaCls: rc.outcome.cls, reaExit: rc.outcome.exitCode, reaNote: `run.ts verdict ${rc.verdict}` });
+    ? cell("reclarity", before, oracle(prepared), rc.ms, treeBytes(prepared), trapCount(prepared), noReaForPy ?? rc.outcome, rcCleanMs)
+    : { arm: "reclarity", behaviour: "tool-failed", prepMs: rc.ms, bytesBefore: before, bytesAfter: 0, trapWords: 0, reaCls: rc.outcome.cls, reaExit: rc.outcome.exitCode, e2eMs: rc.ms, reaNote: `run.ts verdict ${rc.verdict}` });
 
   return { before, cells, hard };
 }
@@ -315,9 +332,9 @@ if (outFile) {
 if (mdFile) {
   const md: string[] = [`# ${INTENT}`, "", `Date: ${result.date}`, `Host: ${JSON.stringify(result.host)}`, `ReClarity: ${result.reclarity}`, `LASIK: ${result.lasik}`, `BLA: ${result.bla}`, `REA: ${result.rea}`, `REA per-run cap: ${reaSeconds}s (killed beyond)`, ""];
   for (const kind of ["js", "asar", "py"] as const) {
-    md.push(`## ${kind === "js" ? "JS app (BLA harden" : kind === "asar" ? "Electron ASAR (BLA protect" : "Python source (BLA protect"} --intensity bankrupt)`, "", "| seed | arm | correct | prep ms | bytes after | trap words | rea | rea exit |", "|---|---|---|---|---|---|---|---|");
+    md.push(`## ${kind === "js" ? "JS app (BLA harden" : kind === "asar" ? "Electron ASAR (BLA protect" : "Python source (BLA protect"} --intensity bankrupt)`, "", "| seed | arm | correct | prep ms | clean ms | rea ms | e2e ms | bytes after | trap words | rea | rea exit |", "|---|---|---|---|---|---|---|---|---|---|---|");
     for (const [seed, g] of Object.entries(result[kind] as Record<string, { cells: Cell[] }>)) {
-      for (const c of g.cells) md.push(`| ${seed} | ${c.arm} | ${c.behaviour} | ${c.prepMs} | ${c.bytesAfter} | ${c.trapWords} | ${c.reaCls} | ${c.reaExit ?? "–"} |`);
+      for (const c of g.cells) md.push(`| ${seed} | ${c.arm} | ${c.behaviour} | ${c.prepMs} | ${c.cleanMs ?? "–"} | ${c.reaMs ?? "–"} | ${c.e2eMs} | ${c.bytesAfter} | ${c.trapWords} | ${c.reaCls} | ${c.reaExit ?? "–"} |`);
     }
     md.push("");
   }

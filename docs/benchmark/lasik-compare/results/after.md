@@ -2,7 +2,7 @@
 
 Date: 2026-12-09T17:40:59.815Z
 Host: {"node":"v26.3.0","bun":"1.4.4","load1":33.15}
-ReClarity: b5c27d4
+ReClarity: eae305e
 LASIK: be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c
 BLA: 3.6.1
 REA: rea 6.10.1
@@ -93,3 +93,7 @@ REA per-run cap: 240s (killed beyond)
 | tiny.bla.wasm | plain | unchanged | 0 |
 | tiny.bla.wasm | lasik | restored | 237 |
 | tiny.bla.wasm | reclarity | restored | 9 |
+
+## Matched re-run (same host, same day)
+
+Old code: ASAR ReClarity e2e 19312 / 18767 / 19328 ms (load1 26). New code: 17276 / 17141 / 17070 ms (load1 33). Clean copies are byte-identical per seed (s1 98960 B, sha256 5ee9263566f3a33d98abba8992796eddc63165b5bc3b20731fe432a98ed91166).

@@ -155,7 +155,7 @@ describe("run wrapper", () => {
   describe.skipIf(!sandboxWorks)("hardened", () => {
     test("REA reads the original first, then the clean copy", () => {
       const work = join(tmp, "w1");
-      const r = run(target, { work, rea: LIMITED });
+      const r = run(target, { work, rea: LIMITED, scanGate: false });
       expect(r.verdict).toBe("hardened");
       expect(r.attempts.map((a) => a.copy)).toEqual([target, join(work, "a-clean", "main.bla.js")]);
       expect(r.prepared).toBe(join(work, "a-clean", "main.bla.js"));
@@ -248,7 +248,7 @@ describe("run wrapper", () => {
   });
 
   test("limit words echoed from the target on stdout of a successful REA run are not a capacity error", () => {
-    const r = run(target, { work: join(tmp, "w6"), rea: "echo capacity budget exceeded" });
+    const r = run(target, { work: join(tmp, "w6"), rea: "echo capacity budget exceeded", scanGate: false });
     expect(r.verdict).toBe("clear");
     expect(r.attempts).toHaveLength(1);
     expect(r.attempts[0]!.capacityError).toBe(false);
@@ -292,7 +292,7 @@ describe("run wrapper", () => {
     const ledgerPath = join(work, "ledger.json");
     writeFileSync(ledgerPath, JSON.stringify({ ...JSON.parse(readFileSync(ledgerPath, "utf8")), maxSeconds: 1, startedAt: 1 }));
     expect(run(first, { work, rea: "true" }).verdict).toBe("capped");
-    const r = run(second, { work, rea: "true" });
+    const r = run(second, { work, rea: "true", scanGate: false });
     expect(r.verdict).toBe("clear");
     expect(r.attempts).toHaveLength(1);
     expect(existsSync(join(work, "a-clean", "first-app.bla.js"))).toBe(false);
@@ -302,8 +302,8 @@ describe("run wrapper", () => {
     const work = join(tmp, "w32");
     const counter = join(tmp, "w32-calls");
     const rea = `echo x >> ${counter}`;
-    expect(run(target, { work, rea }).verdict).toBe("clear");
-    const r = run(target, { work, rea });
+    expect(run(target, { work, rea, scanGate: false }).verdict).toBe("clear");
+    const r = run(target, { work, rea, scanGate: false });
     expect(r.verdict).toBe("rea-failed");
     expect(r.reason).toContain("fresh work dir");
     expect(r.attempts).toHaveLength(0);

@@ -143,7 +143,7 @@ describe.skipIf(!sandboxWorks)("key 2", () => {
     const dir = app("bla-app", { "main.js": readFixture("main.bla.js").toString() }, "main.js");
     const work = join(tmp, "w-hardened");
     const seen = join(tmp, "w-hardened-seen");
-    const r = run(dir, { work, rea: `echo {target} >> ${seen}; ${LIMITED}` });
+    const r = run(dir, { work, rea: `echo {target} >> ${seen}; ${LIMITED}`, scanGate: false });
     expect(r.verdict).toBe("hardened");
     expect(readFileSync(seen, "utf8").trim().split("\n")).toEqual([dir, join(work, "a-clean")]);
     expect(r.prepared).toBe(join(work, "a-clean"));
@@ -168,7 +168,7 @@ describe.skipIf(!sandboxWorks)("key 2", () => {
       { path: "package.json", node: {}, data: Buffer.from('{"name":"bla-app","main":"main.js"}') },
       { path: "main.js", node: {}, data: main },
     ]));
-    const r = run(asar, { work: join(tmp, "w-asar-hardened"), rea: LIMITED });
+    const r = run(asar, { work: join(tmp, "w-asar-hardened"), rea: LIMITED, scanGate: false });
     expect(r.verdict).toBe("hardened");
     expect(r.decision?.proof?.changed).toEqual([{ file: "main.js", before: main.length, after: undefined }]);
     expect(r.decision?.proof?.runs).toBe("equal");

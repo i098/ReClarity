@@ -36,7 +36,7 @@ describe("BLA 3.2.2 samples, built with real `bla protect` (regen.sh)", () => {
     const work = join(tmp, "run");
     const target = join(tmp, "app.js"); // no package.json above tmp: Node reads it as CommonJS
     cpSync(join(DIR, "app.bla-all.js"), target);
-    const p = Bun.spawnSync(["bun", join(import.meta.dir, "../scripts/run.ts"), target, "--work", work, "--rea", `node -e "process.stdout.write(String(require('fs').readFileSync(process.argv[1],'utf8').length>0))" {target}`], { stderr: "pipe" });
+    const p = Bun.spawnSync(["bun", join(import.meta.dir, "../scripts/run.ts"), target, "--work", work, "--no-scan-gate", "--rea", `node -e "process.stdout.write(String(require('fs').readFileSync(process.argv[1],'utf8').length>0))" {target}`], { stderr: "pipe" });
     const r = JSON.parse(p.stdout.toString());
     expect(r.verdict).toBe("clear"); // REA read the original: its result shows no limit
     const a = r.attempts[0];

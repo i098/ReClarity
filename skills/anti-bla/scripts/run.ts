@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
-// Wrapper for one target: scan, run REA on the ORIGINAL under the caps, read the result of REA with `decide.ts`, and
-// run REA once more on the clean copy only when the verdict is `hardened` (both keys on). The original is never written.
+// Wrapper for one target: scan; when the scan scores at or above `SCAN_GATE` and the run-proof of the clean copy holds, run REA once on
+// the clean copy only (the original is skipped). Otherwise run REA on the ORIGINAL under the caps, read the result of REA with `decide.ts`,
+// and run REA once more on the clean copy only when the verdict is `hardened` (both keys on). The original is never written.
 //   bun run.ts <target> --work <dir> [--rea "rea ... {target}"] [--coverage] [--runtime-guard]
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { cleanCopy, decide, edges, noteLimit, reaLimit, type Decision, type ReaResult, type Verdict } from "./decide.ts";
+import { cleanCopy, decide, decideByScan, edges, noteLimit, reaLimit, SCAN_GATE, type Decision, type ReaResult, type Verdict } from "./decide.ts";
 import { admit, asData, check, inputHash, isReaCapacityError, loadLedger, newLedger, saveLedger, type Ledger } from "./guard.ts";
 import { runtimeGuard, type GuardReport } from "./runtime-guard.ts";
 import { scan, type ScanReport } from "./scan.ts";
@@ -92,7 +93,7 @@ function noteSecondRun(rep: RunReport, b: ReaAttempt): void {
   }
 }
 
-export function run(target: string, opts: { work: string; rea?: string; coverage?: boolean; runtimeGuard?: boolean }): RunReport {
+export function run(target: string, opts: { work: string; rea?: string; coverage?: boolean; runtimeGuard?: boolean; scanGate?: boolean }): RunReport {
   mkdirSync(opts.work, { recursive: true });
   const ledgerPath = join(opts.work, "ledger.json");
   const real = realpathSync(target);
@@ -108,6 +109,40 @@ export function run(target: string, opts: { work: string; rea?: string; coverage
     if (!first.ok) return { ...rep, verdict: "capped", reason: first.reason };
     const tried = "already tried these bytes; use a fresh work dir to re-run";
     if (!admit(ledger, treeHash(real))) return { ...rep, verdict: "rea-failed", reason: tried };
+    if (opts.scanGate !== false && s.score >= SCAN_GATE) {
+      const g = decideByScan(target, { work: opts.work, coverage: !!opts.coverage });
+      if (g) {
+        rep.decision = g;
+        rep.prepared = g.path;
+        rep.notes.push(`BLA hardening proven by scan (score ${s.score} ≥ ${SCAN_GATE}) and by the run of the clean copy: REA on the original was skipped.`);
+        rep.notes.push(...g.notes);
+        const second = check(ledger);
+        if (!second.ok) {
+          rep.verdict = "capped";
+          rep.reason = second.reason;
+        } else if (!admit(ledger, treeHash(g.path))) {
+          rep.verdict = "rea-failed";
+          rep.reason = tried;
+        } else {
+          const b = runRea(opts.rea, g.path, ledger, g.env, join(opts.work, "rea-1.stdout"));
+          rep.attempts.push(b);
+          const left = reaLimit(b);
+          if (left) {
+            noteLimit(left, rep.notes, "clean copy");
+            rep.verdict = "hardened";
+          } else if (b.exitCode === 0) {
+            rep.notes.push("REA shows no limit on the clean copy: no REA limit stays.");
+            rep.verdict = "hardened";
+          } else {
+            rep.verdict = "rea-failed";
+            rep.reason = "REA failed on the clean copy for a reason that is not a limit";
+          }
+        }
+        saveLedger(ledgerPath, ledger);
+        return rep;
+      }
+      rep.notes.push(`scan gate: score ${s.score} ≥ ${SCAN_GATE} but the run-proof did not hold; falling back to the two-key path.`);
+    }
     rep.attempts.push(runRea(opts.rea, target, ledger, {}, join(opts.work, "rea-1.stdout")));
     const firstRun = rep.attempts[0]!;
     const d = decide(target, firstRun, { work: opts.work, coverage: opts.coverage });
@@ -143,8 +178,8 @@ if (import.meta.main) {
   const target = args[0];
   const work = opt("--work");
   if (!target || target.startsWith("--") || !work) {
-    console.error('usage: bun run.ts <target> --work <dir> [--rea "rea ... {target}"] [--coverage] [--runtime-guard]');
+    console.error('usage: bun run.ts <target> --work <dir> [--rea "rea ... {target}"] [--coverage] [--runtime-guard] [--no-scan-gate]');
     process.exit(64);
   }
-  console.log(JSON.stringify(run(target, { work, rea: opt("--rea"), coverage: args.includes("--coverage"), runtimeGuard: args.includes("--runtime-guard") }), null, 2));
+  console.log(JSON.stringify(run(target, { work, rea: opt("--rea"), coverage: args.includes("--coverage"), runtimeGuard: args.includes("--runtime-guard"), scanGate: !args.includes("--no-scan-gate") }), null, 2));
 }

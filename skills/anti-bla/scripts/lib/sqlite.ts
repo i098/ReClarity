@@ -87,7 +87,10 @@ export function dropHoney(path: string): SqliteHoney {
   } finally {
     db.close();
   }
-  const counter = before.readUInt32BE(24) - objects - rows;
+  // BLA 3.8.0 and earlier autocommitted every honey object and every honey row, so the change counter
+  // grew by objects + rows; BLA 3.9.0 wraps the whole decoration in one transaction (delta 1). A
+  // single-transaction file is never as large as objects + rows, so the larger delta is the old shape.
+  const counter = before.readUInt32BE(24) - (before.readUInt32BE(24) >= objects + rows ? objects + rows : 1);
   const cookie = before.readUInt32BE(40) - objects;
   if (counter >= 0 && cookie >= 0) {
     const out = readFileSync(path);

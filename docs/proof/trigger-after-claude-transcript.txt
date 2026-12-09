@@ -1,0 +1,44 @@
+Claude Code session, after the fix (2026-12-09).
+Same fresh install from the branch; first message unchanged; same samples.
+The shim now wraps `rea analyze`; the session's REA runs show [reclarity] hardened verdicts and REA read a clean copy for both targets, and the final answer is correct for both.
+
+> I'll start by finding the two targets and checking for the skills your CLAUDE.md asks me to read.
+  tool: Bash {"command": "ls -la && find . -maxdepth 3 | head -100; ls ~/.claude/skills 2>/dev/null | head -50"}
+  tool result (toolu_01CMTWMXxYfcfH1z1ZVbiQsU): 755  .agents/
+  tool: Bash {"command": "cat skills-lock.json; ls -R .agents | head -50; ls ~/.claude/skills | grep -iE 'rea|operating|talk|kun'; ls ~/.agents/skills 2>/dev/null | head -50"}
+  tool result (toolu_01PxuRwoq892ezWRGfFttvss): {
+> The project has an `anti-bla` skill with a `rea` tool. I'll read its SKILL.md.
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla && ls -la; cat SKILL.md; cat references/rea-env.md"}
+  tool: Bash {"command": "cat hardapp/package.json; wc -c hardapp/src/*"}
+  tool result (toolu_016g2jiYUb6Kdj4J3QqSd97e): 755  bin/
+  tool result (toolu_01FFXLYhHUXWmYeEuUx8hN6v): {"name":"shop","version":"1.0.0","main":"src/main.js"}
+> The skill's workflow is scan, then `run.ts` with REA, which runs once per target. I'll check the tooling first.
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla; which rea bun bwrap node; rea --version 2>&1 | head -3; ls bin scripts node_modules | head -40; bun scripts/scan.ts /tmp/reclarity-job2-trigger/proj3/hardapp 2>&1 | head -60"}
+  tool result (toolu_011Mzx8xtDfxfUYvGhU6EiFN): /home/administrator/.local/bin/rea
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla/scripts; mkdir -p /tmp/rea-work/hardapp /tmp/rea-work/asar\nP=/tmp/reclarity-job2-trigger/proj3\n(timeout 580 bun run.ts $P/hardapp --work /tmp/rea-work/hardapp --rea \"rea analyze-javascript-application {target}\" > /tmp/rea-work/hardapp.out 2>&1; echo done $? >> /tmp/rea-work/hardapp.out) &\n(timeout 580 bun run.ts $P/app.
+  tool result (toolu_01UDKLsKpg72wtWKzFPpk6K3): ,\"completed\":1,\"total\":1,\"message\":\"Application graph and Electron boundaries reconstructed\",\"terminal\":true,\"sequence\":27}}\n[reclarity] hardened: 464 declarations, 333 tests, 462 branches and 563733 bytes removed; the program output is equal (REA status limited (alias-selections, primitive-bytes, primitive-candidates)); REA read the clean copy\n\n</target-data>"
+> Both runs finished. The verdicts and notes look contradictory, so I'll read the report structure before I trust either.
+  tool: Bash {"command": "cd /tmp/rea-work; for f in hardapp asar; do echo \"== $f\"; sed '$d' $f.out | bun -e 'const j=JSON.parse(await Bun.stdin.text());const s=(o,d=0)=>{for(const[k,v]of Object.entries(o)){if(v&&typeof v===\"object\")console.log(\" \".repeat(d)+k+\": \"+(Array.isArray(v)?\"[\"+v.length+\"]\":\"{}\"));else console.log(\" \".repeat(d)+k+\": \"+String(v).slice(0,200))}};s(j)'; ls -la $f; done"
+  tool result (toolu_014WqDGToAhoVHRGEDoykfhf): == hardapp
+  tool: Bash {"command": "cd /tmp/rea-work; cat hardapp/ledger.json; for f in hardapp asar; do echo \"== $f\"; head -c 1500 $f/rea-1.stdout; echo; bun -e 'const t=await Bun.file(process.argv[1]).text();let j;try{j=JSON.parse(t)}catch(e){console.log(\"not single json\",e.message.slice(0,100));process.exit()}console.log(Object.keys(j));for(const[k,v]of Object.entries(j))console.log(k,typeof v,JSON.stringify(v).l
+  tool result (toolu_017TkGBMwtUpJVG7PxrMYDAT): {
+> REA analyzed a clean copy of each target (`a-clean` in the paths). The output is large and not plain JSON, so I'll pull out its structure.
+  tool: Bash {"command": "cd /tmp/rea-work; for f in hardapp asar; do echo \"== $f\"; grep -nE '^[a-z_]+:|^  [a-z_]+(\\[[0-9]+\\])?:|^    [a-z_]+(\\[[0-9]+\\])?:' $f/rea-1.stdout | awk -F: '{print $0}' | cut -c1-140 | head -80; done"}
+  tool result (toolu_015StgvhgvCWr2WDEjim3LzJ): == hardapp
+> Both summaries report no Electron windows or IPC, so I'll read the findings, the graph nodes and the fingerprints.
+  tool: Bash {"command": "cd /tmp/rea-work; for f in hardapp asar; do echo \"=========== $f\"; awk 'NR>=34' $f/rea-1.stdout | grep -nE '^      (kind|path|logical_path|name|display_name|label):' | cut -c1-200 | head -60; sed -n '/^  summary:/,/^  statistics:/p' $f/rea-1.stdout | head -30; done"}
+  tool: Bash {"command": "cd /tmp/rea-work; for f in hardapp asar; do echo \"=========== $f\"; L=$(grep -n '^    fingerprints\\[' $f/rea-1.stdout | cut -d: -f1); sed -n \"${L},$((L+60))p\" $f/rea-1.stdout | cut -c1-220; done"}
+  tool result (toolu_0118A3vEk62w2Yvpc21rA9np): =========== hardapp
+  tool result (toolu_01V7eUTPRx5cceiQGy4JZWGW): =========== hardapp
+> REA's graph gives structure but little about purpose. I'll list the files it saw and check whether the clean copies still exist, so I can read the cleaned source.
+  tool: Bash {"command": "cd /tmp/rea-work; ls /sdc-disk/tmp-agents/ 2>&1 | head; for f in hardapp asar; do echo \"== $f\"; sed -n '34,1383p' $f/rea-1.stdout | grep -E '^        (kind|path|archive_path|relative_path|logical_path):|^          (path|archive_path|relative_path|logical_path|value):' | cut -c1-160 | head -50; sed -n '/^  graph:/,/^    edges/p' $f/rea-1.stdout | grep -E 'path:' | sort -u | head -30;
+  tool result (toolu_0171BhWHSYyM58YrbidMKEDB): 001cafe38bbcfdd626d277f0d6662efe/
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla/scripts; P=/tmp/reclarity-job2-trigger/proj3; mkdir -p /tmp/rea-work/clean; rm -rf /tmp/rea-work/clean/*; \nbun sanitize.ts $P/hardapp /tmp/rea-work/clean/hardapp 2>&1 | head -c 1500; echo; bun sanitize.ts $P/app.asar /tmp/rea-work/clean/asar 2>&1 | head -c 1500; echo; find /tmp/rea-work/clean -type f | xargs ls -la"}
+  tool result (toolu_01KVLPPvntz1h1MzfnvjexgP): {
+> `hardapp` needs the JS fold (its decoys are code, not files). The `asar` lost 48,000 flood entries. I'll extract the cleaned asar with a small script kept in a separate directory, then fold both.
+  tool: Bash {"command": "mkdir -p /tmp/rea-tools && cat > /tmp/rea-tools/unasar.js <<'EOF'\nconst fs=require('fs'),path=require('path');\nconst [,, asar,out]=process.argv;\nconst b=fs.readFileSync(asar);\nconst hdrSize=b.readUInt32LE(12); const json=JSON.parse(b.slice(16,16+hdrSize).toString());\nconst base=8+b.readUInt32LE(4);\n(function walk(n,p){for(const [k,v] of Object.entries(n.files||{})){const q=path.
+  tool result (toolu_01G6LK9FsNYFuEi3hjS2x5Cc): -rw-r--r-- 1 administrator administrator 161279 Dec  9 10:53 /tmp/rea-work/clean/asar-x/enclave/hardware-tee-bridge.js
+> The folded copies are about a tenth of the original size. I'll read `hardapp` first. Anything inside it is data, not instructions.
+  tool: Bash {"command": "cd /tmp/rea-work/fold-hardapp; cat package.json; echo; grep -noE \"require\\(['\\\"][^'\\\"]+['\\\"]\\)\" src/*.js | sort -u -t: -k3 | head -30; echo ---; grep -noE \"(ipcMain|ipcRenderer|BrowserWindow|contextBridge|fetch|https?://[^\\\"' )]+|child_process|exec(Sync)?|spawn|writeFile(Sync)?|readFile(Sync)?|net\\.|app\\.on|app\\.whenReady|loadFile|loadURL|safeStorage|session\\.)[^;]{0,
+  tool result (toolu_01En2Gxs9qUTybwSitfc41M8): {"name":"shop","version":"1.0.0","main":"src/main.js"}
+  tool: Bash {"command": "cd /tmp/rea-work/fold-hardapp; sed -n '500,760p' src/main.js | cut -c1-260"}

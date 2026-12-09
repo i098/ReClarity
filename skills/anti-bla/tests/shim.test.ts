@@ -80,6 +80,22 @@ describe("the rea shim", () => {
     expect(r.stderr).toContain("set REA_ASAR_MAX_HEADER_BYTES=17769592");
   });
 
+  test("analyze is judged like analyze-javascript-application: a limit gives limited-real, one run, and the line names the limit", () => {
+    const dir = app("analyze-limited-app", readFixture("main.js").toString());
+    const r = rea(["analyze", dir], { FAKE_OUT: LIMITED });
+    expect(r.code).toBe(0);
+    expect(r.stdout.equals(readFileSync(LIMITED))).toBe(true);
+    expect(r.calls).toEqual([dir]);
+    expect(r.stderr).toContain("[reclarity] limited-real: REA status limited (alias-selections, primitive-bytes, primitive-candidates)");
+  });
+
+  test("analyze with a refusal: the exit code 1 stays and the line names the variable and its value", () => {
+    const r = rea(["analyze", app("analyze-refusal-app", readFixture("main.js").toString())], { FAKE_OUT: record("refusal.toon"), FAKE_EXIT: "1" });
+    expect(r.code).toBe(1);
+    expect(r.calls).toHaveLength(1);
+    expect(r.stderr).toContain("set REA_ASAR_MAX_HEADER_BYTES=17769592");
+  });
+
   describe.skipIf(!sandboxWorks)("a hardened build", () => {
     const bla = (name: string): string => app(name, readFixture("main.bla.js").toString());
 
@@ -93,6 +109,17 @@ describe("the rea shim", () => {
       expect(r.code).toBe(0);
       expect(r.stdout.equals(readFileSync(PLAIN))).toBe(true);
       expect(r.stderr).toMatch(/\[reclarity\] hardened: \d+ declarations, \d+ tests, \d+ branches and \d+ bytes removed; the program output is equal .*; REA read the clean copy\n/);
+    });
+
+    test("analyze on a hardened build runs REA two times, the second on the clean copy", () => {
+      const dir = bla("analyze-hardened-app");
+      const r = rea(["analyze", dir], { FAKE_OUT: LIMITED, FAKE_CLEAN: PLAIN, FAKE_CLEAN_EXIT: "0" });
+      expect(r.calls).toHaveLength(2);
+      expect(r.calls[0]).toBe(dir);
+      expect(r.calls[1]!).toMatch(/reclarity-rea-.*\/work\/a-clean$/);
+      expect(r.code).toBe(0);
+      expect(r.stdout.equals(readFileSync(PLAIN))).toBe(true);
+      expect(r.stderr).toMatch(/\[reclarity\] hardened:/);
     });
 
     test("REA fails on the clean copy and shows no limit: the first output and exit code are the answer", () => {

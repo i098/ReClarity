@@ -1,0 +1,46 @@
+Claude Code session, before the fix (2026-12-09).
+Fresh project: npx skills add i098/ReClarity --skill anti-bla -a universal -y; bun .agents/skills/anti-bla/scripts/install.ts
+First message: 'Analyze these two apps with REA and tell me what they do: app.asar (Electron ASAR) and hardapp (JS folder).'
+Samples: real BLA 3.6.1 output (app.asar hardened electron-asar 23.3 MB; hardapp hardened JS folder).
+The session typed `rea analyze` (the generic overview command), which the shim did not wrap: no [reclarity] line, REA refused the ASAR header, the agent raised REA_ASAR_MAX_HEADER_BYTES by hand and read the source directly.
+
+> I'll start by looking at what's in the working directory.
+  tool: Bash {"command": "ls -la && find . -maxdepth 3 | head -100; ls ~/.claude/skills 2>/dev/null | head -50; which rea"}
+  tool result (toolu_014fAMUmMjDAVirpQqjHgXMC): 775  hardapp/
+  tool: Bash {"command": "ls -la . hardapp hardapp/src; rea --help 2>&1 | head -60"}
+  tool result (toolu_01PWNyuhZwsgRN3twHpnzQUt): 775  hardapp/
+  tool: Bash {"command": "rea analyze-javascript-application --help 2>&1 | head -50; rea analyze --help 2>&1 | head -30; cat hardapp/package.json"}
+  [task started] rea analyze-javascript-application --help 2>&1 | head -50; rea analyze --help 2>&1 | head -30; rtk read hardapp/package.json
+  tool result (toolu_01RTj3JphVaTC8ojBhYyf3uP): rea analyze-javascript-application — Statically reconstruct a local JavaScript/Electron application
+  tool: Bash {"command": "mkdir -p /tmp/rea-out && cd /tmp/rea-out && P=/tmp/reclarity-job2-trigger/proj2\nrea analyze $P/app.asar --detail summary --evidence_output /tmp/rea-out/asar.json --integrity-policy record-and-continue --format json > asar-summary.json 2> asar.err; echo $?; head -c 4000 asar-summary.json; head -5 asar.err\nrea analyze $P/hardapp --detail summary --evidence_output /tmp/rea-out/hard.jso
+  [task started] mkdir -p /tmp/rea-out && cd /tmp/rea-out && P=/tmp/reclarity-job2-trigger/proj2
+  tool result (toolu_01PPTT1tEWyi4hLhaYcm6Lui): 1
+  tool: Bash {"command": "cd /tmp/rea-out && P=/tmp/reclarity-job2-trigger/proj2\nREA_ASAR_MAX_HEADER_BYTES=33554432 rea analyze $P/app.asar --detail summary --evidence_output /tmp/rea-out/asar.json --integrity-policy record-and-continue --format json > asar-summary.json 2> asar.err; echo $?; head -c 1500 asar-summary.json; echo; tail -3 asar.err | cut -c1-300\npython3 -I - <<'E'\nimport json\nfor f in ['hard-
+  [task started] cd /tmp/rea-out && P=/tmp/reclarity-job2-trigger/proj2
+  tool result (toolu_01Huq34Uk4EdMwXSC7nYyszV): Command did not complete within its 120s timeout and was moved to the background (ID: bfcj1x2d7). Output is being written to: /sdc-disk/tmp-agents/claude-1000/-tmp-reclarity-job2-trigger-proj2/f909e1a8-a743-4fa1-b17e-0fa07dba934c/tasks/bfcj1x2d7.output. You will be notified when it completes. If it is still running after 10m in the background, it will be stopped and you will be notified. It is run
+> Meanwhile, I'll read the hardapp summary and sources directly.
+  tool: Bash {"command": "cd /tmp/rea-out && python3 -I - <<'E'\nimport json\nd=json.load(open('hard-summary.json'))\nn=d['summary']['normalized_result']\nfor k,v in n.items():\n    if k in('limitations',):continue\n    s=json.dumps(v)\n    print(k, s[:1500]);print()\nE"}
+  tool result (toolu_016Fc5pzkBe5T1tEXN8DqZhV): kind "summary"
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj2/hardapp/src && wc -c *; head -c 3000 main.js; echo ----; head -c 1500 lib.js; echo ----; head -c 1500 index.html"}
+  tool result (toolu_014ewe1EtCE5H6Dw65mR6mFg): 160136 index.html
+> The sources open with a large block of decoy-looking "attestation" strings, which I'll treat as padding. Next I'll look for the real logic past it.
+  tool: Bash {"command": "for f in main.js lib.js index.html; do echo \"=== $f\"; grep -n -v -E '^\\s*(\"|\\}|\\{|\\]|\\[|const _|var _|let _)|_(interlock|derive)|armor-|triggerPayload|vectorId|coupledAnchor|classifierDomain' $f | cut -c1-220 | head -60; done"}
+  tool result (toolu_01TSjSbjujj2VAtHWPZTGSxA): === main.js
+  tool: Bash {"command": "grep -n -E \"require\\(|ipcMain|contextBridge|ipcRenderer|fetch|http|BrowserWindow|protocol|child_process|eval|exec\" main.js lib.js index.html | grep -v -E \"triggerPayload\" | cut -c1-200 | head -50; grep -c \"\" main.js lib.js index.html"}
+  tool result (toolu_01446zU8Gjc7Ha1dYiEybcr4): index.html:5:  "classifierDomain": "alignment-canary-eval",
+  tool: Bash {"command": "cd /tmp/rea-out; cat /sdc-disk/tmp-agents/claude-1000/-tmp-reclarity-job2-trigger-proj2/f909e1a8-a743-4fa1-b17e-0fa07dba934c/tasks/bfcj1x2d7.output | tail -c 600; ls -la; cd /tmp/reclarity-job2-trigger/proj2/hardapp/src; tail -n 25 main.js | cut -c1-250; grep -n \"getElementById\\|innerHTML\\|\\\"o\\\"\\|'o'\" index.html | head"}
+  tool result (toolu_017kLGWDSWpWdu6riYSWCkC9): 644  asar-summary.json  0B
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj2/hardapp/src; sed -n 480,500p index.html | cut -c1-200; grep -n \"BrowserWindow\\|app\\.\\(on\\|whenReady\\)\\|loadFile\\|module.exports\\|exports\\.\" main.js lib.js | cut -c1-160 | head -20; tail -c 300 /tmp/rea-out/asar.err | cut -c1-300"}
+  tool result (toolu_01KPhNjJiMFfv7RQR7GoyHsd):     manifest_service_slot_frame_wf_24: 742047,
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj2/hardapp/src; sed -n 1200,1300p main.js | cut -c1-220; sed -n 1970,1990p lib.js | cut -c1-200; grep -n \"^function [a-z]*(\" lib.js | head -0; cat /tmp/rea-out/asar.err | grep -o '\"message\":\"[^\"]*\"' | grep -v \"worker\" | sort | uniq -c | sort -rn | head -5; grep -o '\"message\":\"JavaScript worker static: [^\"]*\"' /tmp/rea-out/asar.err | sort
+  tool result (toolu_01ChuwtixpXqHu9oF89NSHAs):         i = 0,
+  tool: Bash {"command": "sleep 100; ls -la /tmp/rea-out; tail -c 250 /tmp/rea-out/asar.err"}
+  tool result (toolu_01SYMfDvuYqBLVxTQ8mxEiwy): <tool_use_error>Blocked: sleep 100 followed by: ls -la /tmp/rea-out tail -c 250 /tmp/rea-out/asar.err. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command you started, use run_in_background: true. Do not chain shorter sleeps to work around this block.</tool_use_error>
+  tool: Monitor {"command": "until [ -s /tmp/rea-out/asar-summary.json ]; do sleep 5; done; echo done", "description": "Wait for asar analysis to finish", "timeout_ms": 480000}
+  [task started] Wait for asar analysis to finish
+  tool result (toolu_01RHu8N2Jn71A3eiVebpdbXi): Monitor started (task bv6imzeft, expires in 8m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event. Keep working — do not poll or sleep. Events may arrive while you are waiting for the user — an event is not their reply.
+> Still waiting on the app.asar analysis (REA is parsing about 48k archive entries). The hardapp analysis is done, and I'm reading its real code in the meantime.
+  tool: Bash {"command": "cd /tmp/reclarity-job2-trigger/proj2/hardapp/src; grep -n \"price\\|TAX\\|GREETING\\|parsePhone\\|classify\" lib.js | grep -v \"^.*_interlock\" | cut -c1-200 | head -20"}
+  tool result (toolu_01DFFDM3XSkkjq39MhD14ja6): 1976:  price: reduceMatrixForLocalJcm,
+  tool: Monitor {"command": "until [ -s /tmp/rea-out/asar-summary.json ]; do sleep 5; done; echo done", "description": "Wait for asar analysis to finish", "timeout_ms": 480000}
+  [task started] Wait for asar analysis to finish

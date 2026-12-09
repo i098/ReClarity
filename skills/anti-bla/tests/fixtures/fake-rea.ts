@@ -23,7 +23,7 @@ function answer(path: string): { text: string; code: number } {
 
 const send = (m: object): void => void process.stdout.write(`${JSON.stringify(m)}\n`);
 
-if (args[0] === "analyze-javascript-application") {
+  if (args[0] === "analyze" || args[0] === "analyze-javascript-application") {
   const { text, code } = answer(args[1]!);
   await Bun.write(Bun.stdout, text);
   console.error("fake rea stderr");

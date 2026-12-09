@@ -236,9 +236,8 @@ function withNewlines(root: string): string {
     } else {
       try {
         linkSync(p, d);
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== "EXDEV") throw e;
-        copyFileSync(p, d); // the source is on another device: no hard link possible, copy it
+      } catch {
+        copyFileSync(p, d); // any link error (EXDEV, EPERM with protected_hardlinks, EMLINK): copy the file
       }
     }
   };

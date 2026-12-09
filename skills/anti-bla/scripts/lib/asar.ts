@@ -76,8 +76,10 @@ export function buildAsar(entries: { path: string; node: AsarNode; data?: Buffer
     const node: AsarNode = { ...e.node };
     let payload = e.data;
     if (payload === undefined && splice && !node.unpacked && node.link === undefined && node.size !== undefined && node.offset !== undefined) {
+      const size = node.size;
       const at = splice.base + Number(node.offset);
-      payload = splice.buf.subarray(at, at + node.size);
+      if (!Number.isSafeInteger(size) || size < 0 || !(at >= splice.base) || at + size > splice.buf.length) throw new Error(`malformed ASAR entry (offset ${node.offset}, size ${size}): ${e.path}`);
+      payload = splice.buf.subarray(at, at + size);
     }
     if (payload !== undefined) {
       node.size = payload.length;

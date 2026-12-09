@@ -1,0 +1,44 @@
+omp session, after the fix (2026-12-09).
+Same fresh install from the branch; first message unchanged; same samples.
+The session read the skill and used run.ts for both targets. The inner REA runs went through the shim; run.ts judged the cleaned-copy outputs (verdict clear, key 1 off on the clean copy). Final answer is correct for both apps.
+
+  tool: skill_check {"matched": ["anti-bla"]}
+  tool: bash {"command": "cd /tmp/reclarity-job2-trigger/proj3; ls -la; ls hardapp; which rea"}
+  result: Gate opens after you read: skill://anti-bla
+  result: Skill gate: read each skill you named, then retry: skill://anti-bla
+  tool: read {"path": "skill://anti-bla"}
+  result: [Skill file: /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla/SKILL.md]
+  tool: bash {"command": "cd /tmp/reclarity-job2-trigger/proj3; ls -la . hardapp; which rea; ls .agents/skills/anti-bla .agents/skills/anti-bla/scripts"}
+  result: 755  .agents/
+> Run scans and the wrapper on both.
+  tool: bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla/scripts; P=/tmp/reclarity-job2-trigger/proj3; ls ../node_modules >/dev/null 2>&1 || (cd .. && bun install 2>&1|tail -1); rea --help 2>&1|head -20; for t in app.asar hardapp; do echo \"== $t\"; bun scan.ts $P/$t 2>&1|head -40; done", "timeout": 120}
+  result: rea@6.10.1 — Reverse engineer anything from your terminal or agent.
+> Run the wrapper on each, fresh work dirs.
+  tool: bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla/scripts; P=/tmp/reclarity-job2-trigger/proj3; for t in app.asar hardapp; do echo \"== $t\"; bun run.ts $P/$t --work /tmp/w-$t --rea \"rea analyze-javascript-application {target}\" 2>&1 | head -c 3500; done", "timeout": 600}
+  result: == app.asar
+  tool: wait {}
+  result: ## Still Running (1)
+  tool: wait {}
+  result: ## Completed (1)
+> Output was truncated. Read the report summaries.
+  tool: bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla/scripts; ls -R /tmp/w-app.asar /tmp/w-hardapp | head -40"}
+  result: ledger.json  256B
+  tool: bash {"command": "cd /tmp; for d in w-app.asar w-hardapp; do echo \"== $d\"; jq -c 'if type==\"object\" then (keys|.[0:30]) else type end' $d/rea-1.stdout | head -c 800; echo; done; ls /tmp/w-*"}
+  result: == w-app.asar
+  tool: bash {"command": "cd /tmp; for d in w-app.asar w-hardapp; do echo \"== $d\"; head -c 600 $d/rea-1.stdout; echo; grep -c . $d/rea-1.stdout; done"}
+  result: == w-app.asar
+  tool: bash {"command": "cd /tmp; for d in w-app.asar w-hardapp; do echo \"== $d\"; grep -nE '^[a-z_]+:' $d/rea-1.stdout | head -30; done"}
+  result: == w-app.asar
+  tool: bash {"command": "cd /tmp; for d in w-app.asar w-hardapp; do echo \"== $d\"; sed -n '24,400p' $d/rea-1.stdout | cut -c1-160 | grep -nE '^  [a-z_]+:|^    [a-z_]+:' | head -40; done"}
+  result: == w-app.asar
+  tool: bash {"command": "cd /tmp; for d in w-app.asar w-hardapp; do echo \"== $d\"; sed -n '24,60p' $d/rea-1.stdout | cut -c1-200; grep -oE '^ {4,8}(kind|type): [a-z_.-]+' $d/rea-1.stdout | sort | uniq -c | sort -rn | head -25; done"}
+  result: == w-app.asar
+  tool: bash {"command": "cd /tmp/reclarity-job2-trigger/proj3/.agents/skills/anti-bla/scripts; P=/tmp/reclarity-job2-trigger/proj3; bun fold-js.ts $P/hardapp /tmp/h-fold 2>&1 | head -c 1500; ls -la /tmp/h-fold /tmp/h-fold/src; cat $P/hardapp/package.json"}
+  result: {
+  tool: bash {"command": "cd /tmp/h-fold/src; wc -l *; grep -noE \"require\\([^)]*\\)|ipc(Main|Renderer)\\.[a-z]+\\([^,)]*|fetch\\([^)]{0,80}|https?://[^'\\\" )]+|(createServer|spawn|exec|writeFile|readFile|sqlite|localStorage)[A-Za-z]*\" main.js lib.js index.html | sort -u -t: -k3 | head -60; cut -c1-200 main.js | head -60"}
+  result: 559 index.html
+> Lots of decoy state. Read the real logic around the requires.
+  tool: bash {"command": "cd /tmp/h-fold/src; sed -n '500,763p' main.js | cut -c1-180"}
+  tool: bash {"command": "cd /tmp/h-fold/src; sed -n '640,838p' lib.js | cut -c1-180; grep -n '<title>\\|<h1\\|<button\\|id=\"' index.html | cut -c1-160 | head -30"}
+  result:   _env.context_shard_slot_frame_pu_27 = (_env.context_shard_slot_frame_pu_27 ^ _mask + 999) & 0x7fffffff;
+  result:         sku: computeFrozenRouterRef157x6,

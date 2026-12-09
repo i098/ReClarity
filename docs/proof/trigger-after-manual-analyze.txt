@@ -1,0 +1,10 @@
+Manual CLI proof, after the fix (2026-12-09).
+Fixed shim, real BLA-hardened ASAR, command: rea analyze <target>
+
+stderr tail:
+{"rea_progress":{"phase":"hash_javascript_application_evidence","completed":0,"total":1,"message":"Hashing the complete application analysis Evidence","sequence":32}}
+{"rea_progress":{"phase":"analyze_javascript_application","completed":1,"total":1,"message":"Application graph and Electron boundaries reconstructed","terminal":true,"sequence":33}}
+[reclarity] hardened: 465 declarations, 335 tests, 462 branches and 24353614 bytes removed; the program output is equal (REA refused at asar-header; set REA_ASAR_MAX_HEADER_BYTES=20006336 to read the original); REA read the clean copy
+
+stdout bytes: 20067779
+exit: 

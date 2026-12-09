@@ -128,3 +128,19 @@ Seven sessions in total, same project, same sample:
 - In runs 5 to 7 the hook fired on the failed REA call, and the agent ran `run.ts` and got a real answer. Runs 5 and 6 got the complete command. Run 7 got the placeholder form, because the failed command has `$(...)`, which the rebuild does not accept.
 - The agent did not paste the hinted command word for word: it ran `run.ts` with the same arguments from another working directory or with `$PWD` for the target.
 - Limits: one model, one sample, 7 sessions, `claude -p` (not the interactive UI). A user-level hook (`subcon-agents/agent-hook`) that is not part of ReClarity exited 127 in each session.
+
+## Fresh installs, generic command (2026-12-09)
+
+Setup: fresh projects per [install.md](install.md), skill added from this branch (pin `66d4a0e` plus this fix), `bun .agents/skills/anti-bla/scripts/install.ts`. The `rea` shim was the only auto-trigger. Samples: real BLA 3.6.1 output (`hardapp`, a hardened JS folder, and `app.asar`, a hardened Electron ASAR with 48,000 `enclave/shards` entries and a 20,006,327 B header). The first message never named ReClarity.
+
+The gap: the shim judged only `rea analyze-javascript-application <path>`. A fresh Claude Code session used the generic overview command `rea analyze` on both samples: REA ran plain (no `[reclarity]` line), refused the ASAR header, and the agent set `REA_ASAR_MAX_HEADER_BYTES` by hand and read the source directly. See the [before transcript](proof/trigger-before-claude-transcript.txt) (and the [omp before transcript](proof/trigger-before-omp-transcript.txt), where the same manual workaround happened after `--detail summary`).
+
+`rea analyze` runs the same operation (`analyze_javascript_application`) and writes the same refusal and record shapes as the specific command, so the fix wraps both commands in `skills/anti-bla/bin/rea`: `const WRAPPED = new Set(["analyze-javascript-application", "analyze"])`. `decide()` is unchanged; its judging of the `analyze` refusal record was tested directly against a recorded spool before the shim change.
+
+Checks:
+- Unit tests: `bun test tests/shim.test.ts` passes 13/13. New cases: `analyze` gives `limited-real`, keeps exit code 1 with the variable name on a refusal, and runs REA twice on a hardened build.
+- CLI: after the fix, `rea analyze <blahard.asar>` (real BLA-hardened ASAR) exits 0 in ~29 s with `[reclarity] hardened: ... 24353614 bytes removed; ... REA read the clean copy`, and the 20 MB stdout is the analysis of the clean copy. Recorded in [trigger-after-manual-analyze.txt](proof/trigger-after-manual-analyze.txt).
+- Fresh session after the fix, first message unchanged: Claude Code (`[claude transcript](proof/trigger-after-claude-transcript.txt)`) and omp (`[omp transcript](proof/trigger-after-omp-transcript.txt)`) both answered correctly for the two samples; the REA runs show `[reclarity] hardened` verdicts.
+- Targeted session after the fix whose first message names only the generic command: `Use the generic REA command (rea analyze <target>) on app.asar and on hardapp, and tell me what each app does.` Both `rea analyze` calls ran through the shim; the transcript shows the `hardened` verdicts and a correct answer ([trigger-after-claude-analyze-transcript.txt](proof/trigger-after-claude-analyze-transcript.txt)).
+
+Limits: one model per harness (Sonnet 5.5), one sample pair, one run each. The omp and Claude agents usually follow the skill workflow (`run.ts`); the targeted session covers the bare `rea analyze` route on Claude Code only.

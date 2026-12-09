@@ -9,8 +9,8 @@ import { delimiter, join, resolve } from "node:path";
 import type { Subprocess } from "bun";
 
 const MARK = "reclarity-shim";
-/** The command whose result shows REA's limit record and whose first argument is the path of the target. */
-const WRAPPED = "analyze-javascript-application";
+/** The commands whose result shows REA's limit record and whose first argument is the path of the target. `analyze` is the overview form of `analyze-javascript-application`: REA runs the same operation and writes the same refusal and record shapes. */
+const WRAPPED = new Set(["analyze-javascript-application", "analyze"]);
 const STATE = join(homedir(), ".config", "reclarity", "install.json");
 const STDERR_KEEP = 64 << 10;
 
@@ -124,7 +124,7 @@ if (!real) {
   console.error("rea: command not found (the ReClarity shim found no other `rea` on PATH)");
   process.exit(127);
 }
-const wrapped = process.env.RECLARITY !== "off" && args[0] === WRAPPED && args[1] !== undefined && !args[1].startsWith("-") && existsSync(args[1]);
+const wrapped = process.env.RECLARITY !== "off" && WRAPPED.has(args[0]) && args[1] !== undefined && !args[1].startsWith("-") && existsSync(args[1]);
 try {
   exit(wrapped ? await guarded(real, args, resolve(args[1]!)) : await runReal(real, args, process.env, "inherit"));
 } catch (e) {

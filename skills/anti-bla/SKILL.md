@@ -36,7 +36,7 @@ Install once: `bun install` in `skills/anti-bla/` (pins `acorn`). Python targets
 
 ## Triggers
 
-- A REA limit: "budget exceeded", "conservatively bounded", "header/index admission is limited", a sentinel limit, "nesting exceeds 32", "exceed the retained evidence budget", `resource_constraint` (BEAM chunk budget, Go build-info limit), or `invalid_request` with "Go module string framing is invalid" (BLA Go plant; the message sits in `details.issues[].message`). Each of these is a limit, not a result: it turns key 1 on (rule 5). With the `rea` shim installed (`bun install.ts`, once), `rea analyze-javascript-application <path>` makes the decision by itself. Without the shim, run `run.ts`.
+- A REA limit: "budget exceeded", "conservatively bounded", "header/index admission is limited", a sentinel limit, "nesting exceeds 32", "exceed the retained evidence budget", `resource_constraint` (BEAM chunk budget, Go build-info limit), or `invalid_request` with "Go module string framing is invalid" (BLA Go plant; the message sits in `details.issues[].message`). Each of these is a limit, not a result: it turns key 1 on (rule 5). With the `rea` shim installed (`bun install.ts`, once), `rea analyze <path>` and `rea analyze-javascript-application <path>` make the decision by itself. Without the shim, run `run.ts`.
 - A `.sqlite`, `.safetensors`, `.gguf`, `.pcap`, `.evm`/`.hex` or `.apk` target.
 - Enclave, attestation, TPM, vsock or "hardware-sealed" words in findings.
 - `.blarc`, `.blarc.json`, `bla.config.json` or `.bla-manifest.json` in the target.

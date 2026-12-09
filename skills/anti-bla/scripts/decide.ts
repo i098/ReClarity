@@ -424,6 +424,57 @@ export function decide(target: string, rea: ReaResult, opts: { work: string; cov
   }
 }
 
+/**
+ * The score of `scan` at and above which `run.ts` skips the run of REA on the original and proves the clean copy by a run alone:
+ * BLA 3.6.1 bankrupt-hardened JS apps and ASARs score 100, plain fixtures score 0 (measured in docs/benchmark/lasik-compare).
+ * The proof below still runs in the sandbox and rejects any target whose clean copy lost nothing or behaves differently, so a
+ * false positive of the scan never reaches a wrong verdict: it falls back to the two-key path.
+ */
+export const SCAN_GATE = 90;
+
+/**
+ * Key 2 only, for a target that `scan` already scored at or above `SCAN_GATE`. `undefined`: the run-proof did not hold
+ * (no sandbox, nothing to remove, a seal, a copy that does not behave), and the caller must use the two-key path instead.
+ */
+export function decideByScan(target: string, opts: { work: string; coverage?: boolean }): Decision | undefined {
+  if (!hasSandbox()) return undefined;
+  const a = materialize(target);
+  if (!a) return undefined;
+  const scratch: string[] = a.tmp ? [a.tmp] : [];
+  try {
+    const orig = runAlone(a.root, a.entry);
+    if (!ran(orig)) return undefined;
+    const probe = withNewlines(a.root);
+    scratch.push(probe);
+    const drift = differ(orig, runAlone(probe, a.entry));
+    if (drift.length) return undefined;
+    const d: Decision = { verdict: "clear", path: target, env: {}, notes: [] };
+    const c = cleanCopy(target, opts.work, "a", !!opts.coverage, d.notes);
+    const proof = proofOf(target, c);
+    d.proof = proof;
+    const [[fb, fa], [bb, ba]] = [proof.files, proof.bytes];
+    if (fa >= fb && ba >= bb) return undefined;
+    const b = materialize(c.path);
+    if (b?.tmp) scratch.push(b.tmp);
+    const copy = b && runAlone(b.root, b.entry);
+    const gap = copy ? differ(orig, copy) : [];
+    if (!copy || !ran(copy) || gap.length) return undefined;
+    proof.runs = "equal";
+    d.verdict = "hardened";
+    d.path = c.path;
+    d.env = c.reaEnv;
+    const { fold } = proof;
+    d.notes.push(`key 2 on: the clean copy lost ${fb - fa} files and ${bb - ba} B. The fold removed ${fold.tests} opaque tests, ${fold.branches} branches and ${fold.declarations} declarations in ${proof.changed.length} JS files.`);
+    const cut = c.fold.files.reduce((n, f) => n + f.stats.sealChecksCut, 0);
+    if (cut) d.notes.push(`The fold cut ${cut} seal checks, so the copy runs. The run of the copy proves that the cut changed no output.`);
+    d.notes.push("The original and the copy behave the same in the sandbox: stdout, stderr, exit status, files written, child processes, network connects and IPC calls.");
+    d.notes.push(`REA reads ${c.path}.`);
+    return d;
+  } finally {
+    for (const p of scratch) rmSync(p, { recursive: true, force: true });
+  }
+}
+
 /** The one stderr line of the shim and the MCP proxy for a verdict. `undefined` for `clear`: nothing is added to the output of REA. */
 export function summary(d: Decision): string | undefined {
   if (d.verdict === "clear") return undefined;

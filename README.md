@@ -51,7 +51,7 @@ The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usa
 
 ## Measured: plain REA, REA + LASIK, REA + ReClarity
 
-Same BLA-hardened inputs for all three arms. BLA 3.6.1 `--intensity bankrupt`, seeds s1-s3, run on 2026-12-09 with REA 6.10.1, [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and ReClarity `ab42889`. "Output behaves like the original" means the program gives the same results as the unhardened program; it does not say what REA reported. Ranges cover the three seeds.
+Same BLA-hardened inputs for all three arms. BLA 3.6.1 `--intensity bankrupt`, seeds s1-s3, run on 2026-12-09 with REA 6.10.1, [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and ReClarity `b5c27d4`. "Output behaves like the original" means the program gives the same results as the unhardened program; it does not say what REA reported. Ranges cover the three seeds. Host load1 was 33 at record time (45 for the earlier record), so absolute times across records are not comparable.
 
 | | plain REA | REA + LASIK | REA + ReClarity |
 |---|---|---|---|
@@ -60,15 +60,16 @@ Same BLA-hardened inputs for all three arms. BLA 3.6.1 `--intensity bankrupt`, s
 | Output behaves like the original, Python source | 3 of 3 | 3 of 3 | 3 of 3 |
 | REA finished (exit ok), JS + ASAR | 0 of 6 | 0 of 6 | 6 of 6 |
 | Formats restored byte for byte (of 13) | 0 | 6 | 9 |
-| Cleanup time, JS / ASAR / Python | none | 8.8-12.6 s / 6.9-7.3 s / 0.25-0.28 s | 2.1-2.6 s / 3.0-3.5 s / 0.8-0.9 s |
-| End-to-end time incl. REA, JS | 78-93 s (REA limit) | 88-104 s | 17.7-19.8 s |
-| End-to-end time incl. REA, ASAR | 1.9-2.1 s (REA limit) | 9.2-9.4 s | 28.6-32.7 s |
+| Cleanup time, JS / ASAR / Python | none | 7.5-15.2 s / 4.5-4.7 s / 0.20-0.21 s | 1.5 s / 2.1-2.2 s / 0.6-0.7 s |
+| End-to-end time incl. REA, JS | 53-59 s (REA limit) | 56-70 s | 12.4-13.5 s |
+| End-to-end time incl. REA, ASAR | 1.5-1.6 s (REA limit) | 6.0-6.2 s | 17.1-17.3 s |
 | Output size, JS / ASAR / Python | 661-665 KB / 24.5 MB / 44 KB | 582-585 KB / 24.2 MB / 44 KB | 98 KB / 99 KB / 1.2 KB |
 
-- LASIK is faster end to end on ASAR. REA stops early at its limit on the LASIK output, so it runs once and takes about 2 s. ReClarity runs REA once on the clean copy, which finishes.
+- LASIK is faster end to end on ASAR. REA stops early at its limit on the LASIK output, so it runs once and takes about 1.5 s. ReClarity runs REA once on the clean copy, which finishes.
+- A same-day re-run of the previous ReClarity code under the same host load gives ASAR end-to-end 18.8-19.3 s, so this PR cut 1.6-2.0 s per seed with byte-identical output. The clean copy bytes are the same as before the change.
 - JS and ASAR: REA exit was `limit` for plain and LASIK output, and `ok` for the ReClarity copy.
 - The healed JS gave results different from the original on 3 of 3 seeds. The record is in [results/after.md](docs/benchmark/lasik-compare/results/after.md).
-- On Python, ReClarity cleaning is slower than LASIK (0.8-0.9 s against 0.25-0.28 s); both outputs run correctly.
+- On Python, ReClarity cleaning is slower than LASIK (0.6-0.7 s against 0.20-0.21 s); both outputs run correctly.
 - Scope: one fixture app per format, one BLA version, one host under load. Method and limits: [docs/benchmark/lasik-compare](docs/benchmark/lasik-compare/README.md). Raw data: [after.json](docs/benchmark/lasik-compare/results/after.json), [after.md](docs/benchmark/lasik-compare/results/after.md). The harness is [run.ts](docs/benchmark/lasik-compare/run.ts).
 
 ## Side by side: REA with BLA, and REA with BLA + ReClarity

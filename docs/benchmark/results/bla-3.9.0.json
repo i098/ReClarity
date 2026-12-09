@@ -1,0 +1,456 @@
+{
+  "date": "2026-12-09T11:45:48.886Z",
+  "host": {
+    "node": "v26.3.0",
+    "bun": "1.4.4",
+    "load1": 61.84
+  },
+  "reclarity": "d1b282e29b4d306d09fc02c2d27b602692e4466f+dirty",
+  "lasik": "be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c+dirty",
+  "versions": {
+    "3.9.0": {
+      "bla": "3.9.0",
+      "js": {
+        "s1": [
+          {
+            "arm": "plain",
+            "bytesBefore": 674491,
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesAfter": 674491,
+            "trapWords": 148
+          },
+          {
+            "arm": "lasik",
+            "bytesBefore": 674491,
+            "behaviour": "diff",
+            "prepMs": 7987,
+            "bytesAfter": 614735,
+            "trapWords": 92
+          },
+          {
+            "arm": "reclarity",
+            "bytesBefore": 674491,
+            "behaviour": "equal",
+            "prepMs": 1970,
+            "bytesAfter": 98366,
+            "trapWords": 0
+          }
+        ],
+        "s2": [
+          {
+            "arm": "plain",
+            "bytesBefore": 674845,
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesAfter": 674845,
+            "trapWords": 155
+          },
+          {
+            "arm": "lasik",
+            "bytesBefore": 674845,
+            "behaviour": "diff",
+            "prepMs": 8036,
+            "bytesAfter": 611952,
+            "trapWords": 93
+          },
+          {
+            "arm": "reclarity",
+            "bytesBefore": 674845,
+            "behaviour": "equal",
+            "prepMs": 2128,
+            "bytesAfter": 98120,
+            "trapWords": 0
+          }
+        ],
+        "s3": [
+          {
+            "arm": "plain",
+            "bytesBefore": 677805,
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesAfter": 677805,
+            "trapWords": 150
+          },
+          {
+            "arm": "lasik",
+            "bytesBefore": 677805,
+            "behaviour": "diff",
+            "prepMs": 9468,
+            "bytesAfter": 613911,
+            "trapWords": 95
+          },
+          {
+            "arm": "reclarity",
+            "bytesBefore": 677805,
+            "behaviour": "equal",
+            "prepMs": 1786,
+            "bytesAfter": 98857,
+            "trapWords": 1
+          }
+        ],
+        "s4all": [
+          {
+            "arm": "plain",
+            "bytesBefore": 710647,
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesAfter": 710647,
+            "trapWords": 148
+          },
+          {
+            "arm": "lasik",
+            "bytesBefore": 710647,
+            "behaviour": "crash",
+            "prepMs": 10870,
+            "bytesAfter": 651825,
+            "trapWords": 115
+          },
+          {
+            "arm": "reclarity",
+            "bytesBefore": 710647,
+            "behaviour": "equal",
+            "prepMs": 1842,
+            "bytesAfter": 344172,
+            "trapWords": 93
+          }
+        ],
+        "s5bal": [
+          {
+            "arm": "plain",
+            "bytesBefore": 293074,
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesAfter": 293074,
+            "trapWords": 105
+          },
+          {
+            "arm": "lasik",
+            "bytesBefore": 293074,
+            "behaviour": "diff",
+            "prepMs": 4496,
+            "bytesAfter": 270023,
+            "trapWords": 66
+          },
+          {
+            "arm": "reclarity",
+            "bytesBefore": 293074,
+            "behaviour": "equal",
+            "prepMs": 823,
+            "bytesAfter": 53655,
+            "trapWords": 1
+          }
+        ]
+      },
+      "release": {
+        "asar": [
+          {
+            "arm": "plain",
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesBefore": 24465492,
+            "bytesAfter": 24465492,
+            "trapWords": 0,
+            "note": "ASAR header 20006480 B"
+          },
+          {
+            "arm": "lasik",
+            "behaviour": "diff",
+            "prepMs": 6052,
+            "bytesBefore": 24465492,
+            "bytesAfter": 24258257,
+            "trapWords": 0,
+            "note": "ASAR header 20003595 B"
+          },
+          {
+            "arm": "reclarity",
+            "behaviour": "equal",
+            "prepMs": 2371,
+            "bytesBefore": 24465492,
+            "bytesAfter": 99273,
+            "trapWords": 0,
+            "note": "ASAR header 683 B"
+          }
+        ],
+        "python": [
+          {
+            "arm": "plain",
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesBefore": 47309,
+            "bytesAfter": 47309,
+            "trapWords": 44
+          },
+          {
+            "arm": "lasik",
+            "behaviour": "equal",
+            "prepMs": 6052,
+            "bytesBefore": 47309,
+            "bytesAfter": 47309,
+            "trapWords": 44
+          },
+          {
+            "arm": "reclarity",
+            "behaviour": "equal",
+            "prepMs": 657,
+            "bytesBefore": 47309,
+            "bytesAfter": 1189,
+            "trapWords": 0
+          }
+        ],
+        "sqlite": [
+          {
+            "arm": "plain",
+            "behaviour": "equal",
+            "prepMs": 0,
+            "bytesBefore": 49152,
+            "bytesAfter": 49152,
+            "trapWords": 18,
+            "note": "6 non-user objects left"
+          },
+          {
+            "arm": "lasik",
+            "behaviour": "equal",
+            "prepMs": 6052,
+            "bytesBefore": 49152,
+            "bytesAfter": 49152,
+            "trapWords": 17,
+            "note": "4 non-user objects left"
+          },
+          {
+            "arm": "reclarity",
+            "behaviour": "equal",
+            "prepMs": 2371,
+            "bytesBefore": 49152,
+            "bytesAfter": 12288,
+            "trapWords": 0,
+            "note": "0 non-user objects left"
+          }
+        ]
+      }
+    }
+  },
+  "formats": {
+    "app.bla.evm": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "restored",
+        "ms": 228
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 4
+      }
+    ],
+    "app.bla.flutter.so": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "changed",
+        "ms": 277
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 4
+      }
+    ],
+    "app.bla.pcap": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "restored",
+        "ms": 209
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 2
+      }
+    ],
+    "app.bla.sqlite": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "changed",
+        "ms": 247
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 6
+      }
+    ],
+    "go.bla.elf": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "changed",
+        "ms": 232
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 2
+      }
+    ],
+    "ledger.bla.py": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "changed",
+        "ms": 241
+      },
+      {
+        "arm": "reclarity",
+        "result": "unchanged",
+        "ms": 5
+      }
+    ],
+    "ledger.py312.bla.pyc": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "changed",
+        "ms": 201
+      },
+      {
+        "arm": "reclarity",
+        "result": "changed",
+        "ms": 210
+      }
+    ],
+    "ledger.py314.bla.pyc": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "changed",
+        "ms": 197
+      },
+      {
+        "arm": "reclarity",
+        "result": "changed",
+        "ms": 76
+      }
+    ],
+    "ledger.py37.bla.pyc": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "unchanged",
+        "ms": 202
+      },
+      {
+        "arm": "reclarity",
+        "result": "changed",
+        "ms": 227
+      }
+    ],
+    "tiny.bla.beam": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "restored",
+        "ms": 196
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 3
+      }
+    ],
+    "tiny.bla.gguf": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "restored",
+        "ms": 195
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 5
+      }
+    ],
+    "tiny.bla.safetensors": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "restored",
+        "ms": 191
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 2
+      }
+    ],
+    "tiny.bla.wasm": [
+      {
+        "arm": "plain",
+        "result": "unchanged",
+        "ms": 0
+      },
+      {
+        "arm": "lasik",
+        "result": "restored",
+        "ms": 181
+      },
+      {
+        "arm": "reclarity",
+        "result": "restored",
+        "ms": 6
+      }
+    ]
+  }
+}

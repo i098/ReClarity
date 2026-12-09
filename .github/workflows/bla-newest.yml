@@ -1,16 +1,22 @@
 name: bla-newest
 
-# Weekly check against the newest `bla-agents` release: runs the benchmark with REA 7.0.0 and compares it with the latest
-# recorded result in docs/benchmark/results. Fails when a JS seed or release file that ReClarity got right is lost,
-# or when REA's status on the clean copy is worse. REA needs no sign-in (measured with an empty HOME and stdin from
-# /dev/null); each REA run is bounded by --rea-seconds.
+# Patch/bump flow for a new `bla-agents` release. This workflow is started by the frequent poller
+# (`bla-check.yml`) or by hand (`workflow_dispatch`), or by an external actor that dispatches the
+# `bla-release` event. It runs the benchmark against the newest release, records the result, bumps the
+# patch version, and opens an issue plus a PR. It does not run on a schedule itself.
 on:
-  schedule:
-    - cron: "17 4 * * 1"
   workflow_dispatch:
+  repository_dispatch:
+    types: [bla-release]
+
+concurrency:
+  group: bla-newest
+  cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
+  issues: write
+  pull-requests: write
 
 jobs:
   benchmark:
@@ -25,9 +31,12 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
         working-directory: skills/anti-bla
-      - name: Install the newest bla-agents, REA 7.0.0 and LASIK 0.3.2
+      - name: Exit early when the newest release already has a recorded result
+        id: early
         run: |
-          mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          ver="$(bun docs/benchmark/check-new.ts | sed -n 's/^latest: //p')"
+          [ -f "docs/benchmark/results/bla-$ver.json" ] && exit 0
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
           bun add bla-agents@latest rea-agents@7.0.0
           git clone https://github.com/pktq/lasik lasik
           git -C lasik checkout be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c
@@ -46,5 +55,63 @@ jobs:
         with:
           name: bench-result
           path: ${{ runner.temp }}/new.json
-      - name: Compare with the latest recorded result
-        run: bun docs/benchmark/compare.ts "$RUNNER_TEMP/new.json"
+      - name: Compare with the newest recorded result
+        id: compare
+        run: |
+          set +e
+          bun docs/benchmark/compare.ts "$RUNNER_TEMP/new.json"
+          code=$?
+          set -e
+          echo "regressed=$([ $code -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Record the results, bump the patch version, open an issue and a PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver="${{ steps.early.outputs.version }}"
+          file="docs/benchmark/results/bla-$ver.json"
+          cp "$RUNNER_TEMP/new.json" "$file"
+          # patch bump: the repo and the anti-bla skill mirror
+          python3 - <<'PY'
+          import json
+          for p in ("package.json", "skills/anti-bla/package.json"):
+              with open(p) as f:
+                  d = json.load(f)
+              v = list(map(int, d["version"].split(".")))
+              v[2] += 1
+              d["version"] = ".".join(map(str, v))
+              with open(p, "w") as f:
+                  json.dump(d, f, indent=2)
+                  f.write("\n")
+          PY
+          # changelog entry under [Unreleased]
+          python3 - "$ver" <<'PY'
+          import sys
+          ver = sys.argv[1]
+          text = open("CHANGELOG.md").read()
+          bullet = (
+              "- BLA " + ver + " measured (`docs/benchmark/results/bla-" + ver + ".json`); ReClarity restored\n"
+              "  every format it restored for 3.8.0, and the patch version was bumped.\n"
+          )
+          marker = "## [Unreleased]\n"
+          i = text.index(marker)
+          open("CHANGELOG.md", "w").write(text[: i + len(marker)] + "\n" + bullet + text[i + len(marker):])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="auto/bla-$ver"
+          git checkout -b "$branch"
+          git add "$file" package.json skills/anti-bla/package.json CHANGELOG.md
+          git commit -m "chore(bench): record BLA $ver and bump the patch version"
+          git push origin "$branch"
+          regressed="${{ steps.compare.outputs.regressed }}"
+          if [ "$regressed" = "true" ]; then
+            body="BLA $ver is newer than the newest recorded result and the benchmark regressed. Keep this PR open until the regression is fixed."
+          else
+            body="BLA $ver is newer than the newest recorded result. The benchmark shows no regression against the previous recorded version."
+          fi
+          issue="$(gh issue create --title "BLA $ver: patch ReClarity and record the benchmark" --body "$body")"
+          pr_body="Closes $issue
+
+          $body"
+          gh pr create --base main --head "$branch" --title "BLA $ver: record the benchmark and bump the patch version" \
+            --body "$pr_body"

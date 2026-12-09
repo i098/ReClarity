@@ -1,0 +1,49 @@
+name: bla-check
+
+# Frequent poller for new `bla-agents` releases. Runs every 15 minutes and is cheap: it reads npm
+# and the GitHub releases API, and exits at once when the newest version already has a recorded
+# results file. Otherwise it dispatches the patch/bump flow (`bla-newest.yml`). A webhook on the
+# `bla-agents` repository is not possible (it is not ours), so this schedule is the closest option;
+# `bla-newest.yml` also accepts a `repository_dispatch` `bla-release` event, so an external push
+# can call the same entry.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the newest bla-agents from npm and GitHub releases
+        id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm_ver="$(curl -fsSL https://registry.npmjs.org/bla-agents/latest | jq -r .version)"
+          rel_ver="$(gh api repos/qybaihe/bla/releases/latest --jq .tag_name 2>/dev/null | sed 's/^bla-agents-//' || true)"
+          echo "npm=$npm_ver releases=$rel_ver"
+          latest="$npm_ver"
+          if [ -n "$rel_ver" ] && python3 -c "import sys; a=list(map(int,sys.argv[1].split('.'))); b=list(map(int,sys.argv[2].split('.'))); sys.exit(0 if a>b else 1)" "$rel_ver" "$npm_ver"; then latest="$rel_ver"; fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+      - name: Exit when that version already has a recorded result
+        id: has
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver="${{ steps.versions.outputs.latest }}"
+          if gh api repos/i098/ReClarity/contents/docs/benchmark/results --jq '.[] | .name' | grep -qx "bla-$ver.json"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Dispatch the patch/bump flow
+        if: steps.has.outputs.found == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bla-newest.yml --ref main

@@ -4,6 +4,18 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.9.0 measured and recorded (`docs/benchmark/results/bla-3.9.0.json`): ReClarity
+  restores 13 of 13 formats as for 3.8.0 (JS seeds, ASAR, Python, SQLite, WASM), with
+  `bla protect` WASM still 0/10; the patch version was bumped; refs #192.
+- BLA 3.9.0 SQLite: the decoration is written in one transaction, so the change counter grew
+  by 1 instead of by objects plus rows; `dropHoney` now detects that and restores the header
+  byte for byte (`scripts/lib/sqlite.ts`); refs #192.
+- Automation: `bla-check.yml` polls npm and the GitHub releases API every 15 minutes, exits
+  when the newest version already has a recorded result, and otherwise dispatches
+  `bla-newest.yml` (also reachable via `repository_dispatch` `bla-release`), which runs the
+  benchmark, records the result, bumps the patch version, and opens an issue and a PR;
+  refs #192.
+
 ## [0.2.0] - 2026-12-08
 ReClarity covers BLA 3.7.0 in full: 12 of 13 formats restored 10/10 (13 of 13 with `bla harden` WASM, measured), and BLA 3.8.0 at 13 of 13 with the default `bla harden`; `bla protect` WASM stays 0/10.
 

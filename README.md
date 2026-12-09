@@ -51,13 +51,14 @@ The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usa
 
 ## Measured: plain REA, REA + LASIK, REA + ReClarity
 
-Same BLA-hardened inputs for all three arms. BLA 3.6.1 `--intensity bankrupt`, seeds s1-s3, run on 2026-12-09 with REA 6.10.1, [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and ReClarity `ab42889`. "Correct" means the output of the unhardened program. Ranges cover the three seeds.
+Same BLA-hardened inputs for all three arms. BLA 3.6.1 `--intensity bankrupt`, seeds s1-s3, run on 2026-12-09 with REA 6.10.1, [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and ReClarity `ab42889`. "Output behaves like the original" means the program gives the same results as the unhardened program; it does not say what REA reported. Ranges cover the three seeds.
 
 | | plain REA | REA + LASIK | REA + ReClarity |
 |---|---|---|---|
-| Correct answers, JS app | 3 of 3 | 0 of 3 | 3 of 3 |
-| Correct answers, Electron ASAR | 3 of 3 | 0 of 3 | 3 of 3 |
-| Correct answers, Python source | 3 of 3 | 3 of 3 | 3 of 3 |
+| Output behaves like the original, JS app | 3 of 3 | 0 of 3 | 3 of 3 |
+| Output behaves like the original, Electron ASAR | 3 of 3 | 0 of 3 | 3 of 3 |
+| Output behaves like the original, Python source | 3 of 3 | 3 of 3 | 3 of 3 |
+| REA finished (exit ok), JS + ASAR | 0 of 6 | 0 of 6 | 6 of 6 |
 | Formats restored byte for byte (of 13) | 0 | 6 | 9 |
 | Cleanup time, JS / ASAR / Python | none | 8.8-12.6 s / 6.9-7.3 s / 0.25-0.28 s | 2.1-2.6 s / 3.0-3.5 s / 0.8-0.9 s |
 | End-to-end time incl. REA, JS | 78-93 s (REA limit) | 88-104 s | 17.7-19.8 s |

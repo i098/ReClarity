@@ -352,9 +352,10 @@ function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport, ctx
       asar = open;
       const inArchive = (f: (typeof open.files)[number]) => !f.node.unpacked && f.node.link === undefined && (isJs(f.path) || isHtml(f.path)) && !f.path.includes("node_modules/");
       const archiveCtx = treeContext(new Map(open.files.filter(inArchive).map((f) => [f.path, open.read(f).toString("utf8")] as const)));
+      const srcBuf = readFileSync(src);
       const entries = open.files.map((f) => {
-        const data = f.node.unpacked || f.node.link !== undefined ? undefined : open.read(f);
-        if (!data || !inArchive(f)) return { path: f.path, node: f.node, data };
+        const data = inArchive(f) ? open.read(f) : undefined;
+        if (!data) return { path: f.path, node: f.node };
         const r = foldSource(`${src}!${f.path}`, f.path, data.toString("utf8"), flag, rep, archiveCtx(f.path));
         if (!r || !changed(r.stats)) return { path: f.path, node: f.node, data };
         folded.push({ path: `${src}!${f.path}`, stats: r.stats });
@@ -362,7 +363,7 @@ function foldTree(src: string, dst: string, flag: SeedFlag, rep: FoldReport, ctx
         const { integrity: _stale, ...node } = f.node as typeof f.node & { integrity?: unknown };
         return { path: f.path, node, data: Buffer.from(r.code) };
       });
-      writeFileSync(dst, buildAsar(entries));
+      writeFileSync(dst, buildAsar(entries, { buf: srcBuf, base: open.base }));
       rep.files.push(...folded);
       rep.liveText.push(...live);
     } catch (e) {

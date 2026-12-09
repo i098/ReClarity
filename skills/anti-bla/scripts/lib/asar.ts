@@ -15,6 +15,8 @@ export interface AsarFile {
 export interface Asar {
   /** Bytes of the JSON header; REA admits at most REA_ASAR_MAX_HEADER_BYTES (16 MiB default). */
   headerBytes: number;
+  /** Absolute offset of the first payload byte (8 + padded header length). */
+  base: number;
   files: AsarFile[];
   read(file: AsarFile): Buffer;
 }
@@ -43,6 +45,7 @@ export function openAsar(path: string): OpenAsar {
     collect(JSON.parse(json.toString("utf8")) as AsarNode, "", files);
     return {
       headerBytes: jsonLen,
+      base,
       files,
       read(f) {
         if (f.node.unpacked || f.node.size === undefined) return Buffer.alloc(0);
@@ -61,8 +64,8 @@ export function openAsar(path: string): OpenAsar {
   }
 }
 
-/** Build an archive. Files with `data` are packed; others keep their node (unpacked or link). */
-export function buildAsar(entries: { path: string; node: AsarNode; data?: Buffer }[]): Buffer {
+/** Build an archive. Files with `data` are packed; files without it and with `splice` keep their bytes from an open source archive (read once, never per entry); the rest keep their node (unpacked or link). */
+export function buildAsar(entries: { path: string; node: AsarNode; data?: Buffer }[], splice?: { buf: Buffer; base: number }): Buffer {
   const root: AsarNode = { files: Object.create(null) };
   const chunks: Buffer[] = [];
   let offset = 0;
@@ -71,11 +74,16 @@ export function buildAsar(entries: { path: string; node: AsarNode; data?: Buffer
     let dir = root;
     for (const p of parts.slice(0, -1)) dir = dir.files![p] ??= { files: Object.create(null) };
     const node: AsarNode = { ...e.node };
-    if (e.data) {
-      node.size = e.data.length;
+    let payload = e.data;
+    if (payload === undefined && splice && !node.unpacked && node.link === undefined && node.size !== undefined && node.offset !== undefined) {
+      const at = splice.base + Number(node.offset);
+      payload = splice.buf.subarray(at, at + node.size);
+    }
+    if (payload !== undefined) {
+      node.size = payload.length;
       node.offset = String(offset);
-      offset += e.data.length;
-      chunks.push(e.data);
+      offset += payload.length;
+      chunks.push(payload);
     }
     dir.files![parts.at(-1)!] = node;
   }

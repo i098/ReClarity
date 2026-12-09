@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { SANDBOX_DIR, hasSandbox, jsFiles, loadCounts, mainOf, sandboxBase } from "./coverage.ts";
 import { asData } from "./guard.ts";
-import { openAsar } from "./lib/asar.ts";
+import { openAsar, type AsarFile } from "./lib/asar.ts";
 import { findMarkers } from "./lib/guard-markers.ts";
 import { isFloodEntry } from "./scan.ts";
 
@@ -242,12 +242,17 @@ function diffCode(root: string, base: Observation, noise: Observation, probed: O
 export function extractAsar(path: string, out: string): void {
   const asar = openAsar(path);
   try {
+    const outRoot = resolve(out) + sep;
+    const kept: AsarFile[] = [];
     for (const f of asar.files) {
       const dest = resolve(out, f.path);
-      if (isFloodEntry(f) || f.node.link || f.node.unpacked || !dest.startsWith(resolve(out) + sep)) continue;
-      mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, asar.read(f));
+      if (isFloodEntry(f) || f.node.link || f.node.unpacked || !dest.startsWith(outRoot)) continue;
+      kept.push(f);
     }
+    const dirs = new Set<string>();
+    for (const f of kept) dirs.add(dirname(resolve(out, f.path)));
+    for (const d of dirs) mkdirSync(d, { recursive: true });
+    for (const f of kept) writeFileSync(resolve(out, f.path), asar.read(f));
   } finally {
     asar.close();
   }

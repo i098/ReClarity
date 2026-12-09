@@ -5,7 +5,7 @@
 // of its seal checks first (`lib/seal.ts`), and the same proof by a run decides: the copy that runs equal is `hardened`.
 // A sealed build whose copy fails that proof is reported as `sealed`; its folded copy is a read view that does not run.
 // Names or text of the target give one fact only: that BLA wrote a flooded ASAR (`blaWroteAsar`). They never prove that a build is hardened.
-import { appendFileSync, closeSync, copyFileSync, cpSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync } from "node:fs";
+import { appendFileSync, closeSync, copyFileSync, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 import { coverage, hasSandbox, jsFiles, mainOf, quarantineCopy } from "./coverage.ts";
@@ -225,10 +225,30 @@ function materialize(target: string): Program | undefined {
 
 /** A copy of `root` with one newline at the end of every JS file (not node_modules), for the sealed check. A program that checks its own bytes fails on it; any other program runs the same. */
 // shortcut: the copy holds the whole folder, node_modules included, because the program can need any file to run the same; upgrade when a target is too large to copy.
+// The copy is hard links, not a byte copy: one program is saved per file. The JS files are replaced by fresh copies before the newline, so the sealed run never writes the original inode.
 function withNewlines(root: string): string {
   const dir = mkdtempSync(join(tmpdir(), "antibla-decide-seal-"));
-  cpSync(root, dir, { recursive: true, filter: (s) => !lstatSync(s).isSymbolicLink() });
-  for (const f of jsFiles(dir)) appendFileSync(join(dir, f), "\n");
+  const clone = (p: string, d: string): void => {
+    if (lstatSync(p).isSymbolicLink()) return;
+    if (statSync(p).isDirectory()) {
+      mkdirSync(d, { recursive: true });
+      for (const e of readdirSync(p)) clone(join(p, e), join(d, e));
+    } else {
+      try {
+        linkSync(p, d);
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EXDEV") throw e;
+        copyFileSync(p, d); // the source is on another device: no hard link possible, copy it
+      }
+    }
+  };
+  clone(root, dir);
+  for (const f of jsFiles(dir)) {
+    const dst = join(dir, f);
+    rmSync(dst, { force: true });
+    copyFileSync(join(root, f), dst);
+    appendFileSync(dst, "\n");
+  }
   return dir;
 }
 

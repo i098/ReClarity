@@ -49,6 +49,28 @@ The shim runs the real REA once on this command. Every other `rea` command is pl
 
 The fourth verdict, `sealed`, and the full table are in [docs/usage.md](docs/usage.md#verdicts-of-runts).
 
+## Measured: plain REA, REA + LASIK, REA + ReClarity
+
+Same BLA-hardened inputs for all three arms. BLA 3.6.1 `--intensity bankrupt`, seeds s1-s3, run on 2026-12-09 with REA 6.10.1, [LASIK](https://github.com/pktq/lasik) 0.3.2 (`be5a1b1`) and ReClarity `ab42889`. "Output behaves like the original" means the program gives the same results as the unhardened program; it does not say what REA reported. Ranges cover the three seeds.
+
+| | plain REA | REA + LASIK | REA + ReClarity |
+|---|---|---|---|
+| Output behaves like the original, JS app | 3 of 3 | 0 of 3 | 3 of 3 |
+| Output behaves like the original, Electron ASAR | 3 of 3 | 0 of 3 | 3 of 3 |
+| Output behaves like the original, Python source | 3 of 3 | 3 of 3 | 3 of 3 |
+| REA finished (exit ok), JS + ASAR | 0 of 6 | 0 of 6 | 6 of 6 |
+| Formats restored byte for byte (of 13) | 0 | 6 | 9 |
+| Cleanup time, JS / ASAR / Python | none | 8.8-12.6 s / 6.9-7.3 s / 0.25-0.28 s | 2.1-2.6 s / 3.0-3.5 s / 0.8-0.9 s |
+| End-to-end time incl. REA, JS | 78-93 s (REA limit) | 88-104 s | 17.7-19.8 s |
+| End-to-end time incl. REA, ASAR | 1.9-2.1 s (REA limit) | 9.2-9.4 s | 28.6-32.7 s |
+| Output size, JS / ASAR / Python | 661-665 KB / 24.5 MB / 44 KB | 582-585 KB / 24.2 MB / 44 KB | 98 KB / 99 KB / 1.2 KB |
+
+- LASIK is faster end to end on ASAR. REA stops early at its limit on the LASIK output, so it runs once and takes about 2 s. ReClarity runs REA once on the clean copy, which finishes.
+- JS and ASAR: REA exit was `limit` for plain and LASIK output, and `ok` for the ReClarity copy.
+- The healed JS gave results different from the original on 3 of 3 seeds. The record is in [results/after.md](docs/benchmark/lasik-compare/results/after.md).
+- On Python, ReClarity cleaning is slower than LASIK (0.8-0.9 s against 0.25-0.28 s); both outputs run correctly.
+- Scope: one fixture app per format, one BLA version, one host under load. Method and limits: [docs/benchmark/lasik-compare](docs/benchmark/lasik-compare/README.md). Raw data: [after.json](docs/benchmark/lasik-compare/results/after.json), [after.md](docs/benchmark/lasik-compare/results/after.md). The harness is [run.ts](docs/benchmark/lasik-compare/run.ts).
+
 ## Side by side: REA with BLA, and REA with BLA + ReClarity
 
 https://github.com/user-attachments/assets/2e0db108-73c8-4d9e-ab13-d5953bb93be3

@@ -44,6 +44,8 @@ rea analyze-javascript-application app.asar
 
 الجداول والطريقة والحدود: [docs/measured-comparison.md](docs/measured-comparison.md).
 
+الجدول الكامل بأزمنة التنفيذ وأحجام الخرج (BLA 3.6.1، البذور s1-s3): [README.md#measured-plain-rea-rea--lasik-rea--reclarity](README.md#measured-plain-rea-rea--lasik-rea--reclarity).
+
 ## جنبًا إلى جنب: REA مع BLA، وREA مع BLA + ReClarity
 
 https://github.com/user-attachments/assets/2e0db108-73c8-4d9e-ab13-d5953bb93be3

@@ -42,6 +42,8 @@ rea analyze-javascript-application app.asar
 
 表格、方法和限制：[docs/measured-comparison.md](docs/measured-comparison.md)。
 
+含耗时与输出大小的完整表格（BLA 3.6.1，种子 s1-s3）：[README.md](README.md#measured-plain-rea-rea--lasik-rea--reclarity)。
+
 ## 并排对比：带 BLA 的 REA，与带 BLA + ReClarity 的 REA
 
 https://github.com/user-attachments/assets/2e0db108-73c8-4d9e-ab13-d5953bb93be3

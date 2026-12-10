@@ -44,18 +44,19 @@ The LASIK prep time is the same value (3083 ms) in all three rows, and the ReCla
 ReClarity Python prep is 3655 ms in this file; the 3.9.0 file records 657 ms for the same row.
 The file does not say why.
 
-Formats, 13 fixtures (`formats`). Count of the 13 results:
+Formats, 13 fixtures (`formats`). Count of the 13 results (format rows re-measured on 2026-12-10 after the SQLite version-field fix below):
 
 | Arm | restored | changed | unchanged |
 | --- | --- | --- | --- |
 | plain | 0 | 0 | 13 |
 | LASIK | 6 | 6 | 1 |
-| ReClarity | 8 | 2 | 3 |
+| ReClarity | 10 | 3 | 0 |
 
-- ReClarity restored: `app.bla.evm`, `app.bla.flutter.so`, `app.bla.pcap`, `go.bla.elf`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors`, `tiny.bla.wasm`.
-- ReClarity not restored: `app.bla.sqlite` and `ledger.py314.bla.pyc` changed; `ledger.bla.py`, `ledger.py312.bla.pyc` and `ledger.py37.bla.pyc` unchanged.
+- ReClarity restored: `app.bla.evm`, `app.bla.flutter.so`, `app.bla.pcap`, `app.bla.sqlite`, `go.bla.elf`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors`, `tiny.bla.wasm`.
+- ReClarity not restored: `ledger.py312.bla.pyc`, `ledger.py314.bla.pyc` and `ledger.py37.bla.pyc` changed; `ledger.bla.py` unchanged.
 - LASIK restored: `app.bla.evm`, `app.bla.pcap`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors`, `tiny.bla.wasm`.
-- **Compared with the 3.9.0 file, ReClarity lost one restored format:** `app.bla.sqlite` is `restored` in 3.9.0 and `changed` in 3.10.0. In both files the SQLite release row above has behaviour `equal`.
+- The recorded 3.10.0 run showed `app.bla.sqlite` as `changed`; that was the SQLite library-version header field (offset 96..99), which records the SQLite version that last wrote the file, not the content: that run used Bun 1.4.5 (SQLite 3.54.1) against a fixture written by 3.53.4, so 2 bytes differ. Reproduced with `bla-agents@3.10.0`: the honey shape is the 3.9.0 shape (five tables, one view, one transaction), and `dropHoney` restores it byte for byte apart from that field. The bench now compares a restore apart from it, and the re-measured row is `restored`.
+- The two `.pyc` rows reported as `unchanged` (3.7 and 3.12) were not improvements: `unchanged` means the output is the hardened input, so the cleaner did not run (that host had no python3.7 or python3.12). Re-measured with both interpreters on PATH, all three `.pyc` rows are `changed` (decoy objects dropped); neither state is a restore, because BLA weaves decoys into the marshal tree and byte-exact re-marshal is impossible.
 - REA status on the clean copy (`versions["3.10.0"].rea`): `status` `limit`, `verdict` `limited-real`. REA did not finish there.
 - `bla-3.10.0.json` records no REA time and no end-to-end time per arm. For those, see the next section.
 

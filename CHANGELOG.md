@@ -4,6 +4,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.10.0 formats: `compare.ts` flags a format that was `restored` in the recorded result and is not `restored` now; rows that stay failed (`changed` -> `unchanged`, e.g. the `.pyc` rows) are not regressions. The bench ignores the SQLite library-version header field (offset 96..99) when comparing a restore, as `restore-sqlite.test.ts` does: the recorded 3.10.0 SQLite `changed` row was that field (Bun 1.4.5 / SQLite 3.54.1 against a 3.53.4 fixture), not a restore loss. Re-measured, `app.bla.sqlite` is `restored`.
+- BLA 3.10.0 SQLite honey has the same shape as 3.9.0 (five tables, one view, one transaction): the existing 3.9.0 restore test covers it, and the byte compare now ignores the SQLite library-version field (`sameFormatBytes`) with unit tests; the patch version was bumped.
+
 - BLA 3.10.0 measured (`docs/benchmark/results/bla-3.10.0.json`); ReClarity restored
   every format it restored for 3.8.0, and the patch version was bumped.
 

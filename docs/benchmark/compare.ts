@@ -11,10 +11,17 @@ interface Cell {
   arm: string;
   behaviour: string;
 }
+export interface FormatCell {
+  arm: string;
+  result: "restored" | "changed" | "unchanged" | "tool-failed";
+  ms: number;
+}
 export interface Result {
   date: string;
   /** Absent in bench-repeat.ts results (repeated runs per content type): those hold no per-seed cells and are not comparable. */
   versions?: Record<string, { js: Record<string, Cell[]>; release: Record<string, Cell[]>; rea?: { status: string } }>;
+  /** Formats table (bench-lasik.ts `formats`): per-format arm rows. Absent in older results. */
+  formats?: Record<string, FormatCell[]>;
 }
 
 const REA_RANK: Record<string, number> = { failed: 0, limit: 1, ok: 2 };
@@ -31,6 +38,13 @@ function correct(r: Result): Set<string> {
   const keys = (kind: "js" | "release") => Object.entries(v[kind]).filter(([, cells]) => cells.some((c) => c.arm === "reclarity" && c.behaviour === "equal")).map(([k]) => `${kind}:${k}`);
   return new Set([...keys("js"), ...keys("release")]);
 }
+/** Byte equality of a format output and its plain twin. For SQLite, the library-version field (header offset 96..99)
+ * records the SQLite version that last wrote the file, not the content: ignore it, as the restore-sqlite tests do. */
+export function sameFormatBytes(got: Buffer, want: Buffer, sqlite: boolean): boolean {
+  if (!sqlite) return got.equals(want);
+  if (got.length !== want.length || got.length < 100) return false;
+  return got.subarray(0, 96).equals(want.subarray(0, 96)) && got.subarray(100).equals(want.subarray(100));
+}
 
 /** Reasons the new result is worse than the recorded one; empty when it is not. A new run without a REA status never fails on REA. */
 export function regressions(recorded: Result, now: Result): string[] {
@@ -38,6 +52,14 @@ export function regressions(recorded: Result, now: Result): string[] {
   const out = [...was].filter((k) => !is.has(k)).map((k) => `lost a correct answer: ${k}`);
   const [a, b] = [recorded.versions![newest(recorded)]!.rea?.status, now.versions![newest(now)]!.rea?.status];
   if (a && b && REA_RANK[b]! < REA_RANK[a]!) out.push(`REA status on the clean copy: ${a} -> ${b}`);
+  if (recorded.formats && now.formats) {
+    for (const [key, cells] of Object.entries(recorded.formats)) {
+      const wasFmt = cells.find((c) => c.arm === "reclarity")?.result;
+      if (wasFmt !== "restored") continue;
+      const isFmt = now.formats[key]?.find((c) => c.arm === "reclarity")?.result;
+      if (isFmt !== "restored") out.push(`lost a restored format: ${key} (restored -> ${isFmt ?? "missing"})`);
+    }
+  }
   return out;
 }
 

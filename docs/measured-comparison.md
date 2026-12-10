@@ -8,7 +8,85 @@ A copy that crashes or answers differently is wrong, however small the differenc
 A format is *restored* when the output equals the unhardened file byte for byte.
 Times are single runs on one host, so they change with load.
 
-## BLA 3.10.0 (newest)
+## BLA 3.10.1 (newest)
+
+Source: [`bla-3.10.1.json`](benchmark/results/bla-3.10.1.json), recorded 2026-12-10 by the automatic release run with ReClarity `7782a75`, LASIK 0.3.2 (`be5a1b1`), host load1 1.31 (`host.load1`).
+**This file has 1 run per cell: 5 JS seeds, 1 ASAR, 1 Python file, 1 SQLite file and 13 format files.**
+It has no repeated runs and no confidence intervals.
+
+JS app, 5 seeds (`versions["3.10.1"].js`). Cell: output behaviour, bytes after (before), prep ms, BLA lure words left.
+
+| Seed | plain | LASIK | ReClarity |
+| --- | --- | --- | --- |
+| s1 | equal, 674491 (674491), 0 ms, 148 | **diff**, 614735, 3908 ms, 92 | equal, 98366, 956 ms, 0 |
+| s2 | equal, 674845 (674845), 0 ms, 155 | **diff**, 611952, 3948 ms, 93 | equal, 98120, 709 ms, 0 |
+| s3 | equal, 677805 (677805), 0 ms, 150 | **diff**, 613911, 3917 ms, 95 | equal, 98857, 704 ms, 1 |
+| s4all | equal, 710647 (710647), 0 ms, 148 | **crash**, 651825, 4090 ms, 115 | equal, 344172, 712 ms, 93 |
+| s5bal | equal, 293074 (293074), 0 ms, 105 | **diff**, 270023, 1945 ms, 66 | equal, 53655, 346 ms, 1 |
+
+Correct: plain 5 of 5 (not changed), LASIK 0 of 5 (4 wrong output, 1 crash), ReClarity 5 of 5.
+ReClarity prep is faster than LASIK prep on all 5 seeds (346-956 ms against 1945-4090 ms).
+`s4all` keeps 93 lure words after ReClarity.
+Prep here does not include REA.
+
+Release files (`versions["3.10.1"].release`). Cell: output behaviour, bytes after (before), prep ms, lure words left.
+
+| File | plain | LASIK | ReClarity |
+| --- | --- | --- | --- |
+| ASAR (`asar`) | equal, 24465492, 0 ms; header 20006480 B | **diff**, 24258257, 2495 ms; header 20003595 B | equal, 99273, 1040 ms; header 683 B |
+| Python source (`python`) | equal, 47309, 0 ms, 44 | equal, 47309 (unchanged), 2495 ms, 44 | equal, 1189, 2820 ms, 0 |
+| SQLite (`sqlite`) | equal, 49152, 0 ms, 18 (6 non-user objects left) | equal, 49152 (unchanged), 2495 ms, 17 (4 left) | equal, 12288, 1040 ms, 0 (0 left) |
+
+The LASIK prep time is the same value (2495 ms) in all three rows, and the ReClarity ASAR and SQLite rows share 1040 ms.
+[INFERENCE] One prep run covers those rows, so the three times are not independent.
+ReClarity Python prep is 2820 ms in this file.
+
+Formats, 13 fixtures (`formats`):
+
+| Arm | restored | changed | unchanged |
+| --- | --- | --- | --- |
+| plain | 0 | 0 | 13 |
+| LASIK | 6 | 6 | 1 |
+| ReClarity | 9 | 1 | 3 |
+
+- ReClarity restored: `app.bla.evm`, `app.bla.flutter.so`, `app.bla.pcap`, `app.bla.sqlite`, `go.bla.elf`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors`, `tiny.bla.wasm`.
+- ReClarity not restored: `ledger.py314.bla.pyc` changed; `ledger.bla.py`, `ledger.py312.bla.pyc` and `ledger.py37.bla.pyc` unchanged.
+- LASIK restored: `app.bla.evm`, `app.bla.pcap`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors`, `tiny.bla.wasm`.
+- REA status on the clean copy (`versions["3.10.1"].rea`): `status` `limit`, `verdict` `limited-real`. REA did not finish there.
+- `bla-3.10.1.json` records no REA time and no end-to-end time per arm.
+
+## REA side by side (BLA 3.6.1, bankrupt)
+
+Source: [`lasik-compare/results/after.json`](benchmark/lasik-compare/results/after.json) and [`after.md`](benchmark/lasik-compare/results/after.md).
+Method and limits: [`lasik-compare/README.md`](benchmark/lasik-compare/README.md). Harness: [`lasik-compare/run.ts`](benchmark/lasik-compare/run.ts).
+BLA 3.6.1 `--intensity bankrupt`, seeds s1-s3, REA 6.10.1 with a 240 s cap per run, ReClarity `eae305e` (`reclarity`), recorded 2026-12-09, host load1 33.15 (`host.load1`).
+1 run per seed and arm, 3 seeds. The README section "Measured: plain REA, REA + LASIK, REA + ReClarity" quotes this file.
+Ranges cover the three seeds. The file's `reclarity` field reads `eae305e`; the README quotes `b5c27d4` for the same run.
+
+| | plain REA | REA + LASIK | REA + ReClarity |
+| --- | --- | --- | --- |
+| Output behaves like the original, JS (`js.*.cells[].behaviour`) | 3 of 3 | 0 of 3 (`diff`) | 3 of 3 |
+| Output behaves like the original, Electron ASAR (`asar`) | 3 of 3 | 0 of 3 (`diff`) | 3 of 3 |
+| Output behaves like the original, Python (`py`) | 3 of 3 | 3 of 3 | 3 of 3 |
+| REA finished (`reaCls` `ok`), JS + ASAR | 0 of 6 (`limit`) | 0 of 6 (`limit`) | 6 of 6 |
+| Formats restored (`formats`, of 13) | 0 | 6 | 9 |
+| Cleanup time (`prepMs`; `cleanMs` for ReClarity), JS | none | 7.5-15.2 s | 1.5 s (`cleanMs` 1467-1479 ms) |
+| Cleanup time, ASAR | none | 4.5-4.7 s | 2.1-2.2 s (`cleanMs` 2053-2233 ms) |
+| Cleanup time, Python | none | 0.20-0.21 s | 0.6-0.7 s |
+| End to end incl. REA (`e2eMs`), JS | 53.0-58.8 s (REA limit) | 56.4-69.6 s | **12.4-13.5 s** |
+| End to end incl. REA, ASAR | **1.5 s** (REA limit) | **6.0-6.2 s** | 17.1-17.3 s |
+| Bytes after (`bytesAfter`), JS / ASAR / Python | 661-665 KB / 24.5 MB / 44-45 KB | 582-585 KB / 24.2 MB / 44-45 KB | 98 KB / 99 KB / 1.2 KB |
+
+- **LASIK is faster end to end on Electron ASAR** (6.0-6.2 s against 17.1-17.3 s for ReClarity). REA stops at its limit on the LASIK output after about 1.5 s (`reaMs`), so it gives no answer from it. ReClarity runs REA once on the clean copy, and it finishes.
+- On JS, ReClarity is faster end to end (12.4-13.5 s against 56.4-69.6 s for LASIK), because REA finishes on the clean copy and runs to its limit on the other two outputs.
+- LASIK is faster to prepare Python (0.20-0.21 s against 0.6-0.7 s). Both outputs run correctly.
+- For plain REA on Python, `reaCls` is `n/a`: REA 6.10.1 has no Python analysis command. No arm has a REA time for Python.
+- Same-day re-run, from [`after.md`](benchmark/lasik-compare/results/after.md) "Matched re-run": ReClarity ASAR end to end was 19312 / 18767 / 19328 ms with the old code (load1 26) and 17276 / 17141 / 17070 ms with the new code (load1 33). The clean copies are byte-identical per seed.
+- Formats in this file: ReClarity 9 restored, 4 changed, 0 unchanged; LASIK 6 restored, 6 changed, 1 unchanged; plain 13 unchanged.
+
+## History
+
+### BLA 3.10.0
 
 Source: [`bla-3.10.0.json`](benchmark/results/bla-3.10.0.json), recorded 2026-12-10 by the automatic release run with ReClarity `8d5de5e`, LASIK 0.3.2 (`be5a1b1`), host load1 0.42 (`host.load1`).
 **This file has 1 run per cell: 5 JS seeds, 1 ASAR, 1 Python file, 1 SQLite file and 13 format files.**
@@ -50,7 +128,7 @@ Formats, 13 fixtures (`formats`). Count of the 13 results (format rows re-measur
 | --- | --- | --- | --- |
 | plain | 0 | 0 | 13 |
 | LASIK | 6 | 6 | 1 |
-| ReClarity | 10 | 3 | 0 |
+| ReClarity | 9 | 3 | 1 |
 
 - ReClarity restored: `app.bla.evm`, `app.bla.flutter.so`, `app.bla.pcap`, `app.bla.sqlite`, `go.bla.elf`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors`, `tiny.bla.wasm`.
 - ReClarity not restored: `ledger.py312.bla.pyc`, `ledger.py314.bla.pyc` and `ledger.py37.bla.pyc` changed; `ledger.bla.py` unchanged.
@@ -58,38 +136,7 @@ Formats, 13 fixtures (`formats`). Count of the 13 results (format rows re-measur
 - The recorded 3.10.0 run showed `app.bla.sqlite` as `changed`; that was the SQLite library-version header field (offset 96..99), which records the SQLite version that last wrote the file, not the content: that run used Bun 1.4.5 (SQLite 3.54.1) against a fixture written by 3.53.4, so 2 bytes differ. Reproduced with `bla-agents@3.10.0`: the honey shape is the 3.9.0 shape (five tables, one view, one transaction), and `dropHoney` restores it byte for byte apart from that field. The bench now compares a restore apart from it, and the re-measured row is `restored`.
 - The two `.pyc` rows reported as `unchanged` (3.7 and 3.12) were not improvements: `unchanged` means the output is the hardened input, so the cleaner did not run (that host had no python3.7 or python3.12). Re-measured with both interpreters on PATH, all three `.pyc` rows are `changed` (decoy objects dropped); neither state is a restore, because BLA weaves decoys into the marshal tree and byte-exact re-marshal is impossible.
 - REA status on the clean copy (`versions["3.10.0"].rea`): `status` `limit`, `verdict` `limited-real`. REA did not finish there.
-- `bla-3.10.0.json` records no REA time and no end-to-end time per arm. For those, see the next section.
-
-## REA side by side (BLA 3.6.1, bankrupt)
-
-Source: [`lasik-compare/results/after.json`](benchmark/lasik-compare/results/after.json) and [`after.md`](benchmark/lasik-compare/results/after.md).
-Method and limits: [`lasik-compare/README.md`](benchmark/lasik-compare/README.md). Harness: [`lasik-compare/run.ts`](benchmark/lasik-compare/run.ts).
-BLA 3.6.1 `--intensity bankrupt`, seeds s1-s3, REA 6.10.1 with a 240 s cap per run, ReClarity `eae305e` (`reclarity`), recorded 2026-12-09, host load1 33.15 (`host.load1`).
-1 run per seed and arm, 3 seeds. The README section "Measured: plain REA, REA + LASIK, REA + ReClarity" quotes this file.
-Ranges cover the three seeds. The file's `reclarity` field reads `eae305e`; the README quotes `b5c27d4` for the same run.
-
-| | plain REA | REA + LASIK | REA + ReClarity |
-| --- | --- | --- | --- |
-| Output behaves like the original, JS (`js.*.cells[].behaviour`) | 3 of 3 | 0 of 3 (`diff`) | 3 of 3 |
-| Output behaves like the original, Electron ASAR (`asar`) | 3 of 3 | 0 of 3 (`diff`) | 3 of 3 |
-| Output behaves like the original, Python (`py`) | 3 of 3 | 3 of 3 | 3 of 3 |
-| REA finished (`reaCls` `ok`), JS + ASAR | 0 of 6 (`limit`) | 0 of 6 (`limit`) | 6 of 6 |
-| Formats restored (`formats`, of 13) | 0 | 6 | 9 |
-| Cleanup time (`prepMs`; `cleanMs` for ReClarity), JS | none | 7.5-15.2 s | 1.5 s (`cleanMs` 1467-1479 ms) |
-| Cleanup time, ASAR | none | 4.5-4.7 s | 2.1-2.2 s (`cleanMs` 2053-2233 ms) |
-| Cleanup time, Python | none | 0.20-0.21 s | 0.6-0.7 s |
-| End to end incl. REA (`e2eMs`), JS | 53.0-58.8 s (REA limit) | 56.4-69.6 s | **12.4-13.5 s** |
-| End to end incl. REA, ASAR | **1.5 s** (REA limit) | **6.0-6.2 s** | 17.1-17.3 s |
-| Bytes after (`bytesAfter`), JS / ASAR / Python | 661-665 KB / 24.5 MB / 44-45 KB | 582-585 KB / 24.2 MB / 44-45 KB | 98 KB / 99 KB / 1.2 KB |
-
-- **LASIK is faster end to end on Electron ASAR** (6.0-6.2 s against 17.1-17.3 s for ReClarity). REA stops at its limit on the LASIK output after about 1.5 s (`reaMs`), so it gives no answer from it. ReClarity runs REA once on the clean copy, and it finishes.
-- On JS, ReClarity is faster end to end (12.4-13.5 s against 56.4-69.6 s for LASIK), because REA finishes on the clean copy and runs to its limit on the other two outputs.
-- LASIK is faster to prepare Python (0.20-0.21 s against 0.6-0.7 s). Both outputs run correctly.
-- For plain REA on Python, `reaCls` is `n/a`: REA 6.10.1 has no Python analysis command. No arm has a REA time for Python.
-- Same-day re-run, from [`after.md`](benchmark/lasik-compare/results/after.md) "Matched re-run": ReClarity ASAR end to end was 19312 / 18767 / 19328 ms with the old code (load1 26) and 17276 / 17141 / 17070 ms with the new code (load1 33). The clean copies are byte-identical per seed.
-- Formats in this file: ReClarity 9 restored, 4 changed, 0 unchanged; LASIK 6 restored, 6 changed, 1 unchanged; plain 13 unchanged.
-
-## History
+- `bla-3.10.0.json` records no REA time and no end-to-end time per arm. For those, see the REA side by side section.
 
 ### BLA 3.9.0
 

@@ -1,6 +1,6 @@
 {
   "name": "reclarity",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "license": "MIT",
   "description": "Anti-BLA: keeps REA working on BLA-hardened builds",
   "repository": {

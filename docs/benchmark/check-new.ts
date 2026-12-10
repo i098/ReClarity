@@ -45,6 +45,7 @@ if (import.meta.main) {
   const dir = args.includes("--results") ? args[args.indexOf("--results") + 1]! : join(import.meta.dir, "results");
   const latest = args.includes("--latest") ? args[args.indexOf("--latest") + 1]! : await latestNpm();
   const recorded = newestRecorded(dir);
-  console.log(`recorded: ${recorded ?? "none"}; latest: ${latest}`);
+  console.log(`recorded: ${recorded ?? "none"}`);
+  console.log(`latest: ${latest}`);
   process.exit(isNew(recorded, latest) ? 2 : 0);
 }

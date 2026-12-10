@@ -17,6 +17,7 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
+  actions: write
 
 jobs:
   benchmark:
@@ -35,6 +36,7 @@ jobs:
         id: early
         run: |
           ver="$(bun docs/benchmark/check-new.ts | sed -n 's/^latest: //p')"
+          [ -n "$ver" ] || { echo "::error::could not determine the latest BLA version from check-new.ts"; exit 1; }
           [ -f "docs/benchmark/results/bla-$ver.json" ] && exit 0
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
@@ -104,6 +106,9 @@ jobs:
           git add "$file" package.json skills/anti-bla/package.json CHANGELOG.md
           git commit -m "chore(bench): record BLA $ver and bump the patch version"
           git push origin "$branch"
+          # GITHUB_TOKEN pushes do not trigger ci.yml, so dispatch it explicitly on the new branch
+          # to give the PR its required typecheck and test checks.
+          gh workflow run ci.yml --ref "$branch"
           regressed="${{ steps.compare.outputs.regressed }}"
           if [ "$regressed" = "true" ]; then
             body="BLA $ver is newer than the newest recorded result and the benchmark regressed. Keep this PR open until the regression is fixed."

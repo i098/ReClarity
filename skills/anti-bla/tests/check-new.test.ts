@@ -25,3 +25,9 @@ test("isNew flags only strictly newer releases", () => {
   expect(isNew("3.8.0", "3.8.3")).toBe(true);
   expect(isNew("3.9.0", "3.8.3")).toBe(false);
 });
+test("CLI output places the latest version on its own line", async () => {
+  const repo = join(import.meta.dir, "../../..");
+  const proc = Bun.spawn([process.execPath, join(repo, "docs/benchmark/check-new.ts"), "--latest", "3.10.0"], { cwd: repo, stdout: "pipe" });
+  const out = await new Response(proc.stdout).text();
+  expect(out.split("\n").find((l) => l.startsWith("latest: "))).toBe("latest: 3.10.0");
+});

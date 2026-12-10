@@ -97,10 +97,7 @@ jobs:
           import sys
           ver = sys.argv[1]
           text = open("CHANGELOG.md").read()
-          bullet = (
-              "- BLA " + ver + " measured (`docs/benchmark/results/bla-" + ver + ".json`); ReClarity restored\n"
-              "  every format it restored for 3.8.0, and the patch version was bumped.\n"
-          )
+          bullet = "- BLA " + ver + " measured (`docs/benchmark/results/bla-" + ver + ".json`); the patch version was bumped.\n"
           marker = "## [Unreleased]\n"
           i = text.index(marker)
           open("CHANGELOG.md", "w").write(text[: i + len(marker)] + "\n" + bullet + text[i + len(marker):])
@@ -134,4 +131,4 @@ jobs:
           $body"
           gh pr create --base main --head "$branch" --title "BLA $ver: record the benchmark and bump the patch version" \
             --body "$pr_body"
-          [ "$failed" = 1 ] && exit 1
+          exit $failed

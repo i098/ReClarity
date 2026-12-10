@@ -37,6 +37,7 @@ jobs:
           ver="$(bun docs/benchmark/check-new.ts | sed -n 's/^latest: //p')"
           [ -f "docs/benchmark/results/bla-$ver.json" ] && exit 0
           echo "version=$ver" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
           bun add bla-agents@latest rea-agents@7.0.0
           git clone https://github.com/pktq/lasik lasik
           git -C lasik checkout be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c

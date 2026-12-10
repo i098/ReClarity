@@ -46,4 +46,4 @@ jobs:
         if: steps.has.outputs.found == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run bla-newest.yml --ref main
+        run: gh workflow run bla-newest.yml --repo "$GITHUB_REPOSITORY" --ref main

@@ -6,6 +6,11 @@ name: bla-newest
 # patch version, and opens an issue plus a PR. It does not run on a schedule itself.
 on:
   workflow_dispatch:
+    inputs:
+      branch_prefix:
+        description: Prefix of the branch that receives the record (default auto/bla)
+        required: false
+        default: auto/bla
   repository_dispatch:
     types: [bla-release]
 
@@ -17,7 +22,7 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
-  actions: write
+  statuses: write
 
 jobs:
   benchmark:
@@ -101,14 +106,21 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          branch="auto/bla-$ver"
+          branch="${{ inputs.branch_prefix || 'auto/bla' }}-$ver"
           git checkout -b "$branch"
           git add "$file" package.json skills/anti-bla/package.json CHANGELOG.md
           git commit -m "chore(bench): record BLA $ver and bump the patch version"
           git push origin "$branch"
-          # GITHUB_TOKEN pushes do not trigger ci.yml, so dispatch it explicitly on the new branch
-          # to give the PR its required typecheck and test checks.
-          gh workflow run ci.yml --ref "$branch"
+          # GITHUB_TOKEN pushes do not trigger ci.yml, and check suites from a dispatched workflow do
+          # not attach to the PR, so run the required checks here and post their statuses on the head.
+          sha="$(git rev-parse HEAD)"
+          post() { gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state="$1" -f context="$2" -f description="ReClarity $2" >/dev/null; }
+          if bun run typecheck; then post success typecheck; else post failure typecheck; exit 1; fi
+          if (cd skills/anti-bla && bun test --timeout 60000) && (cd skills/setup-clarity && bun test --timeout 60000) && (cd skills/untrusted-repo-read && bun test --timeout 60000); then
+            post success test
+          else
+            post failure test; exit 1
+          fi
           regressed="${{ steps.compare.outputs.regressed }}"
           if [ "$regressed" = "true" ]; then
             body="BLA $ver is newer than the newest recorded result and the benchmark regressed. Keep this PR open until the regression is fixed."

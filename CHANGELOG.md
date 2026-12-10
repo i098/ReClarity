@@ -4,6 +4,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.10.0 measured (`docs/benchmark/results/bla-3.10.0.json`); ReClarity restored
+  every format it restored for 3.8.0, and the patch version was bumped.
+
 - BLA 3.9.0 measured and recorded (`docs/benchmark/results/bla-3.9.0.json`): ReClarity
   restores 13 of 13 formats as for 3.8.0 (JS seeds, ASAR, Python, SQLite, WASM), with
   `bla protect` WASM still 0/10; the patch version was bumped; refs #192.

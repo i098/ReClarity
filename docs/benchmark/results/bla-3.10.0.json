@@ -249,7 +249,7 @@
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 2
+        "ms": 12
       }
     ],
     "app.bla.flutter.so": [
@@ -266,7 +266,7 @@
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 3
+        "ms": 4
       }
     ],
     "app.bla.pcap": [
@@ -299,8 +299,8 @@
       },
       {
         "arm": "reclarity",
-        "result": "changed",
-        "ms": 52
+        "result": "restored",
+        "ms": 5
       }
     ],
     "go.bla.elf": [
@@ -317,7 +317,7 @@
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 1
+        "ms": 2
       }
     ],
     "ledger.bla.py": [
@@ -350,8 +350,8 @@
       },
       {
         "arm": "reclarity",
-        "result": "unchanged",
-        "ms": 64
+        "result": "changed",
+        "ms": 244
       }
     ],
     "ledger.py314.bla.pyc": [
@@ -368,7 +368,7 @@
       {
         "arm": "reclarity",
         "result": "changed",
-        "ms": 42
+        "ms": 104
       }
     ],
     "ledger.py37.bla.pyc": [
@@ -384,8 +384,8 @@
       },
       {
         "arm": "reclarity",
-        "result": "unchanged",
-        "ms": 1
+        "result": "changed",
+        "ms": 239
       }
     ],
     "tiny.bla.beam": [
@@ -419,7 +419,7 @@
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 2
+        "ms": 3
       }
     ],
     "tiny.bla.safetensors": [
@@ -436,7 +436,7 @@
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 1
+        "ms": 3
       }
     ],
     "tiny.bla.wasm": [
@@ -453,7 +453,7 @@
       {
         "arm": "reclarity",
         "result": "restored",
-        "ms": 2
+        "ms": 3
       }
     ]
   }

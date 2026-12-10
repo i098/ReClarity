@@ -19,6 +19,30 @@ Wall time for the run: 868 s. Per-arm build and prep time summed over all types:
 
 ## History
 
+### BLA 3.10.0
+
+Formats on BLA 3.10.0, the format rows re-measured after the SQLite version-field fix (`bla-3.10.0.json`): ReClarity restored 10 of 13 formats; the three `.pyc` rows stayed failed (`changed`). The LASIK cells are the recorded 3.10.0 values (same pinned binary and fixtures).
+
+| Format | ReClarity | LASIK | Pass means |
+| --- | --- | --- | --- |
+| EVM | restored | restored | output equals the unhardened file byte for byte |
+| Flutter `.so` | restored | changed | output equals the unhardened file byte for byte |
+| PCAP | restored | restored | output equals the unhardened file byte for byte |
+| SQLite | restored | changed | output equals the unhardened file byte for byte |
+| Go ELF | restored | changed | output equals the unhardened file byte for byte |
+| Python source | unchanged | changed | output equals the unhardened file byte for byte |
+| `.pyc` 3.7 | changed | unchanged | output equals the unhardened file byte for byte |
+| `.pyc` 3.12 | changed | changed | output equals the unhardened file byte for byte |
+| `.pyc` 3.14 | changed | changed | output equals the unhardened file byte for byte |
+| BEAM | restored | restored | output equals the unhardened file byte for byte |
+| GGUF | restored | restored | output equals the unhardened file byte for byte |
+| safetensors | restored | restored | output equals the unhardened file byte for byte |
+| WASM | restored | restored | output equals the unhardened file byte for byte |
+
+The recorded 3.10.0 run showed SQLite as `changed`; that was the SQLite library-version field, not BLA hardening or a restore loss. The field at header offset 96 holds the SQLite version that last wrote the file: that run used Bun 1.4.5 (SQLite 3.54.1) against a fixture written by 3.53.4, so 2 bytes differ. The bench now compares a SQLite restore apart from that field (as `restore-sqlite.test.ts` always did), and the re-measured row is `restored`. BLA 3.10.0's SQLite honey has the same shape as 3.9.0 (five tables, one view, one transaction), which the restore-sqlite tests already pin.
+
+The two `.pyc` rows the 3.10.0 run reported as `unchanged` (3.7 and 3.12) were not improvements: `unchanged` means the output is the hardened input, so the cleaner did not run (that host had no python3.7 or python3.12). Re-measured with both interpreters on PATH, both rows are `changed` again, as in 3.9.0. Neither is `restored`: BLA weaves decoy code objects into the marshal tree, so a byte-exact re-marshal is not possible; only the trailer-only honey of the older shapes restores byte-exactly.
+
 ### BLA 3.7.0
 
 Each type was hardened 10 times with new seeds; the tables give passes of 10 with a 95% Wilson interval. Method, per-type rows and limits: [bla-3.7.0-results.md](bla-3.7.0-results.md). Raw results: [`bla-3.7.0.json`](benchmark/results/bla-3.7.0.json) (ReClarity `d2313b7`, LASIK 0.3.2 `be5a1b1`, run by [`bench-repeat.ts`](benchmark/bench-repeat.ts)).

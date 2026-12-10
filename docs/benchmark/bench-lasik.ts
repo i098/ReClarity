@@ -13,6 +13,7 @@ import { openAsar } from "../../skills/anti-bla/scripts/lib/asar.ts";
 import { TRAP } from "../../skills/anti-bla/scripts/lib/trap.ts";
 import { prepare, run } from "../../skills/anti-bla/scripts/run.ts";
 import { reaLimit } from "../../skills/anti-bla/scripts/decide.ts";
+import { sameFormatBytes } from "./compare.ts";
 
 const HERE = import.meta.dir;
 const FX = join(HERE, "fixtures");
@@ -252,7 +253,7 @@ function formatRows(): Record<string, { arm: Arm; result: "restored" | "changed"
   for (const [plain, bla] of PAIRS) {
     const want = readFileSync(join(fx, plain));
     const hardened = readFileSync(join(fx, bla));
-    const classify = (got: Buffer | undefined) => (!got ? "tool-failed" : got.equals(want) ? "restored" : got.equals(hardened) ? "unchanged" : "changed");
+    const classify = (got: Buffer | undefined) => (!got ? "tool-failed" : sameFormatBytes(got, want, plain.endsWith(".sqlite")) ? "restored" : got.equals(hardened) ? "unchanged" : "changed");
     const inDir = join(work, "fmt", bla, "in");
     rmSync(join(work, "fmt", bla), { recursive: true, force: true });
     mkdirSync(inDir, { recursive: true });

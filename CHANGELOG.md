@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.10.5 measured (`docs/benchmark/results/bla-3.10.5.json`); the patch version was bumped.
+
 - BLA 3.10.3 measured (`docs/benchmark/results/bla-3.10.3.json`); the patch version was bumped.
 
 - BLA 3.10.2 measured (`docs/benchmark/results/bla-3.10.2.json`); the patch version was bumped.

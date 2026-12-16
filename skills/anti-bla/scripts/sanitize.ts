@@ -446,16 +446,8 @@ function glueReader(root: string): (name: string) => boolean {
   return (name) => (text ??= statSync(root).isDirectory() ? read(root).join("\n") : "").includes(name);
 }
 
-/**
- * `p` with its symlinks resolved. The output does not exist yet, so the missing end of the path stays as written. A link
- * whose destination is not there yet is followed too, at most `MAX_LINKS` times as in `through`, so that a home folder not
- * made yet has one name whether HOME or the output reaches it by a link or by its own path.
- */
-export const realish = (p: string, links = 0): string => {
-  if (existsSync(p)) return realpathSync(p);
-  if (links < MAX_LINKS && look(p)?.isSymbolicLink()) return realish(resolve(dirname(p), readlinkSync(p)), links + 1);
-  return join(realish(dirname(p), links), basename(p));
-};
+/** `p` with its symlinks resolved. The output does not exist yet, so the missing end of the path stays as written. */
+export const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
 
 /** True when `p` is `dir` or in it. `join` ends a folder in one separator, also `/`, so a name that only starts like `dir` is another folder. */
 export const within = (p: string, dir: string): boolean => join(p, sep).startsWith(join(dir, sep));
@@ -477,13 +469,12 @@ function look(place: string): BigIntStats | undefined {
 }
 
 /**
- * True when the walk to the absolute path `p` meets the folder `dir` itself, and the walk stops there. Links are followed one
- * at a time, as the system does, so a link in `dir` that the walk reaches through `dir` counts even when it leads out again:
- * the target must not choose where the output lands. Places are compared by device and inode, not by name: on a
- * case-insensitive volume (the macOS default) `Repo` is `repo`, and on a case-sensitive one they stay two folders.
+ * Where the walk to the absolute path `p` leads, with a missing end as written, as the system walks it: links are followed
+ * one at a time, also one that leads nowhere yet, and a relative link text starts from the folder the link is really in, so
+ * `..` after a link leaves the folder the link led to. The walk ends with undefined after `MAX_LINKS` links or at the first
+ * place `stop` picks.
  */
-export function through(p: string, dir: string): boolean {
-  const target = lstatSync(dir, { bigint: true });
+function walk(p: string, stop: (s: BigIntStats) => boolean = () => false): string | undefined {
   const names: string[] = [];
   // An absolute path, or absolute link text, starts again at its own root: `/`, a drive such as `C:\` or a share.
   const take = (path: string) => {
@@ -498,23 +489,37 @@ export function through(p: string, dir: string): boolean {
     const next = isAbsolute(name) ? name : join(at, name);
     const s = look(next);
     if (s?.isSymbolicLink()) {
-      if (++links > MAX_LINKS) return true;
+      if (++links > MAX_LINKS) return undefined;
       take(readlinkSync(next));
       continue;
     }
-    if (s && s.dev === target.dev && s.ino === target.ino) return true;
+    if (s && stop(s)) return undefined;
     at = next;
   }
-  return false;
+  return at;
 }
 
 /**
- * True when the resolved path `p` is the home folder by any name: as in `through`, a place is known by device and inode, so a
- * bind mount counts. A home folder that is not there yet has no inode, so its resolved name counts too: the copy would make it.
+ * True when the walk to the absolute path `p` meets the folder `dir` itself, and the walk stops there. A link in `dir` that
+ * the walk reaches through `dir` counts even when it leads out again: the target must not choose where the output lands.
+ * Places are compared by device and inode, not by name: on a case-insensitive volume (the macOS default) `Repo` is `repo`,
+ * and on a case-sensitive one they stay two folders.
+ */
+export function through(p: string, dir: string): boolean {
+  const target = lstatSync(dir, { bigint: true });
+  return walk(p, (s) => s.dev === target.dev && s.ino === target.ino) === undefined;
+}
+
+/**
+ * True when the absolute path `p` is the home folder by any name: as in `through`, a place is known by device and inode, so a
+ * bind mount counts. A home folder that is not there yet has no inode, so the place its walk leads to counts instead, since the
+ * copy would make it. The walk only decides this refusal: the copy still goes to `p` as `realish` gave it.
  */
 function isHome(p: string): boolean {
   const [at, home] = [p, homedir()].map((x) => statSync(x, { bigint: true, throwIfNoEntry: false }));
-  return p === realish(resolve(homedir())) || (!!at && !!home && at.dev === home.dev && at.ino === home.ino);
+  if (at && home) return at.dev === home.dev && at.ino === home.ino;
+  const place = walk(p);
+  return place !== undefined && place === walk(resolve(homedir()));
 }
 
 export function sanitize(target: string, out: string): SanitizeReport {

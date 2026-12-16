@@ -341,16 +341,21 @@ console.log(JSON.stringify(outs.map((out) => {
   });
 
   // A home folder that is not there yet has no inode to compare, and the copy would make it. HOME or the output may reach it
-  // by a link that leads nowhere yet. Another new folder is written.
+  // by a link that leads nowhere yet, also one whose text `../gone` sits behind a link to its folder: `away/sub-link/h` is
+  // `gone`, where reading `..` as text would give `away/gone`. Another new folder is written.
   test("a home folder that is not there yet is refused as the output, also through a link to it, for a folder or a file target, and is not made", () => {
-    const { root, proj } = homeTree();
+    const { root, proj, away } = homeTree();
     const gone = join(root, "gone");
-    const [link, relLink] = [join(root, "gone-link"), join(root, "gone-rel")];
+    const [link, relLink, linkedParent] = [join(root, "gone-link"), join(root, "gone-rel"), join(away, "sub-link", "h")];
     symlinkSync(gone, link);
     symlinkSync("gone", relLink);
-    const outs = [gone, `${gone}/`, link, relLink];
-    const got = [gone, link, relLink].flatMap((HOME) => [proj, join(proj, "main.js")].flatMap((target) => homeOutcomes(target, gone, HOME, outs)));
-    expect(got).toEqual(Array(3 * 2 * outs.length).fill(refused));
+    mkdirSync(join(root, "sub"));
+    symlinkSync("../gone", join(root, "sub", "h"));
+    symlinkSync(join(root, "sub"), join(away, "sub-link"));
+    const outs = [gone, `${gone}/`, link, relLink, linkedParent];
+    const homes = [gone, link, relLink, linkedParent];
+    const got = homes.flatMap((HOME) => [proj, join(proj, "main.js")].flatMap((target) => homeOutcomes(target, gone, HOME, outs)));
+    expect(got).toEqual(Array(homes.length * 2 * outs.length).fill(refused));
     expect(homeOutcomes(proj, gone, link, [join(root, "other")])).toEqual([written]);
   });
 

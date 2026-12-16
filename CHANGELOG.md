@@ -5,7 +5,6 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 ## [Unreleased]
 
 - `sanitize.ts`: the home folder is refused as the output folder, also when the output is a link or a chain of links to it, another name of it such as a bind mount, or a home folder that is not there yet. Before, a target outside the home folder was copied straight into it, so a file in the target such as `.bashrc` or `.ssh/authorized_keys` overwrote the user's file of the same name. A folder inside the home folder is still a valid output.
-- `sanitize.ts` and `untrusted-repo-read/isolate.ts`: an output that is a link to a folder that is not there yet is checked and written as that folder. Before, the checks judged the link's own name and the write then stopped with an error.
 
 - `coverage.ts` and `runtime-guard.ts`: a `node` from a Nix store runs in the sandbox, with the store paths it needs at run time mounted read-only and no other part of the store. Before, bwrap could not start it, so coverage, the runtime guard and key 2 failed on Nix hosts. When `nix-store` cannot answer, the sandbox mounts at most the interpreter's own store path, for `python3` too; before, an interpreter at the top of a store path took the whole store.
 - Tests: the coverage.py tarpit tests pass on a host whose `python3` is only in `/usr/local/bin`.

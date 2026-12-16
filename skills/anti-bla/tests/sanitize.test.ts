@@ -340,10 +340,11 @@ console.log(JSON.stringify(outs.map((out) => {
     });
   });
 
-  // A home folder that is not there yet has no inode to compare, and the copy would make it. HOME or the output may reach it
-  // by a link that leads nowhere yet, also one whose text `../gone` sits behind a link to its folder: `away/sub-link/h` is
-  // `gone`, where reading `..` as text would give `away/gone`. HOME may also hold that `..` itself. Another new folder is
-  // written.
+  // A home folder that is not there yet is compared once the output is made, so HOME may reach it by a link that leads
+  // nowhere yet, also one whose text `../gone` sits behind a link to its folder (`away/sub-link/h` is `gone`, where reading
+  // `..` as text would give `away/gone`), or hold that `..` itself. An output that is such a link stops with the system's
+  // error, as an output link to any missing folder does. The folders made for a refused output are removed, also the
+  // missing folder above it. Another new folder is written.
   test("a home folder that is not there yet is refused as the output, also through a link to it, for a folder or a file target, and is not made", () => {
     const { root, proj, away } = homeTree();
     const gone = join(root, "gone");
@@ -354,10 +355,22 @@ console.log(JSON.stringify(outs.map((out) => {
     symlinkSync("../gone", join(root, "sub", "h"));
     symlinkSync(join(root, "sub"), join(away, "sub-link"));
     const outs = [gone, `${gone}/`, link, relLink, linkedParent];
+    const exists = (at: string) => ({ outcome: `EEXIST: file already exists, mkdir '${at}'`, home: "untouched", copy: "none" });
+    const want = [refused, refused, exists(link), exists(relLink), exists(join(root, "sub", "h"))];
     const homes = [gone, link, relLink, linkedParent, `${join(away, "sub-link")}/../gone`];
-    const got = homes.flatMap((HOME) => [proj, join(proj, "main.js")].flatMap((target) => homeOutcomes(target, gone, HOME, outs)));
-    expect(got).toEqual(Array(homes.length * 2 * outs.length).fill(refused));
+    const got = homes.flatMap((HOME) => [proj, join(proj, "main.js")].map((target) => ({ HOME, target, got: homeOutcomes(target, gone, HOME, outs) })));
+    expect(got).toEqual(homes.flatMap((HOME) => [proj, join(proj, "main.js")].map((target) => ({ HOME, target, got: want }))));
     expect(homeOutcomes(proj, gone, link, [join(root, "other")])).toEqual([written]);
+    const deep = join(root, "deep", "gone");
+    expect({ got: homeOutcomes(proj, deep, deep, [deep]), deep: existsSync(join(root, "deep")) }).toEqual({ got: [refused], deep: false });
+  });
+
+  // On a case-insensitive volume, as the macOS default is, a home folder not there yet is also named with other capital
+  // letters, which only the system can tell. A folder of another name is written.
+  test.skipIf(!caseless)("a home folder that is not there yet is refused as the output under other capital letters", () => {
+    const { root, proj } = homeTree();
+    const HOME = join(root, "Gone");
+    expect(homeOutcomes(proj, HOME, HOME, [join(root, "gone"), join(root, "GONE"), join(root, "other")])).toEqual([refused, refused, written]);
   });
 
   // On a case-insensitive volume `HOME` is `home`. A case-sensitive volume gets the same second name with a bind mount of

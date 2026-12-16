@@ -4,7 +4,7 @@
 // files, and clean the data formats (SQLite, models, PCAP, EVM, Dart pools). The original is never written.
 // Code is never deleted here: logic that only looks like a decoy is handled by coverage.ts ("not run").
 // The one exception is a .pyc: BLA's woven decoy code objects are provably unused there (nothing points at them), so they go. So is a tarpit that bytecode shows no one reads (lib/pycclean.py).
-import { type BigIntStats, copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
+import { type BigIntStats, copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmdirSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
@@ -469,12 +469,13 @@ function look(place: string): BigIntStats | undefined {
 }
 
 /**
- * Where the walk to the absolute path `p` leads, with a missing end as written, as the system walks it: links are followed
- * one at a time, also one that leads nowhere yet, and a relative link text starts from the folder the link is really in, so
- * `..` after a link leaves the folder the link led to. The walk ends with undefined after `MAX_LINKS` links or at the first
- * place `stop` picks.
+ * True when the walk to the absolute path `p` meets the folder `dir` itself, and the walk stops there. Links are followed one
+ * at a time, as the system does, so a link in `dir` that the walk reaches through `dir` counts even when it leads out again:
+ * the target must not choose where the output lands. Places are compared by device and inode, not by name: on a
+ * case-insensitive volume (the macOS default) `Repo` is `repo`, and on a case-sensitive one they stay two folders.
  */
-function walk(p: string, stop: (s: BigIntStats) => boolean = () => false): string | undefined {
+export function through(p: string, dir: string): boolean {
+  const target = lstatSync(dir, { bigint: true });
   const names: string[] = [];
   // An absolute path, or absolute link text, starts again at its own root: `/`, a drive such as `C:\` or a share.
   const take = (path: string) => {
@@ -489,49 +490,23 @@ function walk(p: string, stop: (s: BigIntStats) => boolean = () => false): strin
     const next = isAbsolute(name) ? name : join(at, name);
     const s = look(next);
     if (s?.isSymbolicLink()) {
-      if (++links > MAX_LINKS) return undefined;
+      if (++links > MAX_LINKS) return true;
       take(readlinkSync(next));
       continue;
     }
-    if (s && stop(s)) return undefined;
+    if (s && s.dev === target.dev && s.ino === target.ino) return true;
     at = next;
   }
-  return at;
+  return false;
 }
 
-/**
- * True when the walk to the absolute path `p` meets the folder `dir` itself, and the walk stops there. A link in `dir` that
- * the walk reaches through `dir` counts even when it leads out again: the target must not choose where the output lands.
- * Places are compared by device and inode, not by name: on a case-insensitive volume (the macOS default) `Repo` is `repo`,
- * and on a case-sensitive one they stay two folders.
- */
-export function through(p: string, dir: string): boolean {
-  const target = lstatSync(dir, { bigint: true });
-  return walk(p, (s) => s.dev === target.dev && s.ino === target.ino) === undefined;
-}
-
-/**
- * Where the walk to the absolute path `p` leads: the device and inode of the last place on it that is there, and the names
- * after it, which are not there yet. As in `through`, a place is known by device and inode, so a bind mount counts, also of
- * a folder that would hold a place not made yet. Undefined after `MAX_LINKS` links.
- */
-function place(p: string): string | undefined {
-  for (let at = walk(p), rest = ""; at !== undefined; rest = join(basename(at), rest), at = dirname(at)) {
-    const s = look(at);
-    if (s) return `${s.dev}:${s.ino}:${rest}`;
-  }
-  return undefined;
-}
-
-/**
- * True when the absolute path `p` is the home folder by any name, also before the copy would make it. HOME is walked as
- * written, since the system follows a link in it before the `..` after it, which `resolve` would drop. Only this refusal
- * walks: the copy still goes to `p` as `realish` gave it.
- */
-function isHome(p: string): boolean {
+/** True when the folder `o` is the home folder, compared by device and inode. A home that cannot be reached is not `o`. */
+function isHome(o: string): boolean {
   const home = homedir();
-  const here = place(p);
-  return here !== undefined && here === place(isAbsolute(home) ? home : process.cwd() + sep + home);
+  if (!existsSync(home)) return false;
+  const a = statSync(o, { bigint: true });
+  const b = statSync(home, { bigint: true });
+  return a.dev === b.dev && a.ino === b.ino;
 }
 
 export function sanitize(target: string, out: string): SanitizeReport {
@@ -539,7 +514,13 @@ export function sanitize(target: string, out: string): SanitizeReport {
   // resolved one time: the folder that is checked is the folder the copy goes to, also when a link changes in between
   const o = realish(resolve(out));
   if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
-  if (isHome(o)) throw new Error("refusing: output must not be the home folder");
+  // The output is made before it is compared with the home folder, so the system decides every name of home: a link, a
+  // bind mount, other capital letters on a case-insensitive volume, also of a home folder that is not there yet.
+  const made = mkdirSync(o, { recursive: true });
+  if (isHome(o)) {
+    for (let d = o; made !== undefined && within(d, made); d = dirname(d)) rmdirSync(d);
+    throw new Error("refusing: output must not be the home folder");
+  }
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

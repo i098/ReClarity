@@ -19,9 +19,7 @@ const unquote = (m: RegExpMatchArray): string => m[1] ?? m[2] ?? m[3] ?? "";
 const args = (s: string): string[] => [...s.matchAll(ARG)].map(unquote);
 /** Destination of `cp`/`install`: the `-t` value, else the last argument that is not a flag. */
 function copyDest(part: string): string | undefined {
-  const rest = part.match(COPY)?.[1];
-  if (rest === undefined) return undefined;
-  const a = args(rest);
+  const a = args(part.match(COPY)?.[1] ?? "");
   const t = a.findIndex((x) => x === "-t" || x === "--target-directory");
   return t >= 0 ? a[t + 1] : a.filter((x) => !x.startsWith("-")).at(-1);
 }
@@ -64,8 +62,7 @@ if (SHELL.has(tool)) {
   for (const part of String(input.command ?? "").split(/&&|\|\||[;|\n]/)) {
     // A target is named as written, or by any path whose place is in it: the project has a real path and one through each link to it.
     const words = paths(part);
-    const only = (t: string) => ({ ...cfg, targets: [t] });
-    const named = cfg.targets.find((t) => new RegExp(String.raw`(?:^|[\s'"=<>(])(?:\./)?(?:${alt[t]})(?=[/\s'"]|$)`).test(part) || words.some((w) => inTarget(w, only(t), dir)));
+    const named = cfg.targets.find((t) => new RegExp(String.raw`(?:^|[\s'"=<>(])(?:\./)?(?:${alt[t]})(?=[/\s'"]|$)`).test(part) || words.some((w) => inTarget(w, { ...cfg, targets: [t] }, dir)));
     if (!named) continue;
     const e = `(?:${alt[named]})`;
     const dest = copyDest(part);

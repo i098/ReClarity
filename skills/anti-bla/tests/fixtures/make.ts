@@ -1,7 +1,7 @@
 // Hand-made, scaled-down copies of the BLA 3.1.0 shapes that are too big to commit
 // (a real bankrupt ASAR is 17 MiB, a real fused binary 1.1 MiB). Shapes were read from a
 // real `bla protect --intensity bankrupt` run; see references/signatures.md.
-import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { buildAsar } from "../../scripts/lib/asar.ts";
 import { SENTINEL } from "../../scripts/lib/fuses.ts";
@@ -11,6 +11,13 @@ export const readFixture = (name: string): Buffer => readFileSync(join(FIXTURES,
 
 /** False where bwrap is missing, and where it is installed but the host does not let it start a sandbox. */
 export const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
+
+/** Every Nix store path `exe` needs at run time, asked of nix-store here rather than through the code under test; [] without nix-store or outside the store. */
+export function nixClosureOf(exe: string): string[] {
+  const nixStore = Bun.which("nix-store");
+  if (!nixStore) return [];
+  return Bun.spawnSync([nixStore, "--query", "--requisites", realpathSync(exe)], { stdout: "pipe", stderr: "ignore" }).stdout.toString().split("\n").filter(Boolean);
+}
 
 /** A shell command that stands in for REA: it prints one real record of REA 6.10.1 (the fixtures of rea-record.test.ts), then exits with `code`. */
 export const reaPrinting = (name: string, code = 0): string => `cat '${join(FIXTURES, "rea-record", name).replaceAll("'", "'\\''")}'; exit ${code}`;

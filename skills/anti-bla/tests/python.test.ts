@@ -8,11 +8,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { coverage, quarantineCopy } from "../scripts/coverage.ts";
 import { PYC_STEMS } from "../scripts/lib/pytarpit.ts";
-import { cleanPyc, pycMagic, pythonForMagic } from "../scripts/lib/pybox.ts";
+import { cleanPyc, coverageVenv, pycMagic, pythonForMagic } from "../scripts/lib/pybox.ts";
 import { prepare } from "../scripts/run.ts";
 import { sanitize } from "../scripts/sanitize.ts";
 import { scan } from "../scripts/scan.ts";
-import { FIXTURES, readFixture } from "./fixtures/make.ts";
+import { FIXTURES, nixClosureOf, readFixture } from "./fixtures/make.ts";
 
 const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-py-"));
@@ -122,9 +122,9 @@ describe.skipIf(!sandboxWorks)("coverage.py tarpit", () => {
     process.env.ANTI_BLA_TEST_SECRET = "leak";
     const secret = join(tmp, "py-secret.txt");
     writeFileSync(secret, "s3cret");
-    // Bun's own file lies outside the interpreter's tree and, on a Nix host, outside its store closure.
-    const bun = realpathSync(process.execPath);
-    const unseen = bun.startsWith("/usr/") ? "" : bun;
+    // Of the Nix store, the target sees only the interpreter's runtime closure, and every mount there or holding the
+    // venv's python or the interpreter is read-only: checked on every mount the sandbox shows.
+    const closure = nixClosureOf(join(realpathSync(coverageVenv()), "bin", "python"));
     const app = pyDir("jail", {
       "main.py": `import os, socket, sys
 leaked = 0
@@ -138,10 +138,11 @@ except OSError: pass
 try:
     socket.create_connection(("1.1.1.1", 80), timeout=1); leaked |= 8
 except OSError: pass
-try:
-    open(os.path.join(os.path.dirname(sys.executable), "x"), "w"); leaked |= 16
-except OSError: pass
-if ${JSON.stringify(unseen)} and os.path.exists(${JSON.stringify(unseen)}): leaked |= 32
+mounts = [(f[4], "ro" in f[5].split(",")) for f in (l.split() for l in open("/proc/self/mountinfo"))]
+within = lambda p, root: p == root or p.startswith(root.rstrip("/") + "/")
+for exe in (sys.executable, os.path.realpath(sys.executable)):
+    if not max((m for m in mounts if within(exe, m[0])), key=lambda m: len(m[0]))[1]: leaked |= 16
+if any(within(p, "/nix/store") and not (ro and any(within(p, c) for c in ${JSON.stringify(closure)})) for p, ro in mounts): leaked |= 32
 sys.exit(leaked)
 `,
     });

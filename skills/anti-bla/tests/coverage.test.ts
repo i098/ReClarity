@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { coverage, quarantineCopy } from "../scripts/coverage.ts";
+import { coverage, quarantineCopy, sandboxBase } from "../scripts/coverage.ts";
 import { fixtureTargets } from "../scripts/guard.ts";
+import { nixClosureOf } from "./fixtures/make.ts";
 
 const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-covtest-"));
@@ -49,9 +50,6 @@ describe.skipIf(!sandboxWorks)("coverage", () => {
     process.env.ANTI_BLA_TEST_SECRET = "leak";
     const secret = join(tmp, "secret.txt"); // outside the app dir, like a file in the user's home
     writeFileSync(secret, "s3cret");
-    // Bun's own file lies outside node's tree and, on a Nix host, outside node's store closure.
-    const bun = realpathSync(process.execPath);
-    const unseen = bun.startsWith("/usr/") ? "" : bun;
     const f = app(
       "jail",
       `const fs = require("fs");
@@ -60,14 +58,28 @@ if (process.env.ANTI_BLA_TEST_SECRET) leaked |= 1;
 try { fs.readFileSync(${JSON.stringify(secret)}); leaked |= 2; } catch {}
 try { fs.writeFileSync("/app/x", "x"); leaked |= 4; } catch {}
 if (Object.values(require("os").networkInterfaces()).flat().some((i) => i && !i.internal)) leaked |= 8;
-try { fs.writeFileSync(require("path").dirname(process.execPath) + "/x", "x"); leaked |= 16; } catch {}
-if (${JSON.stringify(unseen)} && fs.existsSync(${JSON.stringify(unseen)})) leaked |= 32;
 process.exit(leaked);
 `,
     );
     const r = coverage(f);
     delete process.env.ANTI_BLA_TEST_SECRET;
     expect(r.exitCode).toBe(0);
+  });
+
+  // Rule, from the read-only, closure-only isolation the Python sandbox has: of the Nix store, the node sandbox shows
+  // only node's runtime closure, and every mount there or holding node is read-only. Bounded check: every mount the
+  // sandbox shows on this host, against the closure nix-store gives for this host's node.
+  test("the node sandbox shows only node's own Nix closure, all read-only", () => {
+    const { node, args } = sandboxBase();
+    const r = Bun.spawnSync(["bwrap", ...args, "--proc", "/proc", node, "-e", "process.stdout.write(require('fs').readFileSync('/proc/self/mountinfo', 'utf8'))"], { stdout: "pipe" });
+    expect(r.exitCode).toBe(0);
+    const mounts = r.stdout.toString().trim().split("\n").map((l) => l.split(" ")).map((f) => ({ point: f[4]!, ro: f[5]!.split(",").includes("ro") }));
+    const within = (p: string, root: string): boolean => p === root || p.startsWith(`${root.replace(/\/$/, "")}/`);
+    const closure = nixClosureOf(node);
+    const store = mounts.filter((m) => within(m.point, "/nix/store"));
+    expect(store.filter((m) => !closure.some((c) => within(m.point, c))).map((m) => m.point)).toEqual([]);
+    const holder = mounts.filter((m) => within(node, m.point)).sort((a, b) => b.point.length - a.point.length)[0]!;
+    expect([...store, holder].filter((m) => !m.ro).map((m) => m.point)).toEqual([]);
   });
 
   test("coverage files the target plants are ignored: a link to valid coverage JSON cannot mark a decoy as run", () => {

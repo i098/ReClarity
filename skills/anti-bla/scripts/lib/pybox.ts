@@ -19,11 +19,40 @@ function baseArgs(): string[] {
   return a;
 }
 
-/** Bind the tree an interpreter lives in, unless /usr already holds it. */
+/** Every store path a Nix-built file needs at run time; undefined without nix-store or outside the store. */
+function nixClosure(real: string): string[] | undefined {
+  const nixStore = Bun.which("nix-store");
+  if (!nixStore) return undefined;
+  const r = Bun.spawnSync([nixStore, "--query", "--requisites", real], { stdout: "pipe", stderr: "ignore" });
+  return r.exitCode === 0 ? r.stdout.toString().split("\n").filter(Boolean) : undefined;
+}
+
+// cleanPyc asks once per .pyc, and a bundle can hold thousands: nix-store runs once per interpreter.
+const bindsCache = new Map<string, string[]>();
+
+/**
+ * Bind the tree an interpreter lives in, unless /usr already holds it. A Nix interpreter's ELF loader and libraries
+ * live in other store paths, so it gets its runtime closure, read-only, and never the whole store.
+ */
 function interpreterBinds(python: string): string[] {
   const real = realpathSync(python);
-  const root = dirname(dirname(real));
-  return real.startsWith("/usr/") ? [] : ["--ro-bind", root, root];
+  if (real.startsWith("/usr/")) return [];
+  if (!bindsCache.has(real)) {
+    const roots = nixClosure(real) ?? [dirname(dirname(real))];
+    bindsCache.set(real, roots.flatMap((p) => ["--ro-bind", p, p]));
+  }
+  return bindsCache.get(real)!;
+}
+
+/**
+ * Bind a venv at its host path with bin/python linked straight to the interpreter. The venv's own links can pass
+ * through folders the sandbox leaves out, such as /run/current-system on NixOS. Python finds the venv from the
+ * unresolved path, so the new link keeps it a venv.
+ */
+function venvBinds(venv: string): string[] {
+  const bin = join(venv, "bin");
+  const py = join(bin, "python");
+  return [...interpreterBinds(py), "--ro-bind", venv, venv, "--tmpfs", bin, "--symlink", realpathSync(py), py, "--remount-ro", bin];
 }
 
 export interface BoxResult {
@@ -82,11 +111,10 @@ export interface PyRun {
 /** Run `entry` (or `driver`, which gets ANTI_BLA_TARGET) under coverage.py inside the sandbox; then turn the data file into JSON in a second sandbox, so the host never opens a file the target wrote. */
 export function runUnderCoveragePy(app: string, entry: string, driver: string | undefined, timeoutSec: number): PyRun {
   const venv = realpathSync(coverageVenv());
-  const venvPy = join(venv, "bin", "python");
   const cov = mkdtempSync(join(tmpdir(), "antibla-pycov-"));
   try {
     const env = ["--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/tmp", "--setenv", "PYTHONDONTWRITEBYTECODE", "1", "--setenv", "PYTHONHASHSEED", "0", "--setenv", "ANTI_BLA_TARGET", `${SANDBOX_APP}/${entry}`];
-    const mounts = [...baseArgs(), ...interpreterBinds(venvPy), "--ro-bind", venv, venv, "--ro-bind", app, SANDBOX_APP, "--bind", cov, "/cov", ...(driver ? ["--ro-bind", driver, "/driver.py"] : []), ...env, "--chdir", SANDBOX_APP];
+    const mounts = [...baseArgs(), ...venvBinds(venv), "--ro-bind", app, SANDBOX_APP, "--bind", cov, "/cov", ...(driver ? ["--ro-bind", driver, "/driver.py"] : []), ...env, "--chdir", SANDBOX_APP];
     const data = ["--data-file=/cov/.coverage"];
     const run = box([...mounts, join(venv, "bin", "python"), "-m", "coverage", "run", ...data, `--source=${SANDBOX_APP}`, driver ? "/driver.py" : `${SANDBOX_APP}/${entry}`], timeoutSec);
     const executed = new Map<string, Set<number>>();
@@ -186,7 +214,7 @@ export function extractBundle(src: string): BundleOutcome {
   const py = join(venv, "bin", "python");
   const out = mkdtempSync(join(tmpdir(), "antibla-pyx-"));
   const cleanup = (): void => rmSync(out, { recursive: true, force: true });
-  const r = box([...baseArgs(), ...interpreterBinds(py), "--ro-bind", venv, venv, "--ro-bind", src, "/bundle", "--bind", out, "/out", "--chdir", "/out", "--setenv", "PATH", "/usr/bin:/bin", py, "-I", "-m", "pyinstxtractor_ng", "/bundle"], 120);
+  const r = box([...baseArgs(), ...venvBinds(venv), "--ro-bind", src, "/bundle", "--bind", out, "/out", "--chdir", "/out", "--setenv", "PATH", "/usr/bin:/bin", py, "-I", "-m", "pyinstxtractor_ng", "/bundle"], 120);
   const dir = join(out, "bundle_extracted");
   if (r.exitCode !== 0 || !existsSync(dir) || !readdirSync(dir).length) {
     cleanup();

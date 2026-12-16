@@ -5,6 +5,7 @@
 // Code is never deleted here: logic that only looks like a decoy is handled by coverage.ts ("not run").
 // The one exception is a .pyc: BLA's woven decoy code objects are provably unused there (nothing points at them), so they go. So is a tarpit that bytecode shows no one reads (lib/pycclean.py).
 import { type BigIntStats, copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { cleanApk, findDartDecoys, zeroDecoys } from "./lib/dart.ts";
@@ -499,11 +500,18 @@ export function through(p: string, dir: string): boolean {
   return false;
 }
 
+/** True when `p` is the home folder by any name: as in `through`, a place is known by device and inode, so a bind mount counts. */
+function isHome(p: string): boolean {
+  const [at, home] = [p, homedir()].map((x) => statSync(x, { bigint: true, throwIfNoEntry: false }));
+  return !!at && !!home && at.dev === home.dev && at.ino === home.ino;
+}
+
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);
   // resolved one time: the folder that is checked is the folder the copy goes to, also when a link changes in between
   const o = realish(resolve(out));
   if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
+  if (isHome(o)) throw new Error("refusing: output must not be the home folder");
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- `sanitize.ts`: the home folder is refused as the output folder, also when the output is a link or a chain of links to it, or another name of it such as a bind mount. Before, a target outside the home folder was copied straight into it, so a `.bashrc` or `.ssh` folder in the target replaced the user's own. A new folder inside the home folder is still a valid output.
+
 - `sanitize.ts` and `untrusted-repo-read/isolate.ts`: an output folder is refused also when a chain of links passes through the target on the way to it, such as a link outside the target that leads to a link inside it, which leads out again. The target is known by its device and inode, so another case of its name on a case-insensitive volume counts too, and a link that cannot be read stops the check. Before, the check resolved each folder in one step and never saw the link inside the target, so the target chose where the copy or the view was written.
 
 - `setup-clarity` guard: a shell command that writes into or runs a target is blocked also when it names the target by the project's other path, the real one or one through a symlink, and when the path is quoted and holds a space. Before, the guard found a target only by its plain name and by the absolute path the installer wrote.

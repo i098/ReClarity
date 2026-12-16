@@ -446,12 +446,12 @@ function glueReader(root: string): (name: string) => boolean {
 }
 
 /** `p` with its symlinks resolved. The output does not exist yet, so the missing end of the path stays as written. */
-const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
+export const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
 
 /** True when `p` is `dir` or in it. `join` ends a folder in one separator, also `/`, so a name that only starts like `dir` is another folder. */
-const within = (p: string, dir: string): boolean => join(p, sep).startsWith(join(dir, sep));
+export const within = (p: string, dir: string): boolean => join(p, sep).startsWith(join(dir, sep));
 /** True when `p` or a folder on the way to it is within `dir`: a link in `dir` can lead out of it, and a target's links are never followed. */
-const through = (p: string, dir: string): boolean => within(realish(p), dir) || (p !== dirname(p) && through(dirname(p), dir));
+export const through = (p: string, dir: string): boolean => within(realish(p), dir) || (p !== dirname(p) && through(dirname(p), dir));
 
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);

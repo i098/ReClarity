@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- `untrusted-repo-read/isolate.ts`: `/`, the home folder and an output reached through the repository are refused as the output folder, also by a link to them. Before, a link in the repository that led out of it let the view be written where that link led, and `/` or the home folder took a loose `view` folder and `isolation.json`.
+
 - BLA 3.10.11 measured (`docs/benchmark/results/bla-3.10.11.json`); the patch version was bumped.
 
 - `sanitize.ts`: an output folder inside the target is refused also when one of the two paths goes through a symlink (on macOS, `/tmp` and `/var` are links), and so are `/` and a path that leaves the target again by a link in it. Before, the copy went into the target and repeated until the path was too long, or replaced files where that link led.

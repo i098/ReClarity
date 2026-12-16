@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { CapExceeded, isolate } from "../scripts/isolate.ts";
+import { CapExceeded, isolate, outputFor } from "../scripts/isolate.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "isolate-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -53,6 +53,53 @@ test("refuses output inside the target and the cap stops with nothing written", 
   writeFileSync(join(many, "big.js"), Array.from({ length: 51 }, () => `// ${PLANT}\n`).join(""));
   expect(() => isolate(many, join(tmp, "capout"))).toThrow(CapExceeded);
   expect(() => readFileSync(join(tmp, "capout", "isolation.json"))).toThrow();
+});
+
+// SKILL.md rule 3: "<out> must be outside the repo. The original is never written." Each place is tried by every name it has,
+// so a link the repository holds, or a link to the repository, changes no answer.
+test("an output in, around or through the repository is refused by every spelling, and nothing is written", () => {
+  const real = join(tmp, "place");
+  mkdirSync(join(real, "proj", "sub"), { recursive: true });
+  writeFileSync(join(real, "proj", "main.js"), "1");
+  mkdirSync(join(real, "sibling"));
+  symlinkSync(join(real, "sibling"), join(real, "proj", "way-out"));
+  symlinkSync(real, join(tmp, "place-link"));
+  symlinkSync(join(real, "proj"), join(tmp, "proj-link"));
+  symlinkSync(join(real, "proj", "sub"), join(real, "way-in"));
+  const spellings = (rel: string): string[] => [`${real}/${rel}`, `${tmp}/place-link/${rel}`, ...(/^proj(\/|$)/.test(rel) ? [`${tmp}/proj-link${rel.slice("proj".length)}`] : [])];
+  const outcome = (target: string, out: string): string => {
+    try {
+      isolate(target, out);
+      return "written";
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  const refusal = "refusing: output must be outside the target and not contain it";
+  const outs = ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/way-out", "proj/way-out/new", "way-in", "."];
+  const cases = outs.flatMap((o) => spellings("proj").flatMap((target) => spellings(o).map((out) => ({ target, out, want: refusal }))));
+  expect(cases.map((c) => ({ ...c, want: outcome(c.target, c.out) }))).toEqual(cases);
+  expect(readdirSync(join(real, "proj")).sort()).toEqual(["main.js", "sub", "way-out"]);
+  expect(readdirSync(join(real, "proj", "sub"))).toEqual([]);
+  expect(readdirSync(join(real, "sibling"))).toEqual([]);
+  expect(outcome(join(real, "proj"), join(tmp, "place-out"))).toBe("written");
+});
+
+// `/` and the home folder are only given to the path check, never to a run: a build that accepts them would write there.
+test("/, the home folder and a link to either are refused as the output", () => {
+  const repo = realpathSync(fixture("repo4"));
+  symlinkSync("/", join(tmp, "root-link"));
+  symlinkSync(homedir(), join(tmp, "home-link"));
+  const outcome = (out: string): string => {
+    try {
+      return `accepted ${outputFor(repo, out)}`;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  const refusal = "refusing: output must not be / or the home folder";
+  const outs = ["/", homedir(), join(tmp, "root-link"), join(tmp, "home-link")];
+  expect(outs.map((o) => ({ out: o, got: outcome(o) }))).toEqual(outs.map((o) => ({ out: o, got: refusal })));
 });
 
 test("CLI never prints span text", () => {

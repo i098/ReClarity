@@ -4,7 +4,7 @@
 // files, and clean the data formats (SQLite, models, PCAP, EVM, Dart pools). The original is never written.
 // Code is never deleted here: logic that only looks like a decoy is handled by coverage.ts ("not run").
 // The one exception is a .pyc: BLA's woven decoy code objects are provably unused there (nothing points at them), so they go. So is a tarpit that bytecode shows no one reads (lib/pycclean.py).
-import { copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
+import { type BigIntStats, copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { cleanApk, findDartDecoys, zeroDecoys } from "./lib/dart.ts";
@@ -454,6 +454,20 @@ export const within = (p: string, dir: string): boolean => join(p, sep).startsWi
 const MAX_LINKS = 40;
 
 /**
+ * `place` as lstat sees it, or undefined when it is not there yet: such a name stays as written, as in `realish`.
+ * Any other error stops the check, since the place may be a link that could not be read.
+ */
+function look(place: string): BigIntStats | undefined {
+  try {
+    return lstatSync(place, { bigint: true });
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+    throw e;
+  }
+}
+
+/**
  * True when the way to the absolute path `p` meets the folder `dir`, as every way to a place in `dir` does.
  * Links are followed one at a time, as the system does, so a link in `dir` that leads out again counts: the target must not
  * choose where the output lands. The walk stops at `dir`, so a target's links are never followed.
@@ -474,23 +488,14 @@ export function through(p: string, dir: string): boolean {
   for (let links = 0; names.length; ) {
     const name = names.pop()!;
     const next = isAbsolute(name) ? name : join(at, name);
-    let to: string;
-    try {
-      to = readlinkSync(next);
-    } catch (e) {
-      const code = (e as NodeJS.ErrnoException).code;
-      // Not a link (EINVAL), or a name not there yet that stays as written, as in `realish` (ENOENT, ENOTDIR). Any other
-      // error stops the check: the place may be a link that could not be read.
-      if (code !== "EINVAL" && code !== "ENOENT" && code !== "ENOTDIR") throw e;
-      if (code === "EINVAL") {
-        const s = lstatSync(next, { bigint: true });
-        if (s.dev === target.dev && s.ino === target.ino) return true;
-      }
-      at = next;
+    const s = look(next);
+    if (s?.isSymbolicLink()) {
+      if (++links > MAX_LINKS) return true;
+      take(readlinkSync(next));
       continue;
     }
-    if (++links > MAX_LINKS) return true;
-    take(to);
+    if (s && s.dev === target.dev && s.ino === target.ino) return true;
+    at = next;
   }
   return false;
 }

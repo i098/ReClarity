@@ -35,3 +35,64 @@ jobs:
         working-directory: skills/setup-clarity
       - run: bun test --timeout 60000
         working-directory: skills/untrusted-repo-read
+
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FALLOW_UPDATE_CHECK: "off"
+      DO_NOT_TRACK: "1"
+      SENTRUX_SKIP_GRAMMAR_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: skills/anti-bla
+      - name: Resolve base ref
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_REF" ]; then
+            base="origin/$PR_BASE_REF"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] && git rev-parse --verify "${PUSH_BEFORE}^{commit}" >/dev/null 2>&1; then
+            base="$PUSH_BEFORE"
+          else
+            base="HEAD~1"
+          fi
+          echo "BASE_REF=$base" >> "$GITHUB_ENV"
+      - name: Fallow audit (new faults only)
+        run: bunx fallow audit --base "$BASE_REF"
+      - name: Install Ratchet 0.3.0
+        shell: bash
+        run: |
+          url=https://github.com/itsthecsguy/ratchet/releases/download/v0.3.0/ratchet-v0.3.0-x86_64-unknown-linux-gnu.tar.gz
+          curl --fail --silent --show-error --location "$url" -o "$RUNNER_TEMP/ratchet.tar.gz"
+          echo "7c7dd908ddfc353c9475ab570a4847c4a591648acb81cd65e0cc7e5f88dc7974  $RUNNER_TEMP/ratchet.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/ratchet.tar.gz" -C "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/ratchet-v0.3.0-x86_64-unknown-linux-gnu/ratchet"
+      - name: Ratchet check
+        run: '"$RUNNER_TEMP/ratchet-v0.3.0-x86_64-unknown-linux-gnu/ratchet" check --ci --base "$BASE_REF"'
+      - name: Install Sentrux 0.5.7
+        shell: bash
+        run: |
+          base=https://github.com/sentrux/sentrux/releases/download/v0.5.7
+          curl --fail --silent --show-error --location "$base/sentrux-linux-x86_64" -o "$RUNNER_TEMP/sentrux"
+          curl --fail --silent --show-error --location "$base/grammars-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/grammars.tar.gz"
+          echo "3237f80fe20d54aad4deefa8a143f0d60543bb5d2d6ad891eb42432f155725a6  $RUNNER_TEMP/sentrux" | sha256sum -c -
+          echo "8849f1eb07df3f6d4ea1ed422d8dee4b9b79a250682fa5646675dae466554454  $RUNNER_TEMP/grammars.tar.gz" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/sentrux"
+          mkdir -p "$HOME/.sentrux/plugins"
+          tar -xzf "$RUNNER_TEMP/grammars.tar.gz" -C "$HOME/.sentrux/plugins"
+      - name: Sentrux gate
+        run: '"$RUNNER_TEMP/sentrux" gate .'
+      - name: Fallow mutation (warn only)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: bunx fallow mutation --base "$BASE_REF"

@@ -1,0 +1,6 @@
+{
+  "entry": ["docs/benchmark/**/*.ts"],
+  "health": {
+    "ignore": ["docs/benchmark/**"]
+  }
+}

@@ -29,8 +29,9 @@ const pyDir = (name: string, files: Record<string, string | Buffer>): string => 
   for (const [f, body] of Object.entries(files)) writeFileSync(join(d, f), body);
   return d;
 };
-// BLA decoys print hash()-based numbers, so the seed is pinned
-const runPy = (python: string, file: string): string => Bun.spawnSync([python, "-I", file], { stdout: "pipe", stderr: "pipe", env: { PYTHONHASHSEED: "0" } }).stdout.toString();
+// BLA decoys print hash()-based numbers, so the seed is pinned. The env holds no PATH, so a bare name is resolved
+// here, on the PATH the code under test searches.
+const runPy = (python: string, file: string): string => Bun.spawnSync([Bun.which(python) ?? python, "-I", file], { stdout: "pipe", stderr: "pipe", env: { PYTHONHASHSEED: "0" } }).stdout.toString();
 
 describe("scan: Python shapes", () => {
   test("real BLA tarpit source is flagged; the plain source scores 0", () => {

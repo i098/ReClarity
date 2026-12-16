@@ -119,6 +119,8 @@ jobs:
           (cd skills/setup-clarity && bun test --timeout 60000) || failed=1
           (cd skills/untrusted-repo-read && bun test --timeout 60000) || failed=1
           if [ "$failed" = 1 ]; then post failure test; else post success test; fi
+          # Data-only PR (results JSON, version fields, CHANGELOG.md); post guards pass so main-checks does not strand it.
+          post success guards
           regressed="${{ steps.compare.outputs.regressed }}"
           if [ "$regressed" = "true" ]; then
             body="BLA $ver is newer than the newest recorded result and the benchmark regressed. Keep this PR open until the regression is fixed."

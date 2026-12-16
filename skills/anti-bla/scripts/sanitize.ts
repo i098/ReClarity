@@ -500,10 +500,13 @@ export function through(p: string, dir: string): boolean {
   return false;
 }
 
-/** True when `p` is the home folder by any name: as in `through`, a place is known by device and inode, so a bind mount counts. */
+/**
+ * True when the resolved path `p` is the home folder by any name: as in `through`, a place is known by device and inode, so a
+ * bind mount counts. A home folder that is not there yet has no inode, so its resolved name counts too: the copy would make it.
+ */
 function isHome(p: string): boolean {
   const [at, home] = [p, homedir()].map((x) => statSync(x, { bigint: true, throwIfNoEntry: false }));
-  return !!at && !!home && at.dev === home.dev && at.ino === home.ino;
+  return p === realish(resolve(homedir())) || (!!at && !!home && at.dev === home.dev && at.ino === home.ino);
 }
 
 export function sanitize(target: string, out: string): SanitizeReport {

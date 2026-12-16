@@ -5,7 +5,7 @@
 // Code is never deleted here: logic that only looks like a decoy is handled by coverage.ts ("not run").
 // The one exception is a .pyc: BLA's woven decoy code objects are provably unused there (nothing points at them), so they go. So is a tarpit that bytecode shows no one reads (lib/pycclean.py).
 import { copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { cleanApk, findDartDecoys, zeroDecoys } from "./lib/dart.ts";
 import { cleanEvm, cleanEvmHex } from "./lib/evm.ts";
@@ -454,27 +454,43 @@ export const within = (p: string, dir: string): boolean => join(p, sep).startsWi
 const MAX_LINKS = 40;
 
 /**
- * True when the absolute path `p`, or a place met on the way to it, is within `dir`. Links are followed one at a time, as the
- * system does, so a link in `dir` that leads out again counts: the target must not choose where the output lands.
- * The walk stops at the first place in `dir`, so a target's links are never followed.
+ * True when the way to the absolute path `p` meets the folder `dir`, as every way to a place in `dir` does.
+ * Links are followed one at a time, as the system does, so a link in `dir` that leads out again counts: the target must not
+ * choose where the output lands. The walk stops at `dir`, so a target's links are never followed.
+ * Places are compared by device and inode, not by name: on a case-insensitive volume (the macOS default) `Repo` is `repo`,
+ * and on a case-sensitive one they stay two folders.
  */
 export function through(p: string, dir: string): boolean {
-  const names = p.split(sep).reverse();
-  let at: string = sep;
+  const target = lstatSync(dir, { bigint: true });
+  const names: string[] = [];
+  // An absolute path, or absolute link text, starts again at its own root: `/`, a drive such as `C:\` or a share.
+  const take = (path: string) => {
+    const { root } = parse(path);
+    names.push(...path.slice(root.length).split(sep).reverse());
+    if (root) names.push(root);
+  };
+  take(p);
+  let at = "";
   for (let links = 0; names.length; ) {
-    const next = join(at, names.pop()!);
-    if (within(next, dir)) return true;
+    const name = names.pop()!;
+    const next = isAbsolute(name) ? name : join(at, name);
     let to: string;
     try {
       to = readlinkSync(next);
-    } catch {
-      // not a link, or not there yet: the name stays as written, as in `realish`
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      // Not a link (EINVAL), or a name not there yet that stays as written, as in `realish` (ENOENT, ENOTDIR). Any other
+      // error stops the check: the place may be a link that could not be read.
+      if (code !== "EINVAL" && code !== "ENOENT" && code !== "ENOTDIR") throw e;
+      if (code === "EINVAL") {
+        const s = lstatSync(next, { bigint: true });
+        if (s.dev === target.dev && s.ino === target.ino) return true;
+      }
       at = next;
       continue;
     }
     if (++links > MAX_LINKS) return true;
-    names.push(...to.split(sep).reverse());
-    if (isAbsolute(to)) at = sep;
+    take(to);
   }
   return false;
 }

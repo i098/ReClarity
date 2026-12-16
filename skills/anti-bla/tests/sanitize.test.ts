@@ -159,37 +159,42 @@ describe("sanitize", () => {
     expect(outcome(join(tmp, "empty"), "/")).toBe(refusal);
   });
 
+  // Link i sits in the target when bit i of `inside` is set, and its text is relative when bit i of `rel` is set.
+  const chainRun = (n: number, inside: number, rel: number, endInside: boolean, under: boolean) => {
+    const root = mkdtempSync(join(tmp, "chain-"));
+    mkdirSync(join(root, "proj", "sub"), { recursive: true });
+    writeFileSync(join(root, "proj", "main.js"), "1");
+    mkdirSync(join(root, "away"));
+    const links = Array.from({ length: n }, (_, i) => join(root, (inside >> i) & 1 ? "proj" : "", `l${i}`));
+    const end = join(root, endInside ? "proj/sub" : "away");
+    links.forEach((l, i) => symlinkSync((rel >> i) & 1 ? relative(dirname(l), links[i + 1] ?? end) : (links[i + 1] ?? end), l));
+    const chain = [...links.map((l, i) => `${relative(root, l)} (${(rel >> i) & 1 ? "relative" : "absolute"})`), relative(root, end), under ? "output under it" : "output at it"].join(" -> ");
+    let outcome = "written";
+    try {
+      sanitize(join(root, "proj"), under ? join(links[0]!, "new") : links[0]!);
+    } catch (e) {
+      outcome = (e as Error).message;
+    }
+    const away = existsSync(join(root, "away", under ? "new" : "", "main.js")) ? "copy" : readdirSync(join(root, "away")).length ? "other" : "empty";
+    return { chain, outcome, away, sub: readdirSync(join(root, "proj", "sub")).length ? "written" : "empty" };
+  };
+
   // SKILL.md rule 1, and the target must not choose where the copy goes: a link in it counts also as one step of a chain.
   // Bound: chains of 1 to 3 links, each link in or out of the target and written absolute or relative, ending in or out of it,
   // with the output the first link or a new folder under it. Each of the 336 cases gets a fresh folder.
   test("an output reached by a chain of links is refused, writing nothing, when a link or the end is in the target, and written otherwise", () => {
     const refusal = "refusing: output must be outside the target and not contain it";
-    const want: { chain: string; outcome: string; away: string; sub: string }[] = [];
-    const got: typeof want = [];
+    const got: ReturnType<typeof chainRun>[] = [];
+    const want: typeof got = [];
     for (let n = 1; n <= 3; n++)
       for (let inside = 0; inside < 2 ** n; inside++)
         for (let rel = 0; rel < 2 ** n; rel++)
           for (const endInside of [false, true])
             for (const under of [false, true]) {
-              const root = mkdtempSync(join(tmp, "chain-"));
-              mkdirSync(join(root, "proj", "sub"), { recursive: true });
-              writeFileSync(join(root, "proj", "main.js"), "1");
-              mkdirSync(join(root, "away"));
-              const links = Array.from({ length: n }, (_, i) => join(root, (inside >> i) & 1 ? "proj" : "", `l${i}`));
-              const end = join(root, endInside ? "proj/sub" : "away");
-              links.forEach((l, i) => symlinkSync((rel >> i) & 1 ? relative(dirname(l), links[i + 1] ?? end) : (links[i + 1] ?? end), l));
-              const out = under ? join(links[0]!, "new") : links[0]!;
-              const chain = [...links.map((l, i) => `${relative(root, l)} (${(rel >> i) & 1 ? "relative" : "absolute"})`), relative(root, end), under ? "output under it" : "output at it"].join(" -> ");
+              const run = chainRun(n, inside, rel, endInside, under);
               const refused = inside !== 0 || endInside;
-              want.push({ chain, outcome: refused ? refusal : "written", away: refused ? "empty" : "copy", sub: "empty" });
-              let outcome = "written";
-              try {
-                sanitize(join(root, "proj"), out);
-              } catch (e) {
-                outcome = (e as Error).message;
-              }
-              const away = existsSync(join(root, "away", under ? "new" : "", "main.js")) ? "copy" : readdirSync(join(root, "away")).length ? "other" : "empty";
-              got.push({ chain, outcome, away, sub: readdirSync(join(root, "proj", "sub")).length ? "written" : "empty" });
+              got.push(run);
+              want.push({ chain: run.chain, outcome: refused ? refusal : "written", away: refused ? "empty" : "copy", sub: "empty" });
             }
     expect(got).toEqual(want);
   });

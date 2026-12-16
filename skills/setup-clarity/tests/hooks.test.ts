@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TECHNIQUES } from "../../anti-bla/tests/fixtures/bla322/techniques.ts";
@@ -188,6 +188,29 @@ describe("install", () => {
     mkdirSync(join(p, "sub"), { recursive: true });
     const r = run("guard.ts", { cwd: join(p, "sub"), hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: join(p, "dist/a.js") } }, {}, join(p, ".claude/hooks/reclarity"));
     expect(r.code).toBe(2);
+  });
+
+  // A target is read-only. The installer, the agent's cwd and the tool call can each name the project by its real path or through a link.
+  test("a write is judged the same by every spelling of the project root, the cwd and the path", () => {
+    const real = join(realpathSync(tmp), "place");
+    const link = join(tmp, "place-link");
+    mkdirSync(join(real, "dist/x"), { recursive: true });
+    mkdirSync(join(real, "src"));
+    symlinkSync(real, link);
+    symlinkSync(join(real, "dist"), join(real, "src/to-dist"));
+    const inside = ["dist", "dist/a.js", "dist/new/deep.js", "dist/..a.js", "src/../dist/x/a.js", "src/to-dist/a.js"].map((place) => ({ place, code: 2 }));
+    const outside = ["src/to-dist", "src/a.js", "distant/a.js", "dist/../a.js"].map((place) => ({ place, code: 0 }));
+    const calls = [...inside, ...outside].flatMap(({ place, code }) => [
+      { cwd: real, file_path: place, code },
+      { cwd: link, file_path: place, code },
+      { cwd: real, file_path: `${link}/${place}`, code },
+      { cwd: link, file_path: `${real}/${place}`, code },
+    ]);
+    for (const project of [real, link]) {
+      expect(install(project, "--target", "dist").exitCode).toBe(0);
+      const judged = calls.map((c) => ({ ...c, code: run("guard.ts", { cwd: c.cwd, hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: c.file_path } }, {}, join(project, ".claude/hooks/reclarity")).code }));
+      expect(judged).toEqual(calls);
+    }
   });
 
   test("codex and gemini use their own file and event names", () => {

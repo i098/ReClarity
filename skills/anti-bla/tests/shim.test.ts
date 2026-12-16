@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { FIXTURES, readFixture } from "./fixtures/make.ts";
+import { join } from "node:path";
+import { FIXTURES, bunOnly, readFixture } from "./fixtures/make.ts";
 
 const SKILL = join(import.meta.dir, "..");
 const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
@@ -158,7 +158,7 @@ describe("the rea shim", () => {
   });
 
   test("no real REA on PATH: exit 127 with a message, and the shim does not start itself", () => {
-    const r = rea(analyze(tmp), {}, { path: `${shimDir}:${dirname(process.execPath)}:/usr/bin:/bin` });
+    const r = rea(analyze(tmp), {}, { path: `${shimDir}:${bunOnly(join(tmp, "bun-bin"))}:/usr/bin:/bin` });
     expect(r.code).toBe(127);
     expect(r.stderr).toContain("no other `rea` on PATH");
   });

@@ -7,14 +7,12 @@ import { buildAsar } from "../scripts/lib/asar.ts";
 import { edges, noteLimit, type Limit } from "../scripts/decide.ts";
 import { run } from "../scripts/run.ts";
 import { scan } from "../scripts/scan.ts";
-import { FIXTURES, SIDECAR_SEALED_ENTRY, plainAsar, readFixture } from "./fixtures/make.ts";
+import { SIDECAR_SEALED_ENTRY, plainAsar, readFixture, reaPrinting } from "./fixtures/make.ts";
 
 const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-decide-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-// The false REA prints one real record of REA 6.10.1 (the fixtures of rea-record.test.ts), then exits with `code`.
-const reaPrinting = (name: string, code = 0): string => `cat ${join(FIXTURES, "rea-record", name)}; exit ${code}`;
 const LIMITED = reaPrinting("limited.json");
 const REFUSAL = { limitHit: true, kind: "refusal", admission: "asar-header", setting: "asar.max_header_bytes", effectiveValue: 16777216, requiredValue: 17769592 } as const;
 

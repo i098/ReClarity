@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { CoverageReport } from "../scripts/coverage.ts";
 import { MAX_FIXTURES, admit, asData, check, fixtureTargets, isCapacityError, isReaCapacityError, mayRetry, newLedger } from "../scripts/guard.ts";
 import { run, treeHash } from "../scripts/run.ts";
-import { FIXTURES, floodAsar } from "./fixtures/make.ts";
+import { FIXTURES, floodAsar, reaPrinting } from "./fixtures/make.ts";
 
 const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 
@@ -94,7 +94,7 @@ test("target text cannot close its data wrapper", () => {
 
 describe("run wrapper", () => {
   const target = join(FIXTURES, "main.bla.js");
-  const LIMITED = `cat ${join(FIXTURES, "rea-record", "limited.json")}`; // real REA 6.10.1 output of a limited run: key 1 on, exit 0
+  const LIMITED = reaPrinting("limited.json"); // real REA 6.10.1 output of a limited run: key 1 on, exit 0
 
   test("a capacity error on a plain target is limited-real: nothing proves a clean copy, so REA reads the original once", () => {
     const plain = join(tmp, "plain2.js");

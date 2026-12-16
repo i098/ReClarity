@@ -48,8 +48,10 @@ describe.skipIf(!python)("BLA Python load-time sidecar hooks (issue #124)", () =
     const rep = sanitize(SRC, out);
     // the preamble, plus a `def` and its `try:` call for each of the two loader hooks
     expect(rep.actions.some((a) => a.detail?.startsWith("5 BLA sidecar load-time check blocks cut"))).toBe(true);
-    // the cleaning changed both hashed siblings, so without the cut the copy raises
-    expect(readFileSync(join(out, "eng.pyc")).equals(readFileSync(join(SRC, "eng.pyc")))).toBe(false);
+    // the cleaning changed a hashed sibling, so without the cut the copy raises. A .pyc is parsed only inside bwrap, which is Linux only: elsewhere eng.pyc stays as it is
+    const changed = (name: string): boolean => !readFileSync(join(out, name)).equals(readFileSync(join(SRC, name)));
+    expect(changed("data.sqlite")).toBe(true);
+    expect(changed("eng.pyc")).toBe(!!Bun.which("bwrap"));
     expect(run(out).out).toBe(PLAIN);
     expect(scan(out).findings.some((f) => f.id === "sidecar_seal")).toBe(false);
   });

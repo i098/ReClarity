@@ -445,10 +445,15 @@ function glueReader(root: string): (name: string) => boolean {
   return (name) => (text ??= statSync(root).isDirectory() ? read(root).join("\n") : "").includes(name);
 }
 
+/** `p` with its symlinks resolved. The output does not exist yet, so the missing end of the path stays as written. */
+const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
+
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);
-  const o = resolve(out);
-  if (o === t || o.startsWith(t + sep) || t.startsWith(o + sep)) throw new Error("refusing: output must be outside the target and not contain it");
+  const o = realish(resolve(out));
+  // `join` ends a folder in one separator, also `/`, so a name that only starts like the target's is another folder
+  const [inT, inO] = [join(t, sep), join(o, sep)];
+  if (inO.startsWith(inT) || inT.startsWith(inO)) throw new Error("refusing: output must be outside the target and not contain it");
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

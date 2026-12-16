@@ -2,8 +2,8 @@
 // Claude Code, Codex and Gemini CLI send the same fields on stdin and read the same `additionalContext`;
 // exit code 2 plus stderr blocks a call in all three.
 // Optional hooks only (setup-clarity). The current route (`rea` shim, `decide.ts`) does not import this file.
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export interface HookInput {
   hook_event_name?: string;
@@ -44,12 +44,19 @@ export function loadConfig(): Config {
   return { targets: [...(file.targets ?? base.targets), ...env], antiBla: file.antiBla ?? base.antiBla, root: file.root };
 }
 
-/** True when `path` is a target or inside one. Symlinks are not followed: a link is judged by where it sits. */
+/** `p` with its symlinks resolved. A file that a tool is about to make does not exist yet, so the missing end of the path stays as written. */
+const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
+
+/**
+ * True when `path` is a target or inside one. The real paths count too: git and a process's cwd name a project by its real path, and
+ * `root` can hold a symlink (on macOS, `/tmp` and `/var` are links). A link at the end of `path` is judged by where it sits, not by where it points.
+ */
 export function inTarget(path: string, cfg: Config, rootDir: string): boolean {
   const p = resolve(rootDir, path);
+  const real = join(realish(dirname(p)), basename(p));
   return cfg.targets.some((t) => {
-    const r = relative(resolve(cfg.root ?? rootDir, t), p);
-    return r === "" || (!r.startsWith("..") && !isAbsolute(r));
+    const dir = resolve(cfg.root ?? rootDir, t);
+    return [relative(dir, p), relative(realish(dir), real)].some((r) => r.split(sep)[0] !== ".." && !isAbsolute(r));
   });
 }
 

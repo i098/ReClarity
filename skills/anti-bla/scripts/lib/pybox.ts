@@ -27,6 +27,15 @@ function nixClosure(real: string): string[] | undefined {
   return r.exitCode === 0 ? r.stdout.toString().split("\n").filter(Boolean) : undefined;
 }
 
+/**
+ * The interpreter's own tree when nix-store cannot answer: the folder above its bin folder, but never wider than its
+ * store output (two folders up from /nix/store/<output>/node is the whole store), and never /.
+ */
+function ownTree(real: string): string {
+  const root = /^\/nix\/store\/[^/]+/.exec(real)?.[0] ?? dirname(dirname(real));
+  return root === "/" ? real : root;
+}
+
 // cleanPyc asks once per .pyc, and a bundle can hold thousands: nix-store runs once per interpreter.
 const bindsCache = new Map<string, string[]>();
 
@@ -39,7 +48,7 @@ export function interpreterBinds(interpreter: string): string[] {
   const real = realpathSync(interpreter);
   if (real.startsWith("/usr/")) return [];
   if (!bindsCache.has(real)) {
-    const roots = nixClosure(real) ?? [dirname(dirname(real))];
+    const roots = nixClosure(real) ?? [ownTree(real)];
     bindsCache.set(real, roots.flatMap((p) => ["--ro-bind", p, p]));
   }
   return bindsCache.get(real)!;

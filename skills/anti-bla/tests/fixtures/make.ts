@@ -9,8 +9,11 @@ import { SENTINEL } from "../../scripts/lib/fuses.ts";
 export const FIXTURES = import.meta.dir;
 export const readFixture = (name: string): Buffer => readFileSync(join(FIXTURES, name));
 
+/** False where bwrap is missing, and where it is installed but the host does not let it start a sandbox. */
+export const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
+
 /** A shell command that stands in for REA: it prints one real record of REA 6.10.1 (the fixtures of rea-record.test.ts), then exits with `code`. */
-export const reaPrinting = (name: string, code = 0): string => `cat '${join(FIXTURES, "rea-record", name)}'; exit ${code}`;
+export const reaPrinting = (name: string, code = 0): string => `cat '${join(FIXTURES, "rea-record", name).replaceAll("'", "'\\''")}'; exit ${code}`;
 
 /** Make `dir` a PATH folder that holds only `bun`. The host's own bun folder also holds its global packages, and REA can be one of them. */
 export function bunOnly(dir: string): string {

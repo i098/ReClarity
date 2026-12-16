@@ -5,8 +5,7 @@ import { join } from "node:path";
 import { decideByScan } from "../scripts/decide.ts";
 import { run } from "../scripts/run.ts";
 import { scan } from "../scripts/scan.ts";
-import { readFixture, reaPrinting } from "./fixtures/make.ts";
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
+import { readFixture, reaPrinting, sandboxWorks } from "./fixtures/make.ts";
 const tmp = mkdtempSync(join(tmpdir(), "antibla-run-gate-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 

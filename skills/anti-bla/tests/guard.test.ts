@@ -5,9 +5,8 @@ import { join } from "node:path";
 import type { CoverageReport } from "../scripts/coverage.ts";
 import { MAX_FIXTURES, admit, asData, check, fixtureTargets, isCapacityError, isReaCapacityError, mayRetry, newLedger } from "../scripts/guard.ts";
 import { run, treeHash } from "../scripts/run.ts";
-import { FIXTURES, floodAsar, reaPrinting } from "./fixtures/make.ts";
+import { FIXTURES, floodAsar, reaPrinting, sandboxWorks } from "./fixtures/make.ts";
 
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 
 const tmp = mkdtempSync(join(tmpdir(), "antibla-guard-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

@@ -128,6 +128,9 @@ describe("sanitize", () => {
     const real = join(tmp, "place");
     mkdirSync(join(real, "proj", "sub"), { recursive: true });
     writeFileSync(join(real, "proj", "main.js"), "1");
+    mkdirSync(join(real, "sibling"));
+    writeFileSync(join(real, "sibling", "main.js"), "the user's own");
+    symlinkSync(join(real, "sibling"), join(real, "proj", "way-out"));
     symlinkSync(real, join(tmp, "place-link"));
     symlinkSync(join(real, "proj"), join(tmp, "proj-link"));
     const spellings = (rel: string): string[] => [`${real}/${rel}`, `${tmp}/place-link/${rel}`, ...(/^proj(\/|$)/.test(rel) ? [`${tmp}/proj-link${rel.slice("proj".length)}`] : [])];
@@ -142,12 +145,14 @@ describe("sanitize", () => {
     const places = (target: string, outs: string[], want: string) => outs.flatMap((o) => spellings(target).flatMap((t) => spellings(o).map((out) => ({ target: t, out, want }))));
     const refusal = "refusing: output must be outside the target and not contain it";
     const cases = [
-      ...places("proj", ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/..new", "."], refusal),
+      ...places("proj", ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/..new", "proj/way-out", "proj/way-out/new", "."], refusal),
       ...places("proj/main.js", ["proj"], refusal),
       ...places("proj", ["project", "out/new/deep", "out/../proj-out"], "written"),
     ];
     expect(cases.map((c) => ({ ...c, want: outcome(c.target, c.out) }))).toEqual(cases);
-    expect(readdirSync(join(real, "proj")).sort()).toEqual(["main.js", "sub"]);
+    expect(readdirSync(join(real, "proj")).sort()).toEqual(["main.js", "sub", "way-out"]);
+    expect(readdirSync(join(real, "sibling"))).toEqual(["main.js"]);
+    expect(readFileSync(join(real, "sibling", "main.js"), "utf8")).toBe("the user's own");
     // an empty target, so a build that does not refuse `/` writes nothing there
     mkdirSync(join(tmp, "empty"));
     expect(outcome(join(tmp, "empty"), "/")).toBe(refusal);

@@ -47,16 +47,21 @@ export function loadConfig(): Config {
 /** `p` with its symlinks resolved. A file that a tool is about to make does not exist yet, so the missing end of the path stays as written. */
 const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
 
+/** Where `p` sits: the symlinks before its last name resolved, a link at its end not. */
+const place = (p: string): string => join(realish(dirname(p)), basename(p));
+/** The place of `p` and of each folder on the way to it. */
+const places = (p: string): string[] => (p === dirname(p) ? [p] : [place(p), ...places(dirname(p))]);
+
 /**
- * True when `path` is a target or inside one. The real paths count too: git and a process's cwd name a project by its real path, and
- * `root` can hold a symlink (on macOS, `/tmp` and `/var` are links). A link at the end of `path` is judged by where it sits, not by where it points.
+ * True when `path` is a target, is inside one or goes through one. Places are compared, not the paths as written: git and a process's cwd
+ * name a project by its real path, and `root` can hold a symlink (on macOS, `/tmp` and `/var` are links). A target that is itself a link
+ * counts twice, as the link and as the folder it points to.
  */
 export function inTarget(path: string, cfg: Config, rootDir: string): boolean {
-  const p = resolve(rootDir, path);
-  const real = join(realish(dirname(p)), basename(p));
+  const way = places(resolve(rootDir, path));
   return cfg.targets.some((t) => {
     const dir = resolve(cfg.root ?? rootDir, t);
-    return [relative(dir, p), relative(realish(dir), real)].some((r) => r.split(sep)[0] !== ".." && !isAbsolute(r));
+    return [place(dir), realish(dir)].some((d) => way.map((w) => relative(d, w)).some((r) => r.split(sep)[0] !== ".." && !isAbsolute(r)));
   });
 }
 

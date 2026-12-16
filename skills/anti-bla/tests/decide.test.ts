@@ -7,9 +7,8 @@ import { buildAsar } from "../scripts/lib/asar.ts";
 import { edges, noteLimit, type Limit } from "../scripts/decide.ts";
 import { run } from "../scripts/run.ts";
 import { scan } from "../scripts/scan.ts";
-import { SIDECAR_SEALED_ENTRY, plainAsar, readFixture, reaPrinting } from "./fixtures/make.ts";
+import { SIDECAR_SEALED_ENTRY, plainAsar, readFixture, reaPrinting, sandboxWorks } from "./fixtures/make.ts";
 
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-decide-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 

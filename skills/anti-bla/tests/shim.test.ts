@@ -2,10 +2,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FIXTURES, bunOnly, readFixture } from "./fixtures/make.ts";
+import { FIXTURES, bunOnly, readFixture, sandboxWorks } from "./fixtures/make.ts";
 
 const SKILL = join(import.meta.dir, "..");
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-shim-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 

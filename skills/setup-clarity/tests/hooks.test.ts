@@ -198,7 +198,10 @@ describe("install", () => {
     mkdirSync(join(real, "src"));
     symlinkSync(real, link);
     symlinkSync(join(real, "dist"), join(real, "src/to-dist"));
-    const inside = ["dist", "dist/a.js", "dist/new/deep.js", "dist/..a.js", "src/../dist/x/a.js", "src/to-dist/a.js"].map((place) => ({ place, code: 2 }));
+    symlinkSync(join(real, "src"), join(real, "dist/way-out"));
+    mkdirSync(join(real, "made"));
+    symlinkSync("made", join(real, "linked"));
+    const inside = ["dist", "dist/a.js", "dist/new/deep.js", "dist/..a.js", "src/../dist/x/a.js", "src/to-dist/a.js", "dist/way-out/a.js", "linked", "linked/a.js", "made/a.js"].map((place) => ({ place, code: 2 }));
     const outside = ["src/to-dist", "src/a.js", "distant/a.js", "dist/../a.js"].map((place) => ({ place, code: 0 }));
     const calls = [...inside, ...outside].flatMap(({ place, code }) => [
       { cwd: real, file_path: place, code },
@@ -207,7 +210,7 @@ describe("install", () => {
       { cwd: link, file_path: `${real}/${place}`, code },
     ]);
     for (const project of [real, link]) {
-      expect(install(project, "--target", "dist").exitCode).toBe(0);
+      expect(install(project, "--target", "dist", "--target", "linked").exitCode).toBe(0);
       const judged = calls.map((c) => ({ ...c, code: run("guard.ts", { cwd: c.cwd, hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: c.file_path } }, {}, join(project, ".claude/hooks/reclarity")).code }));
       expect(judged).toEqual(calls);
     }

@@ -4,8 +4,8 @@
 // files, and clean the data formats (SQLite, models, PCAP, EVM, Dart pools). The original is never written.
 // Code is never deleted here: logic that only looks like a decoy is handled by coverage.ts ("not run").
 // The one exception is a .pyc: BLA's woven decoy code objects are provably unused there (nothing points at them), so they go. So is a tarpit that bytecode shows no one reads (lib/pycclean.py).
-import { copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { type BigIntStats, copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { cleanApk, findDartDecoys, zeroDecoys } from "./lib/dart.ts";
 import { cleanEvm, cleanEvmHex } from "./lib/evm.ts";
@@ -450,14 +450,60 @@ export const realish = (p: string): string => (existsSync(p) ? realpathSync(p) :
 
 /** True when `p` is `dir` or in it. `join` ends a folder in one separator, also `/`, so a name that only starts like `dir` is another folder. */
 export const within = (p: string, dir: string): boolean => join(p, sep).startsWith(join(dir, sep));
-/** True when `p` or a folder on the way to it is within `dir`: a link in `dir` can lead out of it, and a target's links are never followed. */
-export const through = (p: string, dir: string): boolean => within(realish(p), dir) || (p !== dirname(p) && through(dirname(p), dir));
+/** Linux follows at most 40 links in one path and macOS 32: a path that needs more cannot be written to, so `through` refuses it. */
+const MAX_LINKS = 40;
+
+/**
+ * `place` as lstat sees it, or undefined when it is not there yet: such a name stays as written, as in `realish`.
+ * Any other error stops the check, since the place may be a link that could not be read.
+ */
+function look(place: string): BigIntStats | undefined {
+  try {
+    return lstatSync(place, { bigint: true });
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+    throw e;
+  }
+}
+
+/**
+ * True when the walk to the absolute path `p` meets the folder `dir` itself, and the walk stops there. Links are followed one
+ * at a time, as the system does, so a link in `dir` that the walk reaches through `dir` counts even when it leads out again:
+ * the target must not choose where the output lands. Places are compared by device and inode, not by name: on a
+ * case-insensitive volume (the macOS default) `Repo` is `repo`, and on a case-sensitive one they stay two folders.
+ */
+export function through(p: string, dir: string): boolean {
+  const target = lstatSync(dir, { bigint: true });
+  const names: string[] = [];
+  // An absolute path, or absolute link text, starts again at its own root: `/`, a drive such as `C:\` or a share.
+  const take = (path: string) => {
+    const { root } = parse(path);
+    names.push(...path.slice(root.length).split(sep).reverse());
+    if (root) names.push(root);
+  };
+  take(p);
+  let at = "";
+  for (let links = 0; names.length; ) {
+    const name = names.pop()!;
+    const next = isAbsolute(name) ? name : join(at, name);
+    const s = look(next);
+    if (s?.isSymbolicLink()) {
+      if (++links > MAX_LINKS) return true;
+      take(readlinkSync(next));
+      continue;
+    }
+    if (s && s.dev === target.dev && s.ino === target.ino) return true;
+    at = next;
+  }
+  return false;
+}
 
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);
   // resolved one time: the folder that is checked is the folder the copy goes to, also when a link changes in between
   const o = realish(resolve(out));
-  if (within(o, t) || within(t, o) || through(dirname(resolve(out)), t)) throw new Error("refusing: output must be outside the target and not contain it");
+  if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

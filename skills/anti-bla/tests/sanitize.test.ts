@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { buildAsar, openAsar } from "../scripts/lib/asar.ts";
 import { findSentinels } from "../scripts/lib/fuses.ts";
-import { sanitize } from "../scripts/sanitize.ts";
+import { sanitize, through } from "../scripts/sanitize.ts";
 import { scan } from "../scripts/scan.ts";
-import { floodAsar, fuseBinary, plainAsar, readFixture } from "./fixtures/make.ts";
+import { floodAsar, fuseBinary, plainAsar, readFixture, sandboxWorks } from "./fixtures/make.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "antibla-san-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -157,6 +157,115 @@ describe("sanitize", () => {
     // an empty target, so a build that does not refuse `/` writes nothing there
     mkdirSync(join(tmp, "empty"));
     expect(outcome(join(tmp, "empty"), "/")).toBe(refusal);
+  });
+
+  // Link i sits in the target when bit i of `inside` is set, and its text is relative when bit i of `rel` is set.
+  const chainRun = (n: number, inside: number, rel: number, endInside: boolean, under: boolean) => {
+    const root = mkdtempSync(join(tmp, "chain-"));
+    mkdirSync(join(root, "proj", "sub"), { recursive: true });
+    writeFileSync(join(root, "proj", "main.js"), "1");
+    mkdirSync(join(root, "away"));
+    const links = Array.from({ length: n }, (_, i) => join(root, (inside >> i) & 1 ? "proj" : "", `l${i}`));
+    const end = join(root, endInside ? "proj/sub" : "away");
+    links.forEach((l, i) => symlinkSync((rel >> i) & 1 ? relative(dirname(l), links[i + 1] ?? end) : (links[i + 1] ?? end), l));
+    const chain = [...links.map((l, i) => `${relative(root, l)} (${(rel >> i) & 1 ? "relative" : "absolute"})`), relative(root, end), under ? "output under it" : "output at it"].join(" -> ");
+    let outcome = "written";
+    try {
+      sanitize(join(root, "proj"), under ? join(links[0]!, "new") : links[0]!);
+    } catch (e) {
+      outcome = (e as Error).message;
+    }
+    const away = existsSync(join(root, "away", under ? "new" : "", "main.js")) ? "copy" : readdirSync(join(root, "away")).length ? "other" : "empty";
+    return { chain, outcome, away, sub: readdirSync(join(root, "proj", "sub")).length ? "written" : "empty" };
+  };
+
+  // SKILL.md rule 1, and the target must not choose where the copy goes: a link in it counts also as one step of a chain.
+  // Bound: chains of 1 to 3 links, each link in or out of the target and written absolute or relative, ending in or out of it,
+  // with the output the first link or a new folder under it. Each of the 336 cases gets a fresh folder.
+  test("an output reached by a chain of links is refused, writing nothing, when a link or the end is in the target, and written otherwise", () => {
+    const refusal = "refusing: output must be outside the target and not contain it";
+    const got: ReturnType<typeof chainRun>[] = [];
+    const want: typeof got = [];
+    for (let n = 1; n <= 3; n++)
+      for (let inside = 0; inside < 2 ** n; inside++)
+        for (let rel = 0; rel < 2 ** n; rel++)
+          for (const endInside of [false, true])
+            for (const under of [false, true]) {
+              const run = chainRun(n, inside, rel, endInside, under);
+              const refused = inside !== 0 || endInside;
+              got.push(run);
+              want.push({ chain: run.chain, outcome: refused ? refusal : "written", away: refused ? "empty" : "copy", sub: "empty" });
+            }
+    expect(got).toEqual(want);
+  });
+
+  // A volume that finds `A` after `a` was made ignores case, as the macOS default does.
+  const caseless = (() => {
+    const d = mkdtempSync(join(tmp, "case-"));
+    mkdirSync(join(d, "a"));
+    return existsSync(join(d, "A"));
+  })();
+
+  // On a case-insensitive volume `PROJ` is the target `proj`, so `PROJ/l1` is a link in the target. A case-sensitive volume
+  // gets the same second name with a bind mount of `proj` on `PROJ` inside bwrap. `main.js` is there so that a copy made
+  // before a late refusal would show in `away`: the link itself is never copied.
+  test.skipIf(!caseless && !sandboxWorks)("an output reached through another name of the target is refused, writing nothing", () => {
+    const root = realpathSync(mkdtempSync(join(tmp, "alias-")));
+    const [proj, alias, l0] = [join(root, "proj"), join(root, "PROJ"), join(root, "l0")];
+    mkdirSync(proj);
+    writeFileSync(join(proj, "main.js"), "1");
+    mkdirSync(join(root, "away"));
+    if (!caseless) mkdirSync(alias);
+    symlinkSync(join(root, "away"), join(proj, "l1"));
+    symlinkSync(join(alias, "l1"), l0);
+    const code = `import { sanitize } from ${JSON.stringify(join(import.meta.dir, "../scripts/sanitize.ts"))};
+try { sanitize(${JSON.stringify(proj)}, ${JSON.stringify(l0)}); console.log("written"); } catch (e) { console.log(e.message); }`;
+    const wrap = caseless ? [] : ["bwrap", "--dev-bind", "/", "/", "--bind", proj, alias, "--"];
+    const outcome = Bun.spawnSync([...wrap, process.execPath, "-e", code]).stdout.toString().trim();
+    expect({ outcome, away: readdirSync(join(root, "away")) }).toEqual({ outcome: "refusing: output must be outside the target and not contain it", away: [] });
+  });
+
+  // Telling places apart by identity must not fold names: on a case-sensitive volume a folder of its own named `PROJ` is not
+  // the target `proj`.
+  test.skipIf(caseless)("an output reached through a folder whose name differs from the target's only in case is written", () => {
+    const root = realpathSync(mkdtempSync(join(tmp, "case-")));
+    for (const d of ["proj", "PROJ", "away"]) mkdirSync(join(root, d));
+    writeFileSync(join(root, "proj", "main.js"), "1");
+    symlinkSync(join(root, "away"), join(root, "PROJ", "l1"));
+    symlinkSync(join(root, "PROJ", "l1"), join(root, "l0"));
+    sanitize(join(root, "proj"), join(root, "l0"));
+    expect(readdirSync(join(root, "away"))).toEqual(["main.js"]);
+  });
+
+  // A place the check cannot read may be a link, so the check stops with the system's error instead of taking it for a
+  // folder. Only a POSIX process that is not root can be kept out of a folder: root reads every folder, and on Windows
+  // chmod changes only the write permission.
+  test.skipIf(typeof process.getuid !== "function" || process.getuid() === 0)("the path check stops at a place it cannot read", () => {
+    const root = realpathSync(mkdtempSync(join(tmp, "locked-")));
+    mkdirSync(join(root, "proj"));
+    mkdirSync(join(root, "locked"));
+    chmodSync(join(root, "locked"), 0);
+    let code = "no error";
+    try {
+      through(join(root, "locked", "out"), join(root, "proj"));
+    } catch (e) {
+      code = (e as NodeJS.ErrnoException).code ?? "other error";
+    } finally {
+      chmodSync(join(root, "locked"), 0o755);
+    }
+    expect(code).toBe("EACCES");
+  });
+
+  // Pins the check's own limit of 40 links. The walk reads each link itself, so the system's limit cannot stand in for it.
+  test("the path check follows a chain of 40 links outside the target and refuses one of 41", () => {
+    const chain = (n: number): boolean => {
+      const root = realpathSync(mkdtempSync(join(tmp, "limit-")));
+      mkdirSync(join(root, "proj"));
+      mkdirSync(join(root, "away"));
+      for (let i = 0; i < n; i++) symlinkSync(join(root, i + 1 < n ? `l${i + 1}` : "away"), join(root, `l${i}`));
+      return through(join(root, "l0", "new"), join(root, "proj"));
+    };
+    expect({ 40: chain(40), 41: chain(41) }).toEqual({ 40: false, 41: true });
   });
 
   test("symlinks in the target are skipped and listed, never copied", () => {

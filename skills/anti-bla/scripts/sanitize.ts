@@ -511,15 +511,27 @@ export function through(p: string, dir: string): boolean {
 }
 
 /**
- * True when the absolute path `p` is the home folder by any name: as in `through`, a place is known by device and inode, so a
- * bind mount counts. A home folder that is not there yet has no inode, so the place its walk leads to counts instead, since the
- * copy would make it. The walk only decides this refusal: the copy still goes to `p` as `realish` gave it.
+ * Where the walk to the absolute path `p` leads: the device and inode of the last place on it that is there, and the names
+ * after it, which are not there yet. As in `through`, a place is known by device and inode, so a bind mount counts, also of
+ * a folder that would hold a place not made yet. Undefined after `MAX_LINKS` links.
+ */
+function place(p: string): string | undefined {
+  for (let at = walk(p), rest = ""; at !== undefined; rest = join(basename(at), rest), at = dirname(at)) {
+    const s = look(at);
+    if (s) return `${s.dev}:${s.ino}:${rest}`;
+  }
+  return undefined;
+}
+
+/**
+ * True when the absolute path `p` is the home folder by any name, also before the copy would make it. HOME is walked as
+ * written, since the system follows a link in it before the `..` after it, which `resolve` would drop. Only this refusal
+ * walks: the copy still goes to `p` as `realish` gave it.
  */
 function isHome(p: string): boolean {
-  const [at, home] = [p, homedir()].map((x) => statSync(x, { bigint: true, throwIfNoEntry: false }));
-  if (at && home) return at.dev === home.dev && at.ino === home.ino;
-  const place = walk(p);
-  return place !== undefined && place === walk(resolve(homedir()));
+  const home = homedir();
+  const here = place(p);
+  return here !== undefined && here === place(isAbsolute(home) ? home : process.cwd() + sep + home);
 }
 
 export function sanitize(target: string, out: string): SanitizeReport {

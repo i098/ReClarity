@@ -342,7 +342,8 @@ console.log(JSON.stringify(outs.map((out) => {
 
   // A home folder that is not there yet has no inode to compare, and the copy would make it. HOME or the output may reach it
   // by a link that leads nowhere yet, also one whose text `../gone` sits behind a link to its folder: `away/sub-link/h` is
-  // `gone`, where reading `..` as text would give `away/gone`. Another new folder is written.
+  // `gone`, where reading `..` as text would give `away/gone`. HOME may also hold that `..` itself. Another new folder is
+  // written.
   test("a home folder that is not there yet is refused as the output, also through a link to it, for a folder or a file target, and is not made", () => {
     const { root, proj, away } = homeTree();
     const gone = join(root, "gone");
@@ -353,20 +354,26 @@ console.log(JSON.stringify(outs.map((out) => {
     symlinkSync("../gone", join(root, "sub", "h"));
     symlinkSync(join(root, "sub"), join(away, "sub-link"));
     const outs = [gone, `${gone}/`, link, relLink, linkedParent];
-    const homes = [gone, link, relLink, linkedParent];
+    const homes = [gone, link, relLink, linkedParent, `${join(away, "sub-link")}/../gone`];
     const got = homes.flatMap((HOME) => [proj, join(proj, "main.js")].flatMap((target) => homeOutcomes(target, gone, HOME, outs)));
     expect(got).toEqual(Array(homes.length * 2 * outs.length).fill(refused));
     expect(homeOutcomes(proj, gone, link, [join(root, "other")])).toEqual([written]);
   });
 
   // On a case-insensitive volume `HOME` is `home`. A case-sensitive volume gets the same second name with a bind mount of
-  // `home` on `HOME` inside bwrap, as for the target above.
-  test.skipIf(!caseless && !sandboxWorks)("another name of the home folder is refused as the output, writing nothing there", () => {
+  // `home` on `HOME` inside bwrap, as for the target above. A home folder `gone` not there yet is named through the second
+  // name of the folder that would hold it, directly or by a link, and the output names it through the first; a sibling is
+  // written.
+  test.skipIf(!caseless && !sandboxWorks)("another name of the home folder, or of the folder that would hold it, is refused as the output, writing nothing there", () => {
     const { root, proj, home } = homeTree();
     const alias = join(root, "HOME");
     if (!caseless) mkdirSync(alias);
+    symlinkSync(join(alias, "gone"), join(root, "gone-link"));
     const wrap = caseless ? [] : ["bwrap", "--dev-bind", "/", "/", "--bind", home, alias, "--"];
     expect(homeOutcomes(proj, home, home, [alias], wrap)).toEqual([refused]);
+    [join(alias, "gone"), join(root, "gone-link")].forEach((HOME, h) =>
+      expect({ HOME, got: homeOutcomes(proj, join(home, "gone"), HOME, [join(home, "gone"), join(home, `other-${h}`)], wrap) }).toEqual({ HOME, got: [refused, written] }),
+    );
   });
 
   test("symlinks in the target are skipped and listed, never copied", () => {

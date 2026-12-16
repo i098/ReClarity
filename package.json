@@ -21,7 +21,8 @@
     "setup.md"
   ],
   "scripts": {
-    "test": "bun test",
+    "test": "scripts/test-changed --timeout 120000",
+    "test:all": "bun test --timeout 120000",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

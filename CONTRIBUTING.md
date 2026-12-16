@@ -6,11 +6,11 @@ Thank you for helping. Set up the project with [setup.md](setup.md).
 
 ```bash
 bun install
-bun test --timeout 120000
+bun run test
 bun run typecheck
 ```
 
-Run both checks before you open a PR. Add a test only for algorithm logic, boundary I/O or an integration flow.
+`bun run test` runs only the tests your change touches; use `bun run test:all` for the full suite. Run both checks before you open a PR. Add a test only for algorithm logic, boundary I/O or an integration flow.
 
 CI also runs a `guards` job that stops pull requests on new faults from three tools: `bunx fallow audit --base origin/main` (dead code, complexity, and duplication), `ratchet check --ci --base origin/main` (rules in `.ratchet/checks.yaml`, such as skipped tests and type suppressions), and `sentrux gate .` (structural regression against `.sentrux/baseline.json`). For an intended structural change, re-save the baseline with `sentrux gate --save .` and explain why in the PR. CI also runs `bunx fallow mutation --base origin/main --min-score 70` as a warn-only check on changed TypeScript code.
 

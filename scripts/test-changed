@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+all() { echo "test-changed: $1; running the full suite" >&2; shift; exec bun test "$@"; }
+[[ -z ${CI:-}${TEST_ALL:-} ]] || all "CI or TEST_ALL is set" "$@"
+base=$(git merge-base HEAD origin/main 2>/dev/null) || all "no merge base with origin/main" "$@"
+changed=$({ git diff --name-only --no-renames "$base" --; git ls-files --others --exclude-standard; } | sort -u)
+[[ -n $changed ]] || all "no file changed" "$@"
+shared=$(grep -m1 -E '(^|/)(package\.json|bun\.lockb?|bunfig\.toml|tsconfig[^/]*\.json)$' <<<"$changed" || true)
+[[ -z $shared ]] || all "shared file $shared changed" "$@"
+log=$(mktemp)
+rc=0
+bun test --changed="$base" "$@" 2>&1 | tee "$log" || rc=$?
+if grep -q 'Ran 0 tests across 0 files' "$log"; then rm -f "$log"; all "no test file is touched" "$@"; fi
+rm -f "$log"
+exit "$rc"

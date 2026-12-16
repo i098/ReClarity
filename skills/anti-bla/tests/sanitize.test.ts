@@ -206,12 +206,14 @@ describe("sanitize", () => {
     return existsSync(join(d, "A"));
   })();
 
-  // Review of the chain fix: on a case-insensitive volume `PROJ` is the target `proj`, so `PROJ/l1` is a link in the target.
-  // A case-sensitive volume gets the same second name with a bind mount of `proj` on `PROJ` inside bwrap.
+  // On a case-insensitive volume `PROJ` is the target `proj`, so `PROJ/l1` is a link in the target. A case-sensitive volume
+  // gets the same second name with a bind mount of `proj` on `PROJ` inside bwrap. `main.js` is there so that a copy made
+  // before a late refusal would show in `away`: the link itself is never copied.
   test.skipIf(!caseless && !sandboxWorks)("an output reached through another name of the target is refused, writing nothing", () => {
     const root = realpathSync(mkdtempSync(join(tmp, "alias-")));
     const [proj, alias, l0] = [join(root, "proj"), join(root, "PROJ"), join(root, "l0")];
     mkdirSync(proj);
+    writeFileSync(join(proj, "main.js"), "1");
     mkdirSync(join(root, "away"));
     if (!caseless) mkdirSync(alias);
     symlinkSync(join(root, "away"), join(proj, "l1"));
@@ -223,8 +225,8 @@ try { sanitize(${JSON.stringify(proj)}, ${JSON.stringify(l0)}); console.log("wri
     expect({ outcome, away: readdirSync(join(root, "away")) }).toEqual({ outcome: "refusing: output must be outside the target and not contain it", away: [] });
   });
 
-  // Review of the chain fix: telling places apart by identity must not fold names, so on a case-sensitive volume a folder of
-  // its own named `PROJ` is not the target `proj`.
+  // Telling places apart by identity must not fold names: on a case-sensitive volume a folder of its own named `PROJ` is not
+  // the target `proj`.
   test.skipIf(caseless)("an output reached through a folder whose name differs from the target's only in case is written", () => {
     const root = realpathSync(mkdtempSync(join(tmp, "case-")));
     for (const d of ["proj", "PROJ", "away"]) mkdirSync(join(root, d));
@@ -235,9 +237,10 @@ try { sanitize(${JSON.stringify(proj)}, ${JSON.stringify(l0)}); console.log("wri
     expect(readdirSync(join(root, "away"))).toEqual(["main.js"]);
   });
 
-  // Review of the chain fix: a place the check cannot read may be a link, so the check stops with the system's error instead
-  // of taking it for a folder. Root reads every folder, so there is no such place.
-  test.skipIf(process.getuid?.() === 0)("the path check stops at a place it cannot read", () => {
+  // A place the check cannot read may be a link, so the check stops with the system's error instead of taking it for a
+  // folder. Only a POSIX process that is not root can be kept out of a folder: root reads every folder, and on Windows
+  // chmod changes only the write permission.
+  test.skipIf(typeof process.getuid !== "function" || process.getuid() === 0)("the path check stops at a place it cannot read", () => {
     const root = realpathSync(mkdtempSync(join(tmp, "locked-")));
     mkdirSync(join(root, "proj"));
     mkdirSync(join(root, "locked"));
@@ -253,8 +256,7 @@ try { sanitize(${JSON.stringify(proj)}, ${JSON.stringify(l0)}); console.log("wri
     expect(code).toBe("EACCES");
   });
 
-  // Review of the chain fix: pins the check's own limit of 40 links. The walk reads each link itself, so the system's limit
-  // cannot stand in for it.
+  // Pins the check's own limit of 40 links. The walk reads each link itself, so the system's limit cannot stand in for it.
   test("the path check follows a chain of 40 links outside the target and refuses one of 41", () => {
     const chain = (n: number): boolean => {
       const root = realpathSync(mkdtempSync(join(tmp, "limit-")));

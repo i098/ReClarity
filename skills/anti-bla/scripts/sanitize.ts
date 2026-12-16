@@ -468,11 +468,10 @@ function look(place: string): BigIntStats | undefined {
 }
 
 /**
- * True when the way to the absolute path `p` meets the folder `dir`, as every way to a place in `dir` does.
- * Links are followed one at a time, as the system does, so a link in `dir` that leads out again counts: the target must not
- * choose where the output lands. The walk stops at `dir`, so a target's links are never followed.
- * Places are compared by device and inode, not by name: on a case-insensitive volume (the macOS default) `Repo` is `repo`,
- * and on a case-sensitive one they stay two folders.
+ * True when the walk to the absolute path `p` meets the folder `dir` itself, and the walk stops there. Links are followed one
+ * at a time, as the system does, so a link in `dir` that the walk reaches through `dir` counts even when it leads out again:
+ * the target must not choose where the output lands. Places are compared by device and inode, not by name: on a
+ * case-insensitive volume (the macOS default) `Repo` is `repo`, and on a case-sensitive one they stay two folders.
  */
 export function through(p: string, dir: string): boolean {
   const target = lstatSync(dir, { bigint: true });

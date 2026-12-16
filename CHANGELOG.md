@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.10.12 measured (`docs/benchmark/results/bla-3.10.12.json`); the patch version was bumped.
+
 - BLA 3.10.11 measured (`docs/benchmark/results/bla-3.10.11.json`); the patch version was bumped.
 
 - CI: added a `guards` job running `fallow audit` (3.58.0, new faults only with `.fallowrc.json`), `ratchet check --ci` (0.3.0 with 7 starting rules in `.ratchet/checks.yaml`), `sentrux gate .` (0.5.7 against `.sentrux/baseline.json`), and a warn-only `fallow mutation` step, plus a weekly `github-actions` Dependabot entry.

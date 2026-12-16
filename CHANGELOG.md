@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.10.11 measured (`docs/benchmark/results/bla-3.10.11.json`); the patch version was bumped.
+
 - `sanitize.ts`: an output folder inside the target is refused also when one of the two paths goes through a symlink (on macOS, `/tmp` and `/var` are links), and so are `/` and a path that leaves the target again by a link in it. Before, the copy went into the target and repeated until the path was too long, or replaced files where that link led.
 - `setup-clarity` hooks: the target check compares real paths too, so the git pre-commit and the guard's check of file tools also block a write into a target when the project, a folder in it or the target itself is reached through a symlink.
 - Tests: `bun test` passes on macOS, in a checkout path with a space, and on a host that has REA in bun's global folder.

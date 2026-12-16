@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { coverage, quarantineCopy } from "../scripts/coverage.ts";
@@ -49,6 +49,9 @@ describe.skipIf(!sandboxWorks)("coverage", () => {
     process.env.ANTI_BLA_TEST_SECRET = "leak";
     const secret = join(tmp, "secret.txt"); // outside the app dir, like a file in the user's home
     writeFileSync(secret, "s3cret");
+    // Bun's own file lies outside node's tree and, on a Nix host, outside node's store closure.
+    const bun = realpathSync(process.execPath);
+    const unseen = bun.startsWith("/usr/") ? "" : bun;
     const f = app(
       "jail",
       `const fs = require("fs");
@@ -57,6 +60,8 @@ if (process.env.ANTI_BLA_TEST_SECRET) leaked |= 1;
 try { fs.readFileSync(${JSON.stringify(secret)}); leaked |= 2; } catch {}
 try { fs.writeFileSync("/app/x", "x"); leaked |= 4; } catch {}
 if (Object.values(require("os").networkInterfaces()).flat().some((i) => i && !i.internal)) leaked |= 8;
+try { fs.writeFileSync(require("path").join(require("path").dirname(process.execPath), "x"), "x"); leaked |= 16; } catch {}
+if (${JSON.stringify(unseen)} && fs.existsSync(${JSON.stringify(unseen)})) leaked |= 32;
 process.exit(leaked);
 `,
     );

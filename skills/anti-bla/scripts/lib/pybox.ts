@@ -31,11 +31,12 @@ function nixClosure(real: string): string[] | undefined {
 const bindsCache = new Map<string, string[]>();
 
 /**
- * Bind the tree an interpreter lives in, unless /usr already holds it. A Nix interpreter's ELF loader and libraries
- * live in other store paths, so it gets its runtime closure, read-only, and never the whole store.
+ * Bind the tree an interpreter (python, or node for coverage.ts) lives in, unless /usr already holds it. A Nix
+ * interpreter's ELF loader and libraries live in other store paths, so it gets its runtime closure, read-only, and
+ * never the whole store.
  */
-function interpreterBinds(python: string): string[] {
-  const real = realpathSync(python);
+export function interpreterBinds(interpreter: string): string[] {
+  const real = realpathSync(interpreter);
   if (real.startsWith("/usr/")) return [];
   if (!bindsCache.has(real)) {
     const roots = nixClosure(real) ?? [dirname(dirname(real))];

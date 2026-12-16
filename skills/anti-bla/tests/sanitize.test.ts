@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildAsar, openAsar } from "../scripts/lib/asar.ts";
@@ -123,6 +123,42 @@ describe("sanitize", () => {
     expect(() => sanitize(d, d)).toThrow(/refusing/);
   });
 
+  // SKILL.md rule 1: "Never edit the original." Each place is tried by every name it has, so a link in either path changes no answer.
+  test("an output at, inside or around the target is refused by every spelling of the two paths, and another output is not", () => {
+    const real = join(tmp, "place");
+    mkdirSync(join(real, "proj", "sub"), { recursive: true });
+    writeFileSync(join(real, "proj", "main.js"), "1");
+    mkdirSync(join(real, "sibling"));
+    writeFileSync(join(real, "sibling", "main.js"), "the user's own");
+    symlinkSync(join(real, "sibling"), join(real, "proj", "way-out"));
+    symlinkSync(real, join(tmp, "place-link"));
+    symlinkSync(join(real, "proj"), join(tmp, "proj-link"));
+    symlinkSync(join(real, "proj", "sub"), join(real, "way-in"));
+    const spellings = (rel: string): string[] => [`${real}/${rel}`, `${tmp}/place-link/${rel}`, ...(/^proj(\/|$)/.test(rel) ? [`${tmp}/proj-link${rel.slice("proj".length)}`] : [])];
+    const outcome = (target: string, out: string): string => {
+      try {
+        sanitize(target, out);
+        return "written";
+      } catch (e) {
+        return (e as Error).message;
+      }
+    };
+    const places = (target: string, outs: string[], want: string) => outs.flatMap((o) => spellings(target).flatMap((t) => spellings(o).map((out) => ({ target: t, out, want }))));
+    const refusal = "refusing: output must be outside the target and not contain it";
+    const cases = [
+      ...places("proj", ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/..new", "proj/way-out", "proj/way-out/new", "way-in", "."], refusal),
+      ...places("proj/main.js", ["proj"], refusal),
+      ...places("proj", ["project", "out/new/deep", "out/../proj-out"], "written"),
+    ];
+    expect(cases.map((c) => ({ ...c, want: outcome(c.target, c.out) }))).toEqual(cases);
+    expect(readdirSync(join(real, "proj")).sort()).toEqual(["main.js", "sub", "way-out"]);
+    expect(readdirSync(join(real, "sibling"))).toEqual(["main.js"]);
+    expect(readFileSync(join(real, "sibling", "main.js"), "utf8")).toBe("the user's own");
+    // an empty target, so a build that does not refuse `/` writes nothing there
+    mkdirSync(join(tmp, "empty"));
+    expect(outcome(join(tmp, "empty"), "/")).toBe(refusal);
+  });
+
   test("symlinks in the target are skipped and listed, never copied", () => {
     const outside = join(tmp, "outside.txt");
     writeFileSync(outside, "host secret");
@@ -134,7 +170,9 @@ describe("sanitize", () => {
     const r = sanitize(d, join(tmp, "out7"));
     expect(existsSync(join(tmp, "out7", "leak.txt"))).toBe(false);
     expect(existsSync(join(tmp, "out7", "loop"))).toBe(false);
-    expect(r.actions.filter((a) => a.kind === "skipped-symlink").map((a) => a.path).sort()).toEqual([join(d, "leak.txt"), join(d, "loop")]);
+    // the report names files by their real path, and the temp folder of macOS is behind a link
+    const real = realpathSync(d);
+    expect(r.actions.filter((a) => a.kind === "skipped-symlink").map((a) => a.path).sort()).toEqual([join(real, "leak.txt"), join(real, "loop")]);
   });
 
   test("an unreadable ASAR is copied unchanged, not a crash", () => {

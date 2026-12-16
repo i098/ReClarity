@@ -5,13 +5,10 @@ import { join } from "node:path";
 import { decideByScan } from "../scripts/decide.ts";
 import { run } from "../scripts/run.ts";
 import { scan } from "../scripts/scan.ts";
-import { FIXTURES, readFixture } from "./fixtures/make.ts";
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
+import { readFixture, reaPrinting, sandboxWorks } from "./fixtures/make.ts";
 const tmp = mkdtempSync(join(tmpdir(), "antibla-run-gate-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-// The fake REA prints one real record of REA 6.10.1, then exits with `code`.
-const reaPrinting = (name: string, code = 0): string => `cat ${join(FIXTURES, "rea-record", name)}; exit ${code}`;
 const LIMITED = reaPrinting("limited.json");
 
 /** A folder with `files` and a package.json that names the entry. */

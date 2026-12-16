@@ -1,13 +1,26 @@
 // Hand-made, scaled-down copies of the BLA 3.1.0 shapes that are too big to commit
 // (a real bankrupt ASAR is 17 MiB, a real fused binary 1.1 MiB). Shapes were read from a
 // real `bla protect --intensity bankrupt` run; see references/signatures.md.
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { buildAsar } from "../../scripts/lib/asar.ts";
 import { SENTINEL } from "../../scripts/lib/fuses.ts";
 
 export const FIXTURES = import.meta.dir;
 export const readFixture = (name: string): Buffer => readFileSync(join(FIXTURES, name));
+
+/** False where bwrap is missing, and where it is installed but the host does not let it start a sandbox. */
+export const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
+
+/** A shell command that stands in for REA: it prints one real record of REA 6.10.1 (the fixtures of rea-record.test.ts), then exits with `code`. */
+export const reaPrinting = (name: string, code = 0): string => `cat '${join(FIXTURES, "rea-record", name).replaceAll("'", "'\\''")}'; exit ${code}`;
+
+/** Make `dir` a PATH folder that holds only `bun`. The host's own bun folder also holds its global packages, and REA can be one of them. */
+export function bunOnly(dir: string): string {
+  mkdirSync(dir, { recursive: true });
+  symlinkSync(process.execPath, join(dir, "bun"));
+  return dir;
+}
 
 /** A stand-in for the entry file of a BLA `--sidecar-entangle` build without `--self-seal`: BLA's public seed tag and the text of its error (`shields/runtime/sidecar-entangle.js`, read in 3.6.1) in a check that never fires, and one seed predicate for the fold to remove. */
 export const SIDECAR_SEALED_ENTRY = `const S = 4 | (1 === 1 ? 1 : 0);

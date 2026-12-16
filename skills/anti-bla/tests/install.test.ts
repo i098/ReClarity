@@ -3,6 +3,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { MCP_AGENTS, mcpAgent } from "../scripts/lib/mcp-clients.ts";
+import { bunOnly } from "./fixtures/make.ts";
 
 const SKILL = join(import.meta.dir, "..");
 const INSTALL = join(SKILL, "scripts", "install.ts");
@@ -10,7 +11,7 @@ const PROXY = join(SKILL, "scripts", "mcp-proxy.ts");
 const tmp = mkdtempSync(join(tmpdir(), "antibla-install-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-/** A throwaway HOME and PATH: an empty folder in front, the fake REA behind it, and the folder of bun. Nothing of the host is touched. */
+/** A throwaway HOME and PATH: an empty folder in front, the fake REA behind it, and a folder with only bun. Nothing of the host is touched. */
 function machine(name: string, extraEnv: Record<string, string> = {}) {
   const root = join(tmp, name);
   const [home, front, reaDir] = ["home", "front", "rea-bin"].map((d) => join(root, d)) as [string, string, string];
@@ -20,7 +21,7 @@ function machine(name: string, extraEnv: Record<string, string> = {}) {
   chmodSync(fake, 0o755);
   const claude = join(home, ".claude.json");
   writeFileSync(claude, JSON.stringify({ mcpServers: { rea: { command: "node", args: ["/abs/rea.mjs", "mcp"] } } }));
-  const env = { HOME: home, PATH: `${front}:${reaDir}:${dirname(process.execPath)}:/usr/bin:/bin`, FAKE_LOG: join(root, "calls"), ...extraEnv };
+  const env = { HOME: home, PATH: `${front}:${reaDir}:${bunOnly(join(root, "bun-bin"))}:/usr/bin:/bin`, FAKE_LOG: join(root, "calls"), ...extraEnv };
   const install = (...args: string[]) => {
     const p = Bun.spawnSync(["bun", INSTALL, ...args], { env, stdout: "pipe", stderr: "pipe" });
     return { code: p.exitCode, out: p.stdout.toString() + p.stderr.toString() };

@@ -6,6 +6,10 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 - BLA 3.10.11 measured (`docs/benchmark/results/bla-3.10.11.json`); the patch version was bumped.
 
+- `sanitize.ts`: an output folder inside the target is refused also when one of the two paths goes through a symlink (on macOS, `/tmp` and `/var` are links), and so are `/` and a path that leaves the target again by a link in it. Before, the copy went into the target and repeated until the path was too long, or replaced files where that link led.
+- `setup-clarity` hooks: the target check compares real paths too, so the git pre-commit and the guard's check of file tools also block a write into a target when the project, a folder in it or the target itself is reached through a symlink.
+- Tests: `bun test` passes on macOS, in a checkout path with a space, and on a host that has REA in bun's global folder.
+
 - CI: added a `guards` job running `fallow audit` (3.58.0, new faults only with `.fallowrc.json`), `ratchet check --ci` (0.3.0 with 7 starting rules in `.ratchet/checks.yaml`), `sentrux gate .` (0.5.7 against `.sentrux/baseline.json`), and a warn-only `fallow mutation` step, plus a weekly `github-actions` Dependabot entry.
 
 - BLA 3.10.3 measured (`docs/benchmark/results/bla-3.10.3.json`); the patch version was bumped.

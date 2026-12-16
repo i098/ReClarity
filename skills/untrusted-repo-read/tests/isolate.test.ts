@@ -56,7 +56,7 @@ test("refuses output inside the target and the cap stops with nothing written", 
 });
 
 // SKILL.md rule 3: "<out> must be outside the repo. The original is never written." Each place is tried by every name it has,
-// so a link the repository holds, or a link to the repository, changes no answer.
+// so a link the repository holds, a link to the repository, or a link to a link the repository holds, changes no answer.
 test("an output in, around or through the repository is refused by every spelling, and nothing is written", () => {
   const real = join(tmp, "place");
   mkdirSync(join(real, "proj", "sub"), { recursive: true });
@@ -66,6 +66,7 @@ test("an output in, around or through the repository is refused by every spellin
   symlinkSync(real, join(tmp, "place-link"));
   symlinkSync(join(real, "proj"), join(tmp, "proj-link"));
   symlinkSync(join(real, "proj", "sub"), join(real, "way-in"));
+  symlinkSync(join(real, "proj", "way-out"), join(real, "chain"));
   const spellings = (rel: string): string[] => [`${real}/${rel}`, `${tmp}/place-link/${rel}`, ...(/^proj(\/|$)/.test(rel) ? [`${tmp}/proj-link${rel.slice("proj".length)}`] : [])];
   const outcome = (target: string, out: string): string => {
     try {
@@ -76,7 +77,7 @@ test("an output in, around or through the repository is refused by every spellin
     }
   };
   const refusal = "refusing: output must be outside the target and not contain it";
-  const outs = ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/way-out", "proj/way-out/new", "way-in", "."];
+  const outs = ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/way-out", "proj/way-out/new", "way-in", "chain", "chain/new", "."];
   const cases = outs.flatMap((o) => spellings("proj").flatMap((target) => spellings(o).map((out) => ({ target, out, want: refusal }))));
   expect(cases.map((c) => ({ ...c, want: outcome(c.target, c.out) }))).toEqual(cases);
   expect(readdirSync(join(real, "proj")).sort()).toEqual(["main.js", "sub", "way-out"]);

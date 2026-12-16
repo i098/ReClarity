@@ -200,7 +200,7 @@ export class CapExceeded extends Error {}
 export function outputFor(t: string, out: string): string {
   const o = realish(resolve(out));
   if (o === sep || o === realish(homedir())) throw new Error("refusing: output must not be / or the home folder");
-  if (within(o, t) || within(t, o) || through(dirname(resolve(out)), t)) throw new Error("refusing: output must be outside the target and not contain it");
+  if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
   return o;
 }
 

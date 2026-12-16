@@ -4,8 +4,8 @@
 // files, and clean the data formats (SQLite, models, PCAP, EVM, Dart pools). The original is never written.
 // Code is never deleted here: logic that only looks like a decoy is handled by coverage.ts ("not run").
 // The one exception is a .pyc: BLA's woven decoy code objects are provably unused there (nothing points at them), so they go. So is a tarpit that bytecode shows no one reads (lib/pycclean.py).
-import { copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
-import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { cleanApk, findDartDecoys, zeroDecoys } from "./lib/dart.ts";
 import { cleanEvm, cleanEvmHex } from "./lib/evm.ts";
@@ -450,14 +450,40 @@ export const realish = (p: string): string => (existsSync(p) ? realpathSync(p) :
 
 /** True when `p` is `dir` or in it. `join` ends a folder in one separator, also `/`, so a name that only starts like `dir` is another folder. */
 export const within = (p: string, dir: string): boolean => join(p, sep).startsWith(join(dir, sep));
-/** True when `p` or a folder on the way to it is within `dir`: a link in `dir` can lead out of it, and a target's links are never followed. */
-export const through = (p: string, dir: string): boolean => within(realish(p), dir) || (p !== dirname(p) && through(dirname(p), dir));
+/** Linux follows at most 40 links in one path and macOS 32: a path that needs more cannot be written to, so `through` refuses it. */
+const MAX_LINKS = 40;
+
+/**
+ * True when the absolute path `p`, or a place met on the way to it, is within `dir`. Links are followed one at a time, as the
+ * system does, so a link in `dir` that leads out again counts: the target must not choose where the output lands.
+ * The walk stops at the first place in `dir`, so a target's links are never followed.
+ */
+export function through(p: string, dir: string): boolean {
+  const names = p.split(sep).reverse();
+  let at: string = sep;
+  for (let links = 0; names.length; ) {
+    const next = join(at, names.pop()!);
+    if (within(next, dir)) return true;
+    let to: string;
+    try {
+      to = readlinkSync(next);
+    } catch {
+      // not a link, or not there yet: the name stays as written, as in `realish`
+      at = next;
+      continue;
+    }
+    if (++links > MAX_LINKS) return true;
+    names.push(...to.split(sep).reverse());
+    if (isAbsolute(to)) at = sep;
+  }
+  return false;
+}
 
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);
   // resolved one time: the folder that is checked is the folder the copy goes to, also when a link changes in between
   const o = realish(resolve(out));
-  if (within(o, t) || within(t, o) || through(dirname(resolve(out)), t)) throw new Error("refusing: output must be outside the target and not contain it");
+  if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

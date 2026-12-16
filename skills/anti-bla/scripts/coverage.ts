@@ -16,7 +16,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { asData } from "./guard.ts";
 import { parseJs, type AnyNode } from "./lib/js.ts";
 import { isKeepAlive, uses } from "./lib/prune.ts";
-import { interpreterBinds, pyFacts, runUnderCoveragePy } from "./lib/pybox.ts";
+import { interpreterBinds, pyFacts, runUnderCoveragePy, systemArgs } from "./lib/pybox.ts";
 import { classifyPy, dropLines, splitLines, type PyFacts, type PyFileInput, type PyKind } from "./lib/pytarpit.ts";
 import { TRAP } from "./lib/trap.ts";
 
@@ -56,13 +56,10 @@ export interface CoverageReport {
 
 export const SANDBOX_DIR = "/app";
 
-/** bwrap prefix every sandboxed run shares: no network, read-only system and node tree (its Nix closure for a Nix node), no env. */
+/** bwrap prefix every sandboxed run shares: no network, read-only system with a shell and node tree (its Nix closure for a Nix node), no env. */
 export function sandboxBase(): { node: string; args: string[] } {
   const node = realpathSync(process.execPath.endsWith("bun") ? Bun.which("node") ?? "" : process.execPath);
-  const args = ["--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib"];
-  if (existsSync("/lib64")) args.push("--ro-bind", realpathSync("/lib64"), "/lib64");
-  args.push(...interpreterBinds(node));
-  return { node, args };
+  return { node, args: [...systemArgs(), ...interpreterBinds(node)] };
 }
 
 function bwrapArgs(app: string, cov: string, driver: string | undefined, entry: string): string[] {

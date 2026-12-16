@@ -67,16 +67,17 @@ process.exit(leaked);
   });
 
   // Rule, from the read-only, closure-only isolation the Python sandbox has: of the Nix store, the node sandbox shows
-  // only node's runtime closure, and every mount there or holding node is read-only. Bounded check: every store entry
-  // and every mount the sandbox shows on this host, against the closure nix-store gives for this host's node.
-  test("the node sandbox shows only node's own Nix closure, all read-only", () => {
+  // only the runtime closures of node and of /bin/sh (which target code starts, as on an FHS host), and every mount
+  // there or holding node is read-only. Bounded check: every store entry and every mount the sandbox shows on this
+  // host, against the closures nix-store gives for this host's node and shell.
+  test("the node sandbox shows only the Nix closures of node and /bin/sh, all read-only", () => {
     const { node, args } = sandboxBase();
     const look = "const fs = require('fs'); let store = []; try { store = fs.readdirSync('/nix/store'); } catch {} process.stdout.write(JSON.stringify({ store, mountinfo: fs.readFileSync('/proc/self/mountinfo', 'utf8') }));";
     const r = Bun.spawnSync(["bwrap", ...args, "--proc", "/proc", node, "-e", look], { stdout: "pipe" });
     expect(r.exitCode).toBe(0);
     const seen: { store: string[]; mountinfo: string } = JSON.parse(r.stdout.toString());
     // Listing the store, not its mounts, also catches a parent such as /nix bound over a store that is a plain folder.
-    const closure = nixClosureOf(node);
+    const closure = [...nixClosureOf(node), ...nixClosureOf("/bin/sh")];
     expect(seen.store.map((e) => `/nix/store/${e}`).filter((p) => !closure.includes(p))).toEqual([]);
     // mountinfo writes a space, tab, newline or backslash in a path as a 3-digit octal escape
     const unescape = (p: string): string => p.replace(/\\([0-7]{3})/g, (_, o: string) => String.fromCharCode(parseInt(o, 8)));

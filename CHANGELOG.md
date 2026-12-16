@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- `coverage.ts`, `runtime-guard.ts` and the Python coverage sandbox: target code can start `/bin/sh`, for example through `execSync` or `os.system`, on a Nix host, as on other Linux hosts. The sandbox mounts the store paths the host's shell needs, read-only, and no other part of the store; where `/bin` is a folder of its own, as on NixOS, it mounts that folder too. Before, the shell was missing, so coverage and the runtime guard missed what a target did after it started a child process.
+
 - `coverage.ts` and `runtime-guard.ts`: a `node` from a Nix store runs in the sandbox, with the store paths it needs at run time mounted read-only and no other part of the store. Before, bwrap could not start it, so coverage, the runtime guard and key 2 failed on Nix hosts. When `nix-store` cannot answer, the sandbox mounts at most the interpreter's own store path, for `python3` too; before, an interpreter at the top of a store path took the whole store.
 - Tests: the coverage.py tarpit tests pass on a host whose `python3` is only in `/usr/local/bin`.
 

@@ -122,9 +122,10 @@ describe.skipIf(!sandboxWorks)("coverage.py tarpit", () => {
     process.env.ANTI_BLA_TEST_SECRET = "leak";
     const secret = join(tmp, "py-secret.txt");
     writeFileSync(secret, "s3cret");
-    // Of the Nix store, the target sees only the interpreter's runtime closure, and every mount there or holding the
-    // venv's python or the interpreter is read-only: checked on every store entry and mount the sandbox shows.
-    const closure = nixClosureOf(join(realpathSync(coverageVenv()), "bin", "python"));
+    // Of the Nix store, the target sees only the runtime closures of the interpreter and of /bin/sh, and every mount
+    // there or holding the venv's python or the interpreter is read-only: checked on every store entry and mount the
+    // sandbox shows.
+    const closure = [...nixClosureOf(join(realpathSync(coverageVenv()), "bin", "python")), ...nixClosureOf("/bin/sh")];
     const app = pyDir("jail", {
       "main.py": `import os, re, socket, sys
 leaked = 0
@@ -152,6 +153,11 @@ sys.exit(leaked)
     const r = coverage(app);
     delete process.env.ANTI_BLA_TEST_SECRET;
     expect(r.exitCode).toBe(0);
+  });
+
+  test("a target can start /bin/sh, as on an FHS host", () => {
+    const app = pyDir("shell", { "main.py": "import os, sys\nsys.exit(os.waitstatus_to_exitcode(os.system('exit 7')) != 7)\n" });
+    expect(coverage(app).exitCode).toBe(0);
   });
 
   test("run.ts prepare: a Python folder with --coverage comes back clean", () => {

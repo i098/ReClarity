@@ -5,7 +5,7 @@
 - [Bun](https://bun.sh).
 - `bwrap` for the coverage step.
 - For a `node` or `python3` from a Nix store, `nix-store` on `PATH`: its loader and libraries live in other store paths, and the sandbox mounts those, read-only, and no other part of the store. Without `nix-store` it mounts only the interpreter's own store path, and an interpreter that needs other store paths cannot start.
-- Of the host's programs, the sandbox gives a target only `/usr` and the interpreter's own files. Where `/usr/bin/sh` is missing or links into the Nix store, as on NixOS, a target that starts a shell (for example through `execSync`) fails.
+- Of the host's programs, the sandbox gives a target only `/usr`, `/bin`, the interpreter's own files and the files `/bin/sh` runs from, so a target can start a shell (for example through `execSync` or `os.system`). Where `/bin/sh` links into a Nix store, the sandbox mounts its runtime closure through `nix-store`, read-only. Other programs in `/usr/bin` that link into the store do not start.
 - `python3` on `PATH` for Python targets.
 - The first coverage run builds a venv with coverage.py in `~/.cache/anti-bla/pyvenv` (`ANTI_BLA_PYVENV` moves it).
 - The first PyInstaller bundle builds a venv with pyinstxtractor-ng in `~/.cache/anti-bla/pyxvenv` (`ANTI_BLA_PYXVENV` moves it).

@@ -3,7 +3,7 @@
 // The plain .pyc files are ledger.py compiled (`py_compile`, dfile "ledger.py"). ledger.py312.tarpit.pyc is ledger.bla.py
 // compiled the same way by CPython 3.12: BLA's source tarpit as ordinary bytecode.
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { coverage, quarantineCopy } from "../scripts/coverage.ts";
@@ -122,6 +122,9 @@ describe.skipIf(!sandboxWorks)("coverage.py tarpit", () => {
     process.env.ANTI_BLA_TEST_SECRET = "leak";
     const secret = join(tmp, "py-secret.txt");
     writeFileSync(secret, "s3cret");
+    // Bun's own file lies outside the interpreter's tree and, on a Nix host, outside its store closure.
+    const bun = realpathSync(process.execPath);
+    const unseen = bun.startsWith("/usr/") ? "" : bun;
     const app = pyDir("jail", {
       "main.py": `import os, socket, sys
 leaked = 0
@@ -135,6 +138,10 @@ except OSError: pass
 try:
     socket.create_connection(("1.1.1.1", 80), timeout=1); leaked |= 8
 except OSError: pass
+try:
+    open(os.path.join(os.path.dirname(sys.executable), "x"), "w"); leaked |= 16
+except OSError: pass
+if ${JSON.stringify(unseen)} and os.path.exists(${JSON.stringify(unseen)}): leaked |= 32
 sys.exit(leaked)
 `,
     });

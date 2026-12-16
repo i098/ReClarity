@@ -8,8 +8,10 @@
 import { Parser, tokenizer } from "acorn";
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { asData } from "../../anti-bla/scripts/guard.ts";
+import { realish, through, within } from "../../anti-bla/scripts/sanitize.ts";
 
 export const PATTERNS_VERSION = 1;
 export const MAX_SPANS = 50;
@@ -190,20 +192,21 @@ function treeHash(root: string): string {
   return h.digest("hex");
 }
 
-/** Nearest existing ancestor resolved through symlinks, so a not-yet-created output cannot hide inside the target. */
-function realish(p: string): string {
-  const a = resolve(p);
-  return existsSync(a) ? realpathSync(a) : join(realish(dirname(a)), basename(a));
-}
-
 export interface Report { tool: string; patternsVersion: number; target: string; view: string; tree: { before: string; after: string }; spans: Entry[]; unparsed: string[]; skipped: string[] }
 
 export class CapExceeded extends Error {}
 
+/** The real output folder for `target`, or an error that says why it is refused. */
+export function outputFor(t: string, out: string): string {
+  const o = realish(resolve(out));
+  if (o === sep || o === realish(homedir())) throw new Error("refusing: output must not be / or the home folder");
+  if (within(o, t) || within(t, o) || through(dirname(resolve(out)), t)) throw new Error("refusing: output must be outside the target and not contain it");
+  return o;
+}
+
 export function isolate(target: string, out: string): Report {
   const t = realpathSync(target);
-  const o = realish(out);
-  if (o === t || o.startsWith(t + sep) || t.startsWith(o + sep)) throw new Error("refusing: output must be outside the target and not contain it");
+  const o = outputFor(t, out);
   if (!lstatSync(t).isDirectory()) throw new Error("target must be a directory");
   if (existsSync(join(o, "view")) || existsSync(join(o, "isolation.json"))) throw new Error("refusing: output already holds a view or isolation.json");
   const before = treeHash(t);

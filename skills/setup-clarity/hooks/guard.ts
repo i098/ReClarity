@@ -12,13 +12,26 @@ const START = String.raw`^\s*(?:\w+=\S*\s+)*`;
 const RUNNER = new RegExp(START + String.raw`(?:node|nodejs|bun|deno|python3?|java|ruby|perl|php|go run|cargo run|dotnet|wasmtime|wasmer|electron|npx|bash|sh|zsh|source)\s`);
 const MUTATE = new RegExp(START + String.raw`(?:rm|mv|sed\s+-i|tee|truncate|chmod|patch|dd|ln)\s`);
 const COPY = new RegExp(START + String.raw`(?:cp|install)\s+(.*)$`);
+/** One argument: a quoted string whole and without its quotes, so that a path with a space stays one path. */
+const ARG = /"([^"]*)"|'([^']*)'|([^\s"']+)/g;
+const REDIRECT = new RegExp(String.raw`>>?\s*(?:${ARG.source})`, "g");
+const unquote = (m: RegExpMatchArray): string => m[1] ?? m[2] ?? m[3] ?? "";
+const args = (s: string): string[] => [...s.matchAll(ARG)].map(unquote);
 /** Destination of `cp`/`install`: the `-t` value, else the last argument that is not a flag. */
 function copyDest(part: string): string | undefined {
-  const args = part.match(COPY)?.[1]?.trim().split(/\s+/).map((a) => a.replace(/^['"]|['"]$/g, ""));
-  if (!args) return undefined;
-  const t = args.findIndex((a) => a === "-t" || a === "--target-directory");
-  return t >= 0 ? args[t + 1] : args.filter((a) => !a.startsWith("-")).at(-1);
+  const a = args(part.match(COPY)?.[1] ?? "");
+  const t = a.findIndex((x) => x === "-t" || x === "--target-directory");
+  return t >= 0 ? a[t + 1] : a.filter((x) => !x.startsWith("-")).at(-1);
 }
+/**
+ * Words of a piece that can name a path outside the cwd: each argument, each argument inside a quoted one, and each run between
+ * spaces, quotes and `=<>()`, since `sh -c 'node "/p q/dist/a.js"'` and `--out=/p/dist` hold a path inside one argument. A word
+ * without a slash is a name in the cwd, which the plain target name covers.
+ */
+const paths = (part: string): string[] => {
+  const a = args(part);
+  return [...new Set([...a, ...a.flatMap(args), ...part.split(/[\s'"=<>()]+/)])].filter((w) => w.includes("/"));
+};
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A piece that starts with one of anti-bla's own tools, in the configured anti-bla folder. */
 const ANTI_BLA = new RegExp(String.raw`^\s*bun\s+(?:\S*/)?${esc(loadConfig().antiBla.replace(/^\.\//, ""))}/scripts/[\w-]+\.ts\b`);
@@ -47,15 +60,18 @@ if (SHELL.has(tool)) {
   const alt = Object.fromEntries(cfg.targets.map((t) => [t, [t.replace(/^\.\//, ""), resolve(cfg.root ?? dir, t)].map(esc).join("|")]));
   // Judge each piece of a compound command alone: `bun .../scan.ts dist; node dist/app.js` must still block the second.
   for (const part of String(input.command ?? "").split(/&&|\|\||[;|\n]/)) {
-    const named = cfg.targets.find((t) => new RegExp(String.raw`(?:^|[\s'"=<>(])(?:\./)?(?:${alt[t]})(?=[/\s'"]|$)`).test(part));
+    // A target is named as written, or by any path whose place is in it: the project has a real path and one through each link to it.
+    const words = paths(part);
+    const named = cfg.targets.find((t) => new RegExp(String.raw`(?:^|[\s'"=<>(])(?:\./)?(?:${alt[t]})(?=[/\s'"]|$)`).test(part) || words.some((w) => inTarget(w, { ...cfg, targets: [t] }, dir)));
     if (!named) continue;
     const e = `(?:${alt[named]})`;
     const dest = copyDest(part);
     if (dest && inTarget(dest, cfg, dir)) deny("target-read-only", `This command would copy into ${named}. Copying out of a target is allowed; copying in is not.`);
-    const redirected = [...part.matchAll(/>>?\s*(\S+)/g)].some((m) => inTarget((m[1] ?? "").replace(/^['"]|['"]$/g, ""), cfg, dir));
+    const redirected = [...part.matchAll(REDIRECT)].some((m) => inTarget(unquote(m), cfg, dir));
     if (MUTATE.test(part) || redirected) deny("target-read-only", `This command would change ${named}. Work on a copy.`);
     if (ANTI_BLA.test(part)) continue;
-    if (RUNNER.test(part) || new RegExp(`^\\s*(?:\\./)?${e}(?:[/\\s]|$)`).test(part))
+    const first = args(part)[0] ?? "";
+    if (RUNNER.test(part) || new RegExp(`^\\s*(?:\\./)?${e}(?:[/\\s]|$)`).test(part) || (first.includes("/") && inTarget(first, cfg, dir)))
       deny("run-in-sandbox", `This command would run ${named} outside the sandbox. A hardened build can hold decoy code. Use: bun ${cfg.antiBla}/scripts/run.ts ${named} --work <dir> --rea "<command with {target}>".`);
   }
 }

@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- `setup-clarity` guard: a shell command that writes into or runs a target is blocked also when it names the target by the project's other path, the real one or one through a symlink, and when the path is quoted and holds a space. Before, the guard found a target only by its plain name and by the absolute path the installer wrote.
+
 - `untrusted-repo-read/isolate.ts`: `/`, the home folder and an output reached through the repository are refused as the output folder, also by a link to them. Before, a link in the repository that led out of it let the view be written where that link led, and `/` or the home folder took a loose `view` folder and `isolation.json`.
 
 - BLA 3.10.11 measured (`docs/benchmark/results/bla-3.10.11.json`); the patch version was bumped.

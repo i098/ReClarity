@@ -44,8 +44,16 @@ export function loadConfig(): Config {
   return { targets: [...(file.targets ?? base.targets), ...env], antiBla: file.antiBla ?? base.antiBla, root: file.root };
 }
 
-/** `p` with its symlinks resolved. A file that a tool is about to make does not exist yet, so the missing end of the path stays as written. */
-const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
+/**
+ * `p` with its symlinks resolved. A file that a tool is about to make does not exist yet, so the missing end of the path stays as written.
+ * Kept per path for the life of the hook: the guard checks each path-like word of a command, and the words share their folders.
+ */
+const resolved = new Map<string, string>();
+const realish = (p: string): string => {
+  let r = resolved.get(p);
+  if (r === undefined) resolved.set(p, (r = existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p))));
+  return r;
+};
 
 /** Where `p` sits: the symlinks before its last name resolved, a link at its end not. */
 const place = (p: string): string => join(realish(dirname(p)), basename(p));

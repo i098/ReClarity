@@ -49,6 +49,7 @@ Needs [Bun](https://bun.sh) and the `anti-bla` skill in the same project (`npx s
 - The guard judges each command piece alone and does not track state. `cd dist && node app.js` passes: the second piece does not name the target.
 - The guard splits on `&&`, `||`, `;`, `|` and newlines without reading quotes. A `;` or `&&` inside a quoted string splits it. This can miss or block a command.
 - Target names match on path boundaries (`dist` matches `dist/a.js`, not `distant/a.js`). Only `bun <anti-bla folder>/scripts/<tool>.ts` is exempt. Your own `bun scripts/build.ts dist` is judged.
+- A command names a target by its plain name or by any path with a slash that leads into it: the project's real path, a path through a symlink to the project, or a symlink in the project that points into the target. A quoted path can hold a space. A path that the shell changes before the command runs (`~`, `$HOME`, a backslash before a space) is not read.
 - `fence.ts` reads the first 4 MB of a result. It cannot rewrite what the agent already received. It adds a warning next to it.
 - Signals match BLA 3.2.2 text. A newer BLA may use other words. When the shapes change, edit `SIGNALS` in `hooks/lib.ts` and re-run `skills/anti-bla/tests/fixtures/bla322/regen.sh`.
 - Hook formats checked against Claude Code, Codex and Gemini CLI docs (Nov 2026). Other agents: `--agent generic` checks a `git` commit, and the other three hooks need their events mapped by hand.

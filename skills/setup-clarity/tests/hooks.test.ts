@@ -216,6 +216,55 @@ describe("install", () => {
     }
   });
 
+  // Rules 4 and 5 of SKILL.md hold for shell commands by any spelling: the project has its real path and a path through each link to it.
+  test("a shell write or run is judged the same by every spelling of the project root, the cwd and the path", () => {
+    const real = join(realpathSync(tmp), "shell place");
+    const link = join(tmp, "shell-link");
+    const out = join(tmp, "out.js");
+    mkdirSync(join(real, "dist"), { recursive: true });
+    mkdirSync(join(real, "src"));
+    symlinkSync(real, link);
+    symlinkSync(join(real, "dist"), join(real, "src/to-dist"));
+    const blocked = [
+      'echo x > "{p}/dist/a.js"',
+      'echo x > "{p}/src/to-dist/a.js"',
+      'rm "{p}/dist/app.js"',
+      'sed -i s/1/2/ "{p}/dist/app.js"',
+      `mv "{p}/dist/app.js" ${out}`,
+      'cp evil.js "{p}/dist/app.js"',
+      'cp -t "{p}/dist" evil.js',
+      'echo x | tee "{p}/dist/a.js"',
+      'node "{p}/dist/app.js"',
+      '"{p}/dist/app.js"',
+      `sh -c 'node "{p}/dist/app.js"'`,
+    ].map((command) => ({ command, code: 2 }));
+    const allowed = [
+      'cat "{p}/dist/app.js"',
+      `cp "{p}/dist/app.js" ${out}`,
+      'bun skills/anti-bla/scripts/scan.ts "{p}/dist"',
+      'echo x > "{p}/distant/a.js"',
+      'echo x > "{p}/src/a.js"',
+      'cp evil.js "{p}/src/app.js"',
+      'node "{p}/build.js"',
+    ].map((command) => ({ command, code: 0 }));
+    const calls = [real, link].flatMap((cwd) => [real, link].flatMap((p) => [...blocked, ...allowed].map(({ command, code }) => ({ cwd, command: command.replaceAll("{p}", p), code }))));
+    for (const project of [real, link]) {
+      expect(install(project, "--target", "dist").exitCode).toBe(0);
+      const judged = calls.map((c) => ({ ...c, code: run("guard.ts", { cwd: c.cwd, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: c.command } }, {}, join(project, ".claude/hooks/reclarity")).code }));
+      expect(judged).toEqual(calls);
+    }
+  });
+
+  // A command word without a slash is looked up on PATH, so it does not run the target even when the cwd is inside it.
+  test("from a cwd inside a target, a read by its path stays allowed and a run of a file there is blocked", () => {
+    const p = join(tmp, "proj-cwd-in");
+    mkdirSync(join(p, "dist"), { recursive: true });
+    expect(install(p, "--target", "dist").exitCode).toBe(0);
+    const bash = (command: string) => run("guard.ts", { cwd: join(p, "dist"), hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }, {}, join(p, ".claude/hooks/reclarity")).code;
+    expect(bash("cat ./app.js")).toBe(0);
+    expect(bash("./app.js")).toBe(2);
+  });
+
   test("codex and gemini use their own file and event names", () => {
     const c = join(tmp, "proj-codex");
     const g = join(tmp, "proj-gemini");

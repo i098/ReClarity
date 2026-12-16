@@ -133,6 +133,7 @@ describe("sanitize", () => {
     symlinkSync(join(real, "sibling"), join(real, "proj", "way-out"));
     symlinkSync(real, join(tmp, "place-link"));
     symlinkSync(join(real, "proj"), join(tmp, "proj-link"));
+    symlinkSync(join(real, "proj", "sub"), join(real, "way-in"));
     const spellings = (rel: string): string[] => [`${real}/${rel}`, `${tmp}/place-link/${rel}`, ...(/^proj(\/|$)/.test(rel) ? [`${tmp}/proj-link${rel.slice("proj".length)}`] : [])];
     const outcome = (target: string, out: string): string => {
       try {
@@ -145,7 +146,7 @@ describe("sanitize", () => {
     const places = (target: string, outs: string[], want: string) => outs.flatMap((o) => spellings(target).flatMap((t) => spellings(o).map((out) => ({ target: t, out, want }))));
     const refusal = "refusing: output must be outside the target and not contain it";
     const cases = [
-      ...places("proj", ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/..new", "proj/way-out", "proj/way-out/new", "."], refusal),
+      ...places("proj", ["proj", "proj/sub", "proj/new", "proj/new/deep", "proj/sub/../new", "proj/..new", "proj/way-out", "proj/way-out/new", "way-in", "."], refusal),
       ...places("proj/main.js", ["proj"], refusal),
       ...places("proj", ["project", "out/new/deep", "out/../proj-out"], "written"),
     ];

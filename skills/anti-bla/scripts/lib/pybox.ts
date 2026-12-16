@@ -1,7 +1,7 @@
 // Python in a bwrap sandbox: the coverage.py run of a target, the .pyc decoy cleaner and the PyInstaller extractor.
 // Target code and target bytes are untrusted: they meet an interpreter only inside bwrap
 // (no network, no home, no secrets in env, read-only root). Callers check hasSandbox() first.
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -11,13 +11,20 @@ const PYCCLEAN = join(import.meta.dir, "pycclean.py");
 const PYFACTS = join(import.meta.dir, "pyfacts.py");
 const MAX_COV_JSON = 64 * 1024 * 1024;
 
-/** Mounts every sandbox gets: read-only /usr, a private /proc, /dev and /tmp, no network, no env. */
-function baseArgs(): string[] {
-  const a = ["--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib"];
+/**
+ * The read-only system every sandbox starts from, with no network and no env: /usr, the host's /bin and the files
+ * /bin/sh runs from, so target code can start a shell (execSync, os.system) as on an FHS host. On a Nix host /bin/sh
+ * links into the store, and on NixOS /bin is a folder of its own, not a link to usr/bin.
+ */
+export function systemArgs(): string[] {
+  const bin = lstatSync("/bin", { throwIfNoEntry: false })?.isDirectory() ? ["--ro-bind", "/bin", "/bin"] : ["--symlink", "usr/bin", "/bin"];
+  const a = ["--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--ro-bind", "/usr", "/usr", ...bin, "--symlink", "usr/lib", "/lib"];
   if (existsSync("/lib64")) a.push("--ro-bind", realpathSync("/lib64"), "/lib64");
-  a.push("--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp");
+  if (existsSync("/bin/sh")) a.push(...interpreterBinds("/bin/sh"));
   return a;
 }
+
+const baseArgs = (): string[] => [...systemArgs(), "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"];
 
 /** Every store path a Nix-built file needs at run time; undefined without nix-store or outside the store. */
 function nixClosure(real: string): string[] | undefined {
@@ -40,7 +47,7 @@ function ownTree(real: string): string {
 const bindsCache = new Map<string, string[]>();
 
 /**
- * Bind the tree an interpreter (python, or node for coverage.ts) lives in, unless /usr already holds it. A Nix
+ * Bind the tree an interpreter (python, node for coverage.ts, or /bin/sh) lives in, unless /usr already holds it. A Nix
  * interpreter's ELF loader and libraries live in other store paths, so it gets its runtime closure, read-only, and
  * never the whole store.
  */

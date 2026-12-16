@@ -365,19 +365,19 @@ console.log(JSON.stringify(outs.map((out) => {
     expect({ got: homeOutcomes(proj, deep, deep, [deep]), deep: existsSync(join(root, "deep")) }).toEqual({ got: [refused], deep: false });
   });
 
-  // A home folder that cannot be read may still be the output by another name, so the run stops with the system's error,
-  // and the output folder it made for the check is removed. Only a POSIX process that is not root can be kept out.
-  test.skipIf(typeof process.getuid !== "function" || process.getuid() === 0)("a home folder that cannot be read stops the run, leaving no output folder", () => {
+  // A home folder that cannot be read may still be the output by another name, so the run stops with the system's error.
+  // HOME is `locked/me`, a link to the home folder inside a folder closed to this user, and the home folder's own name
+  // stays writable. A new output folder made for the check is removed. Only a POSIX process that is not root can be kept out.
+  test.skipIf(typeof process.getuid !== "function" || process.getuid() === 0)("a home folder that cannot be read stops the run, writing nothing there and leaving no output folder", () => {
     const { root, proj, home } = homeTree();
     const HOME = join(root, "locked", "me");
-    mkdirSync(HOME, { recursive: true });
+    mkdirSync(join(root, "locked"));
+    symlinkSync(home, HOME);
     chmodSync(join(root, "locked"), 0);
     const out = join(root, "out");
+    const stopped = { outcome: `EACCES: permission denied, stat '${HOME}'`, home: "untouched", copy: "none" };
     try {
-      expect({ got: homeOutcomes(proj, home, HOME, [out]), out: existsSync(out) }).toEqual({
-        got: [{ outcome: `EACCES: permission denied, stat '${HOME}'`, home: "untouched", copy: "none" }],
-        out: false,
-      });
+      expect({ got: homeOutcomes(proj, home, HOME, [home, out]), out: existsSync(out) }).toEqual({ got: [stopped, stopped], out: false });
     } finally {
       chmodSync(join(root, "locked"), 0o755);
     }

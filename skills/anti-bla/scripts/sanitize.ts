@@ -455,12 +455,12 @@ export const within = (p: string, dir: string): boolean => join(p, sep).startsWi
 const MAX_LINKS = 40;
 
 /**
- * `place` as lstat sees it, or undefined when it is not there yet: such a name stays as written, as in `realish`.
- * Any other error stops the check, since the place may be a link that could not be read.
+ * `place` as lstat (or the `stat` given) sees it, or undefined when it is not there yet: such a name stays as written, as in
+ * `realish`. Any other error stops the check, since the place may be a link that could not be read.
  */
-function look(place: string): BigIntStats | undefined {
+function look(place: string, stat = lstatSync): BigIntStats | undefined {
   try {
-    return lstatSync(place, { bigint: true });
+    return stat(place, { bigint: true });
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
@@ -500,13 +500,14 @@ export function through(p: string, dir: string): boolean {
   return false;
 }
 
-/** True when the folder `o` is the home folder, compared by device and inode. A home that cannot be reached is not `o`. */
+/**
+ * True when the folder `o` is the home folder, compared by device and inode. A home folder that is not there is not `o`;
+ * one that cannot be read, such as under a folder that is closed to this user, stops the check, since `o` may still be it.
+ */
 function isHome(o: string): boolean {
-  const home = homedir();
-  if (!existsSync(home)) return false;
-  const a = statSync(o, { bigint: true });
-  const b = statSync(home, { bigint: true });
-  return a.dev === b.dev && a.ino === b.ino;
+  const home = look(homedir(), statSync);
+  const out = statSync(o, { bigint: true });
+  return home !== undefined && home.dev === out.dev && home.ino === out.ino;
 }
 
 export function sanitize(target: string, out: string): SanitizeReport {
@@ -517,9 +518,12 @@ export function sanitize(target: string, out: string): SanitizeReport {
   // The output is made before it is compared with the home folder, so the system decides every name of home: a link, a
   // bind mount, other capital letters on a case-insensitive volume, also of a home folder that is not there yet.
   const made = mkdirSync(o, { recursive: true });
-  if (isHome(o)) {
-    for (let d = o; made !== undefined && within(d, made); d = dirname(d)) rmdirSync(d);
-    throw new Error("refusing: output must not be the home folder");
+  try {
+    if (isHome(o)) throw new Error("refusing: output must not be the home folder");
+  } catch (e) {
+    // Only the folders this run made go, and none once a name on the way has become a link: that link may lead into home.
+    for (let d = o; made !== undefined && within(d, made) && realpathSync(d) === d; d = dirname(d)) rmdirSync(d);
+    throw e;
   }
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();

@@ -365,6 +365,24 @@ console.log(JSON.stringify(outs.map((out) => {
     expect({ got: homeOutcomes(proj, deep, deep, [deep]), deep: existsSync(join(root, "deep")) }).toEqual({ got: [refused], deep: false });
   });
 
+  // A home folder that cannot be read may still be the output by another name, so the run stops with the system's error,
+  // and the output folder it made for the check is removed. Only a POSIX process that is not root can be kept out.
+  test.skipIf(typeof process.getuid !== "function" || process.getuid() === 0)("a home folder that cannot be read stops the run, leaving no output folder", () => {
+    const { root, proj, home } = homeTree();
+    const HOME = join(root, "locked", "me");
+    mkdirSync(HOME, { recursive: true });
+    chmodSync(join(root, "locked"), 0);
+    const out = join(root, "out");
+    try {
+      expect({ got: homeOutcomes(proj, home, HOME, [out]), out: existsSync(out) }).toEqual({
+        got: [{ outcome: `EACCES: permission denied, stat '${HOME}'`, home: "untouched", copy: "none" }],
+        out: false,
+      });
+    } finally {
+      chmodSync(join(root, "locked"), 0o755);
+    }
+  });
+
   // On a case-insensitive volume, as the macOS default is, a home folder not there yet is also named with other capital
   // letters, which only the system can tell. A folder of another name is written.
   test.skipIf(!caseless)("a home folder that is not there yet is refused as the output under other capital letters", () => {

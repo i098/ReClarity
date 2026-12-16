@@ -455,8 +455,9 @@ const through = (p: string, dir: string): boolean => within(realish(p), dir) || 
 
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);
+  // resolved one time: the folder that is checked is the folder the copy goes to, also when a link changes in between
   const o = realish(resolve(out));
-  if (through(resolve(out), t) || within(t, o)) throw new Error("refusing: output must be outside the target and not contain it");
+  if (within(o, t) || within(t, o) || through(dirname(resolve(out)), t)) throw new Error("refusing: output must be outside the target and not contain it");
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

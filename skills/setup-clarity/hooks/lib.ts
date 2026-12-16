@@ -49,7 +49,7 @@ const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(r
 
 /** Where `p` sits: the symlinks before its last name resolved, a link at its end not. */
 const place = (p: string): string => join(realish(dirname(p)), basename(p));
-/** The place of `p` and of each folder on the way to it. */
+/** The place of `p`, then of its parents: a link in a target can lead out of it, and then only a parent shows that the path goes through the target. */
 const places = (p: string): string[] => (p === dirname(p) ? [p] : [place(p), ...places(dirname(p))]);
 
 /**

@@ -201,7 +201,7 @@ describe("install", () => {
     symlinkSync(join(real, "src"), join(real, "dist/way-out"));
     mkdirSync(join(real, "made"));
     symlinkSync("made", join(real, "linked"));
-    const inside = ["dist", "dist/a.js", "dist/new/deep.js", "dist/..a.js", "src/../dist/x/a.js", "src/to-dist/a.js", "dist/way-out/a.js", "linked", "linked/a.js", "made/a.js"].map((place) => ({ place, code: 2 }));
+    const inside = ["dist", "dist/a.js", "dist/new/deep.js", "src/../dist/x/a.js", "src/to-dist/a.js", "src/to-dist/..a.js", "dist/way-out/a.js", "linked", "linked/a.js", "made/a.js"].map((place) => ({ place, code: 2 }));
     const outside = ["src/to-dist", "src/a.js", "distant/a.js", "dist/../a.js"].map((place) => ({ place, code: 0 }));
     const calls = [...inside, ...outside].flatMap(({ place, code }) => [
       { cwd: real, file_path: place, code },

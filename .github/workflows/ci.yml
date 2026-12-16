@@ -89,10 +89,11 @@ jobs:
           echo "8849f1eb07df3f6d4ea1ed422d8dee4b9b79a250682fa5646675dae466554454  $RUNNER_TEMP/grammars.tar.gz" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/sentrux"
           mkdir -p "$HOME/.sentrux/plugins"
+          touch "$HOME/.sentrux/telemetry_opt_out"
           tar -xzf "$RUNNER_TEMP/grammars.tar.gz" -C "$HOME/.sentrux/plugins"
       - name: Sentrux gate
         run: '"$RUNNER_TEMP/sentrux" gate .'
       - name: Fallow mutation (warn only)
         continue-on-error: true
         timeout-minutes: 5
-        run: bunx fallow mutation --base "$BASE_REF"
+        run: bunx fallow mutation --base "$BASE_REF" --min-score 70

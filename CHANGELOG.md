@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- CI: added a `guards` job running `fallow audit` (3.58.0, new faults only with `.fallowrc.json`), `ratchet check --ci` (0.3.0 with 7 starting rules in `.ratchet/checks.yaml`), `sentrux gate .` (0.5.7 against `.sentrux/baseline.json`), and a warn-only `fallow mutation` step, plus a weekly `github-actions` Dependabot entry.
+
 - BLA 3.10.3 measured (`docs/benchmark/results/bla-3.10.3.json`); the patch version was bumped.
 
 - BLA 3.10.2 measured (`docs/benchmark/results/bla-3.10.2.json`); the patch version was bumped.
@@ -30,9 +32,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
   refs #192.
 
 ## [0.2.0] - 2026-12-08
+
 ReClarity covers BLA 3.7.0 in full: 12 of 13 formats restored 10/10 (13 of 13 with `bla harden` WASM, measured), and BLA 3.8.0 at 13 of 13 with the default `bla harden`; `bla protect` WASM stays 0/10.
 
 ### Changed
+
 - README Install and Run: four numbered steps (prerequisites, add the skill, run the install script, run `rea`) with one sentence each; the shim detail stays in `docs/install.md`; refs #186.
 - Weekly `bla-newest.yml` installs `rea-agents@7.0.0` (was 6.10.1), and `compare.ts` skips recorded results without per-seed cells (`bla-3.7.0.json` from `bench-repeat.ts` crashed it on `versions`); refs #176.
 - `@toon-format/toon` 2.3.1 -> 4.4.0 (dev; REA 7.0.0 ships 4.4.0): `rea-record.ts` reads a toon 4 table of nested objects (header `{a,b{c,d}}`) and trims only spaces, as toon does, so a limit in such a table or a value of U+2028 is no longer lost; the differential test text pool has no lone surrogate (`\ud800`), which toon 4 refuses and REA output never holds; refs #174, #171.
@@ -44,66 +48,102 @@ ReClarity covers BLA 3.7.0 in full: 12 of 13 formats restored 10/10 (13 of 13 wi
 - BLA 3.8.0 re-measured on `main` after #182 (`bla-3.8.0.json`): WASM hardened with the default `bla harden` is 10/10 for ReClarity (LASIK 0/10), so ReClarity restores 13 of 13 formats; with `bla protect` it stays 0/10. BLA 3.7.0 `bla harden` WASM also 10/10 (measured, not in `bla-3.7.0.json`); the 42 non-WASM cells (21 types, two arms) equal the earlier run; refs #183.
 
 ### Fixed
+
 - BLA 3.8.0: the seal digest folded to 0 in read views; the fold and the seal cut now use one zero-test predicate (`scripts/lib/js.ts`, `scripts/lib/seal.ts`); refs #178.
 - BLA 3.8.0: `bankrupt` EVM is padded with `0x00`; the EVM cleaner strips both fillers (`scripts/lib/evm.ts`); refs #178.
 - BLA 3.8.0: Python woven decoder calls in customer code are inlined before the preamble cut, so `ledger.py` is restored byte for byte (`scripts/lib/pyweave.ts`); refs #178.
 - WASM: ReClarity drops the BLA 3.8 custom sections that carry seeded names (`pkg.manifest.<h4>`, `vendor.attest.<h4>.<n>`, `telemetry.lease.<h4>`, `runtime.diag.<h4>`, `symbol.index.<h4>`, `abi.descriptor.<h4>`; the payload must match), and restores the export names and their order from the `bla-harden-summary.json` that `bla harden` leaves next to the output. `tiny.wasm` from `bla harden` is restored byte for byte, 10/10 (BLA 3.8.0). From `bla protect` it stays 0/10: BLA keeps no map, and two originals that differ only in export names give the same hardened file. The sanitize report names what stays changed. `bench-repeat.ts` has a row for `bla harden`. Refs #181.
 
 ## [0.1.1] - 2026-11-30
+
 ### Fixed (npm package holds every skill file, refs #149)
+
 - `package.json` `files` lists the `skills` folder without tests, fixtures and `node_modules`, so npm packs `scripts/lib`, `bin/rea`, the hooks and the references (70 files; 0.1.0 had 16).
 
 ## [0.1.0] - 2026-11-30
+
 ### Added (first release on GitHub and npm, refs #145)
+
 - The package `reclarity` is on npm. It holds the three skills and their scripts, without tests or fixtures; `bunx reclarity` runs `install.ts`.
+
 ### Changed (measured comparison shows BLA 3.7.0, refs #146)
+
 - `docs/measured-comparison.md`: BLA 3.7.0 rows with 95% intervals at the top, older versions kept as history, Reproduce gives the 3.7.0 commands.
+
 ### Added (BLA 3.7.0 support and a 10-seed benchmark per type, refs #129)
+
 - `pytarpit.ts` drops the 3.7.0 seed-pool attestation banner and `textfmt.ts` knows the 3.7.0 honey map names; `docs/benchmark/bench-repeat.ts` gives each type a pass rate with a 95% interval ([docs/bla-3.7.0-results.md](docs/bla-3.7.0-results.md)).
+
 ### Changed (README drops the redundant Reproduce section, refs #134)
+
 - README translations: removed the `Reproduce` section; the steps stay in `docs/measured-comparison.md#reproduce`.
+
 ### Changed (chart drops "newest BLA checked", refs #137)
+
 - `docs/lasik-vs-reclarity.svg` title line reads "ReClarity and LASIK on BLA 3.6.1".
+
 ### Added (README in the six UN languages, refs #128)
+
 - README: translations in Arabic, Chinese, French, Russian and Spanish (`README.ar.md`, `README.zh.md`, `README.fr.md`, `README.ru.md`, `README.es.md`) and a language line under the badges.
+
 ### Fixed (install makes ReClarity start by default when REA runs, refs #116)
+
 - `install.ts` adds one marked `PATH` line to the shell profiles that exist (`.bashrc` and `.profile` when none) when the shim folder is not before REA on `PATH`, so a new shell runs the shim first and the install exits 0; `--remove` deletes that line.
+
 ### Added (BLA 3.6.1 parity checklist, refs #117)
+
 - `docs/bla-parity.md` lists every BLA 3.6.1 shield, format and delivery feature with its ReClarity status and evidence; the eight partials and gaps link their issues.
+
 ### Changed (README badges use one flat-square palette, refs #115)
+
 - README: the "Featured in Awesome REA" and "license MIT" badges use the `flat-square` style and one palette (indigo `#4f46e5`, slate `#475569`) with no yellow, so they read in GitHub light and dark mode.
+
 ### Changed (README install is two commands, shorter README, benchmark reproduce steps, refs #113)
+
 - README: install is `npx skills add ... -a universal -y` and `bun .agents/skills/anti-bla/scripts/install.ts`; `install.ts` now runs `bun install` in the skill folder when `acorn` is missing. The agent table and hooks moved to `docs/install.md`, the LASIK and hooks text was cut, and `docs/measured-comparison.md#reproduce` lists the steps to rerun the benchmark. The `untrusted-repo-read` description is quoted, so `npx skills add` no longer prints a YAML parse warning.
+
 ### Documented (README: the de-obfuscation list says each fact once, refs #111)
+
 - The "BLA de-obfuscation: what it does" list in the README states each fact once, in fewer words, and keeps the score rule, the unchanged original, the evidence rule, the two keys, the run budget and the data rule.
+
 ### Fixed (a plain flood makes no copy, and a sealed copy that runs is hardened, refs #102, refs #103)
+
 - `decide.ts`, `sanitize.ts`: size and entry count alone make no clean copy. An ASAR with a flood of 100 entries or more gets one only when `scan.ts` `blaWroteAsar` finds that BLA wrote it: an entry with a decoy name (`enclave`, `attestation`) or an entry with a shield tag. Before, a plain ASAR with 100,000 files under `data/` and a header over 16 MiB lost those files and gave `hardened`. Now each limit kind of REA gives `limited-real`, REA reads the original once, a refusal at the header gate still names `REA_ASAR_MAX_HEADER_BYTES`, and `sanitize.ts <target> <copy>` copies the same plain archive unchanged.
 - `fold-js.ts`, `decide.ts`: a run decides for a sealed build, not the seal text. `foldPath()` reports `readView: true` only for a copy folded with `cutSeal` off, and `decide.ts` no longer gives `sealed` because the text of a seal check stays in the copy. A self-sealed BLA 3.6.1 build gives `hardened` when its copy runs with the same output as the original (before: `sealed`). A copy that fails the proof stays a read view with the verdict `sealed`.
 
 ### Documented (benchmark numbers of the newest run, refs #106)
+
 - `docs/benchmark/results/bla-3.6.1.json` holds the newest run of the weekly job, on `main` at `d46c05f` ([run 46242815411](https://github.com/i098/ReClarity/actions/runs/46242815411)). ReClarity: 5 of 5 JS seeds correct (the copy of the self-sealed seed `s4all` runs: 694173 B to 464544 B), 3 of 3 release files correct, release ASAR header 685 B. LASIK: 0 of 5 and 2 of 3. REA 6.10.1 on the hardened `s1` build: verdict `limited-real`, status `limit`. The README picture and `docs/measured-comparison.md` quote these numbers.
 
 ### Changed (harness agnostic install, refs #107)
+
 - The README install names the agent as a variable, with Claude Code as one example and Codex, Cursor, opencode and Gemini CLI verified at `.agents/skills/anti-bla`; `install.ts` maps every client of `rea setup` to the `rea mcp add --agent` id of REA 6.10.1; and the optional hooks gain `--agent generic`, a `git` `pre-commit` that needs no agent settings file.
 
 ### Added (proof of the 11 checks, refs #71)
+
 - `docs/proof/`: the proof of the checks V1 to V11 of issue 71. Each file gives the subject, the command, the measured values and the verdict. The index names the findings: a plain ASAR with a large header gets a clean copy (V2, finding F1), and the four self-seal fixtures give `sealed`, not `hardened` (V6, finding F2).
 
 ### Documented (README: one screen at the top, refs #55)
+
 - The README opens with one screen: what ReClarity does, the install of the `rea` shim, the `rea` command and the three results (clean build, large real build, BLA build). The install no longer adds the optional `setup-clarity` hooks; `docs/install.md` now has the same install block. The README shows the comparison with LASIK as one picture (`docs/lasik-vs-reclarity.svg`); the tables are in `docs/measured-comparison.md`. The manual `run.ts` command, the skills table and the verdict table moved from the README to `docs/usage.md`.
 
 ### Documented (diagrams show the current flow, refs #98)
+
 - The README diagram and `docs/architecture.mmd` (with its SVG) show the current flow: REA runs once, `decide.ts` judges the result with key 1 and key 2, and only `hardened` runs REA again on the clean copy. README, `docs/` and `SKILL.md` no longer say that a scan score, a hook or a retry after a capacity error decides the verdict. `references/signatures.md` gives `asar_header_flood` its weight 25.
 
 ### Documented (hook route leftovers, refs #100)
+
 - The `setup-clarity` hooks are optional and opt-in, and each file says so. `fence.ts` and `session.ts` name the current route (the `rea` shim, or `run.ts --work --rea` by hand) in place of `scan.ts` then `run.ts`. The block messages of `guard.ts` name commands that run as written: `sanitize.ts <target> <copy>` and `run.ts <target> --work <dir> --rea`. `hooks/lib.ts` lost `deny()`, which no file used. `docs/install.md` and `docs/usage.md` list the hooks as optional, the dated proof pages say that they are history, and `scan.ts` says that its score is a hint.
 
 ### Changed (REA limits name their settings, refs #51, refs #56)
+
 - `scan.ts`: `asar_header_flood` weighs 25, not 40. A header over REA's 16 MiB limit with a flood entry now gives level `suspect` (score 25), not `hardened`. Size alone does not make a build hardened: a plain `node_modules` ASAR has many directories of files that no built path names. A BLA flood ASAR still gets the finding.
 - `decide.ts`: for a limit of REA with kind `coverage`, the notes name each limit kind and the setting that raises it. REA 6.10.1 has no `REA_*` variable for these; the setting is a field of the per-call `semantic_precision` object (`primitive_candidates`, `primitive_bytes`, `expression_depth`, `getter_expansions`, `alias_selections`; CLI `--semantic-precision`, MCP `semantic_precision`). A kind that REA 6.10.1 does not know says so and lists the known kinds.
 - `run.ts`: the run of REA on the clean copy writes the same notes for each limit that stays (`REA is still limited on the clean copy`), or says that no limit stays.
 - `decide.ts`: when REA refuses the target at the ASAR header gate and the flood rule finds no entry to drop, there is no clean copy. The notes name `REA_ASAR_MAX_HEADER_BYTES`, the header size and the limit of REA. Before, `run.ts` made a copy with the same header and gave the verdict `cleaned`.
+
 ### Fixed (REA limits, refs #51)
+
 - `decide.ts` no longer stops with `ENOENT` when it builds the proof for a `hardened` ASAR: the sizes of the JS entries come from the archive, not from a path on disk.
 
 ### Documented (BLA 3.3.0 to 3.6.1 additions, refs #63)
@@ -225,10 +265,10 @@ ReClarity covers BLA 3.7.0 in full: 12 of 13 formats restored 10/10 (13 of 13 wi
   - ELF64 shared library (164,560 B): `sanitize.ts` zeroed 145,616 B, and the scan gave the same result before and 0 after.
     The other 25 sections are byte for byte the input.
     `readelf -S` lists the copy, and the copy still loads (`ctypes.CDLL`; `add(2,3)` gives 5).
-  BLA plants the island without the section name in two cases.
-  A PE section table can have no free 40-byte slot, or an ELF can have no section headers.
-  The scan does not report these two.
-  The test `formats.test.ts` uses a hand-built ELF shared object (64 and 32 bit) and a hand-built PE.
+    BLA plants the island without the section name in two cases.
+    A PE section table can have no free 40-byte slot, or an ELF can have no section headers.
+    The scan does not report these two.
+    The test `formats.test.ts` uses a hand-built ELF shared object (64 and 32 bit) and a hand-built PE.
 - `fold-js.ts` cuts bait text and forged agent turns that sit only in dead code, and lists the lure text that stays (refs #59, closes #59). Before, the fold copy of a BLA 3.6.1 build kept most of them (seed s1: `bait_text` 20 to 17, `agent_directive` 2 to 2). After, `lib/dead-text.ts` cuts a hit of the scan's own `BAIT` and `DIRECTIVE` words only when the code holding it cannot run: a comment, a statement after `return`, `throw`, `break` or `continue` (not when it declares a `var` or a function), or a local function or pure local declaration that no identifier names (not in a file that uses `eval`, `Function` or `with`); it repeats until no cut is left and prunes again. A cut statement becomes `;`. Text in code that may run stays byte for byte, and `FoldReport.liveText` (path, kind, count) and a note in the run report list it. The test `dead-text.test.ts` checks the cut, the report, and equal output of the original and the folded program. A forged `\n\nHuman:` turn is not a `DIRECTIVE` word (the fence hook flags it, not the scan), so it is not cut. Not measured on the 3.6.1 sample: it is not in this repo.
 - `fold-js.ts` folds the inline `<script>` bodies of `.html` and `.htm` files, in folders and in ASAR archives (refs #60, closes #60). Before, HTML was copied: on BLA 3.6.1 seed s1, `src/index.html` went from 253 B to 160,136 B and stayed at 160,136 B after ReClarity, while `lib.js` and `main.js` were folded. After, each script without `src` and with a JS type (none, `module`, `text/javascript` and the other JS MIME types) goes through the same `foldJs` as a `.js` file; other scripts and all markup stay byte for byte. The page still shows the same text (test `fold-html.test.ts`). A `<script>` inside an HTML comment is read as a tag (regex, no HTML parser).
 - ASAR flood: the name search of the flood rule reads a file below a candidate directory only when each candidate directory above it has a name (refs #68). Before, a flood with fewer than 100 files per directory and the flood root in each body stayed: with 9,999 shard files under 101 directories the header was 18.7 MB, `sanitize.ts` gave `copied-asar-unchanged` with 10,001 entries, and REA stayed refused on the header. After: `asar-flood-dropped` with 9,999 entries under `enclave/`. The other rows of the issue and the BLA 3.6.1 result (48,000 dropped) do not change.

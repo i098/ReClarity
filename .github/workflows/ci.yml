@@ -43,6 +43,7 @@ jobs:
       FALLOW_UPDATE_CHECK: "off"
       DO_NOT_TRACK: "1"
       SENTRUX_SKIP_GRAMMAR_DOWNLOAD: "1"
+      BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -52,21 +53,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
         working-directory: skills/anti-bla
-      - name: Resolve base ref
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BASE_REF: ${{ github.base_ref }}
-          PUSH_BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_REF" ]; then
-            base="origin/$PR_BASE_REF"
-          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ] && git rev-parse --verify "${PUSH_BEFORE}^{commit}" >/dev/null 2>&1; then
-            base="$PUSH_BEFORE"
-          else
-            base="HEAD~1"
-          fi
-          echo "BASE_REF=$base" >> "$GITHUB_ENV"
       - name: Fallow audit (new faults only)
         run: bunx fallow audit --base "$BASE_REF"
       - name: Install Ratchet 0.3.0

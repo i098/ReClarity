@@ -340,13 +340,18 @@ console.log(JSON.stringify(outs.map((out) => {
     });
   });
 
-  // A home folder that is not there yet has no inode to compare, and the copy would make it. Another new folder is written.
-  test("a home folder that is not there yet is refused as the output, for a folder or a file target, and is not made", () => {
+  // A home folder that is not there yet has no inode to compare, and the copy would make it. HOME or the output may reach it
+  // by a link that leads nowhere yet. Another new folder is written.
+  test("a home folder that is not there yet is refused as the output, also through a link to it, for a folder or a file target, and is not made", () => {
     const { root, proj } = homeTree();
     const gone = join(root, "gone");
-    const got = [proj, join(proj, "main.js")].flatMap((target) => homeOutcomes(target, gone, gone, [gone, `${gone}/`]));
-    expect(got).toEqual([refused, refused, refused, refused]);
-    expect(homeOutcomes(proj, gone, gone, [join(root, "other")])).toEqual([written]);
+    const [link, relLink] = [join(root, "gone-link"), join(root, "gone-rel")];
+    symlinkSync(gone, link);
+    symlinkSync("gone", relLink);
+    const outs = [gone, `${gone}/`, link, relLink];
+    const got = [gone, link, relLink].flatMap((HOME) => [proj, join(proj, "main.js")].flatMap((target) => homeOutcomes(target, gone, HOME, outs)));
+    expect(got).toEqual(Array(3 * 2 * outs.length).fill(refused));
+    expect(homeOutcomes(proj, gone, link, [join(root, "other")])).toEqual([written]);
   });
 
   // On a case-insensitive volume `HOME` is `home`. A case-sensitive volume gets the same second name with a bind mount of

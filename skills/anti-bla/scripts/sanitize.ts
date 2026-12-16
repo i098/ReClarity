@@ -446,8 +446,16 @@ function glueReader(root: string): (name: string) => boolean {
   return (name) => (text ??= statSync(root).isDirectory() ? read(root).join("\n") : "").includes(name);
 }
 
-/** `p` with its symlinks resolved. The output does not exist yet, so the missing end of the path stays as written. */
-export const realish = (p: string): string => (existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p)));
+/**
+ * `p` with its symlinks resolved. The output does not exist yet, so the missing end of the path stays as written. A link
+ * whose destination is not there yet is followed too, at most `MAX_LINKS` times as in `through`, so that a home folder not
+ * made yet has one name whether HOME or the output reaches it by a link or by its own path.
+ */
+export const realish = (p: string, links = 0): string => {
+  if (existsSync(p)) return realpathSync(p);
+  if (links < MAX_LINKS && look(p)?.isSymbolicLink()) return realish(resolve(dirname(p), readlinkSync(p)), links + 1);
+  return join(realish(dirname(p), links), basename(p));
+};
 
 /** True when `p` is `dir` or in it. `join` ends a folder in one separator, also `/`, so a name that only starts like `dir` is another folder. */
 export const within = (p: string, dir: string): boolean => join(p, sep).startsWith(join(dir, sep));

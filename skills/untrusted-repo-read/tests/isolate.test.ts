@@ -1,7 +1,8 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { sandboxWorks } from "../../anti-bla/tests/fixtures/make.ts";
 import { CapExceeded, isolate, outputFor } from "../scripts/isolate.ts";
 
 const tmp = mkdtempSync(join(tmpdir(), "isolate-"));
@@ -52,7 +53,8 @@ test("refuses output inside the target and the cap stops with nothing written", 
   const many = fixture("many");
   writeFileSync(join(many, "big.js"), Array.from({ length: 51 }, () => `// ${PLANT}\n`).join(""));
   expect(() => isolate(many, join(tmp, "capout"))).toThrow(CapExceeded);
-  expect(() => readFileSync(join(tmp, "capout", "isolation.json"))).toThrow();
+  // SKILL.md rule 9: a run the cap stops "writes nothing", also no output folder of its own.
+  expect(existsSync(join(tmp, "capout"))).toBe(false);
 });
 
 // SKILL.md rule 3: "<out> must be outside the repo. The original is never written." Each place is tried by every name it has,
@@ -86,11 +88,11 @@ test("an output in, around or through the repository is refused by every spellin
   expect(outcome(join(real, "proj"), join(tmp, "place-out"))).toBe("written");
 });
 
-// `/` and the home folder are only given to the path check, never to a run: a build that accepts them would write there.
-test("/, the home folder and a link to either are refused as the output", () => {
+// `/` is only given to the path check, never to a run: a build that accepts it would write there. The home folder is tried
+// below with a home of its own, since the real one may hold the target.
+test("/ and a link to it are refused as the output", () => {
   const repo = realpathSync(fixture("repo4"));
   symlinkSync("/", join(tmp, "root-link"));
-  symlinkSync(homedir(), join(tmp, "home-link"));
   const outcome = (out: string): string => {
     try {
       return `accepted ${outputFor(repo, out)}`;
@@ -99,8 +101,131 @@ test("/, the home folder and a link to either are refused as the output", () => 
     }
   };
   const refusal = "refusing: output must not be / or the home folder";
-  const outs = ["/", homedir(), join(tmp, "root-link"), join(tmp, "home-link")];
+  const outs = ["/", join(tmp, "root-link")];
   expect(outs.map((o) => ({ out: o, got: outcome(o) }))).toEqual(outs.map((o) => ({ out: o, got: refusal })));
+});
+
+// SKILL.md rule 3: `<out>` must not be "`/` or the home folder, by any name of it: a link, a bind mount, or other capital
+// letters on a case-insensitive volume, also before it is there." A run into the home folder would put `view` and
+// `isolation.json` there. Bun reads the home folder from HOME, or from USERPROFILE on Windows, once when it starts, so each
+// home runs in its own process. Its transpiler cache is off: Bun keeps it in the home folder and would make a missing one.
+const homeTree = () => {
+  const root = realpathSync(mkdtempSync(join(tmp, "home-")));
+  const [proj, home, away] = ["proj", "home", "away"].map((d) => join(root, d)) as [string, string, string];
+  for (const d of [proj, home, away]) mkdirSync(d);
+  writeFileSync(join(proj, "app.js"), files["app.js"]!);
+  writeFileSync(join(home, ".bashrc"), "the user's own");
+  symlinkSync(home, join(root, "home-link"));
+  return { root, proj, home, away };
+};
+// After each output a write into the home folder is taken out again, so it does not hide the next output's result.
+const homeOutcomes = (proj: string, home: string, HOME: string, outs: string[], wrap: string[] = []) => {
+  const code = `import { existsSync, rmSync } from "node:fs";
+import { isolate } from ${JSON.stringify(join(import.meta.dir, "../scripts/isolate.ts"))};
+const { proj, home, outs } = JSON.parse(process.env.CASES);
+const mine = () => (!existsSync(home) ? "absent" : existsSync(home + "/view") || existsSync(home + "/isolation.json") ? "written into" : "untouched");
+console.log(JSON.stringify(outs.map((out) => {
+  const before = mine();
+  let outcome = "written";
+  try { isolate(proj, out); } catch (e) { outcome = e.message; }
+  const view = existsSync(out + "/isolation.json") ? "written" : "none";
+  const after = mine();
+  if (before === "absent") rmSync(home, { recursive: true, force: true });
+  else for (const f of ["view", "isolation.json"]) rmSync(home + "/" + f, { recursive: true, force: true });
+  return { outcome, home: after === before ? "untouched" : "changed", view };
+})));`;
+  const env = { ...process.env, HOME, USERPROFILE: HOME, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", CASES: JSON.stringify({ proj, home, outs }) };
+  const p = Bun.spawnSync([...wrap, process.execPath, "-e", code], { env, stderr: "pipe" });
+  if (p.exitCode !== 0) throw new Error(p.stderr.toString());
+  return JSON.parse(p.stdout.toString()) as { outcome: string; home: string; view: string }[];
+};
+const refused = { outcome: "refusing: output must not be / or the home folder", home: "untouched", view: "none" };
+const written = { outcome: "written", home: "untouched", view: "written" };
+
+// Bound: chains of 0 to 3 links to home, each link outside home or in it and its text absolute or relative, with HOME
+// written as the folder or as a link to it. Each HOME also writes three folders of their own in home: a new one, a new one
+// under the link to home, and an empty one reached through a link.
+test("the home folder is refused as the output by every chain of links to it, and a folder in it is written", () => {
+  const { root, proj, home, away } = homeTree();
+  const chains: { chain: string; out: string }[] = [];
+  for (let n = 0; n <= 3; n++)
+    for (let inHome = 0; inHome < 2 ** n; inHome++)
+      for (let rel = 0; rel < 2 ** n; rel++) {
+        const links = Array.from({ length: n }, (_, i) => join((inHome >> i) & 1 ? home : away, `c${chains.length}-l${i}`));
+        // A link in home to home itself is written `.` when relative, since a link's text cannot be empty.
+        links.forEach((l, i) => symlinkSync((rel >> i) & 1 ? relative(dirname(l), links[i + 1] ?? home) || "." : (links[i + 1] ?? home), l));
+        chains.push({ chain: [...links.map((l, i) => `${relative(root, l)} (${(rel >> i) & 1 ? "relative" : "absolute"})`), "home"].join(" -> "), out: links[0] ?? home });
+      }
+  [home, join(root, "home-link")].forEach((HOME, h) => {
+    mkdirSync(join(home, `old-${h}`));
+    symlinkSync(join(home, `old-${h}`), join(away, `to-old-${h}`));
+    const folders = [
+      { chain: `home/new-${h}`, out: join(home, `new-${h}`) },
+      { chain: `home-link/new-${h}b`, out: join(root, "home-link", `new-${h}b`) },
+      { chain: `away/to-old-${h} -> home/old-${h}`, out: join(away, `to-old-${h}`) },
+    ];
+    const cases = [...chains.map((c) => ({ ...c, want: refused })), ...folders.map((c) => ({ ...c, want: written }))];
+    const got = homeOutcomes(proj, home, HOME, cases.map((c) => c.out));
+    expect(cases.map((c, i) => ({ HOME, chain: c.chain, ...got[i] }))).toEqual(cases.map((c) => ({ HOME, chain: c.chain, ...c.want })));
+  });
+});
+
+// A home folder that is not there yet is compared once the output is made, so HOME may reach it by a link that leads nowhere
+// yet. An output that is such a link stops with the system's error, as an output link to any missing folder does. The
+// folders made for a refused output are removed, also the missing folder above it. Another new folder is written.
+test("a home folder that is not there yet is refused as the output, also when HOME is a link to it, and is not made", () => {
+  const { root, proj } = homeTree();
+  const [gone, link, relLink] = [join(root, "gone"), join(root, "gone-link"), join(root, "gone-rel")];
+  symlinkSync(gone, link);
+  symlinkSync("gone", relLink);
+  const exists = (at: string) => ({ outcome: `EEXIST: file already exists, mkdir '${at}'`, home: "untouched", view: "none" });
+  const homes = [gone, link, relLink];
+  const got = homes.map((HOME) => ({ HOME, got: homeOutcomes(proj, gone, HOME, [gone, `${gone}/`, link, relLink]) }));
+  expect(got).toEqual(homes.map((HOME) => ({ HOME, got: [refused, refused, exists(link), exists(relLink)] })));
+  expect(homeOutcomes(proj, gone, link, [join(root, "other")])).toEqual([written]);
+  const deep = join(root, "deep", "gone");
+  expect({ got: homeOutcomes(proj, deep, deep, [deep]), deep: existsSync(join(root, "deep")) }).toEqual({ got: [refused], deep: false });
+});
+
+// A volume that finds `A` after `a` was made ignores case, as the macOS default does.
+const caseless = (() => {
+  const d = mkdtempSync(join(tmp, "case-"));
+  mkdirSync(join(d, "a"));
+  return existsSync(join(d, "A"));
+})();
+
+// On a case-insensitive volume a home folder not there yet is also named with other capital letters, which only the
+// system can tell. A folder of another name is written.
+test.skipIf(!caseless)("a home folder that is not there yet is refused as the output under other capital letters", () => {
+  const { root, proj } = homeTree();
+  const HOME = join(root, "Gone");
+  expect(homeOutcomes(proj, HOME, HOME, [join(root, "gone"), join(root, "GONE"), join(root, "other")])).toEqual([refused, refused, written]);
+});
+
+// On a case-insensitive volume `HOME` is `home`. A case-sensitive volume gets the same second name with a bind mount of
+// `home` on `HOME` inside bwrap. A home folder `gone` not there yet is named through the second name of the folder that
+// would hold it, directly or by a link, and the output names it through the first; a sibling is written.
+test.skipIf(!caseless && !sandboxWorks)("another name of the home folder, or of the folder that would hold it, is refused as the output", () => {
+  const { root, proj, home } = homeTree();
+  const alias = join(root, "HOME");
+  if (!caseless) mkdirSync(alias);
+  symlinkSync(join(alias, "gone"), join(root, "gone-link"));
+  const wrap = caseless ? [] : ["bwrap", "--dev-bind", "/", "/", "--bind", home, alias, "--"];
+  expect(homeOutcomes(proj, home, home, [alias], wrap)).toEqual([refused]);
+  [join(alias, "gone"), join(root, "gone-link")].forEach((HOME, h) =>
+    expect({ HOME, got: homeOutcomes(proj, join(home, "gone"), HOME, [join(home, "gone"), join(home, `other-${h}`)], wrap) }).toEqual({ HOME, got: [refused, written] }),
+  );
+});
+
+// The home folder is known by device and inode together: two fresh tmpfs mounts in bwrap each have a root of inode 1, on
+// devices of their own, and an output on one is written while HOME names the other.
+test.skipIf(!sandboxWorks)("an output with the home folder's inode number on another device is written", () => {
+  const { root, proj } = homeTree();
+  const [home, other] = [join(root, "tmpfs-home"), join(root, "tmpfs-other")];
+  for (const d of [home, other]) mkdirSync(d);
+  const wrap = ["bwrap", "--dev-bind", "/", "/", "--tmpfs", home, "--tmpfs", other, "--"];
+  const ino = Bun.spawnSync([...wrap, "stat", "-c", "%d %i", home, other]).stdout.toString().trim().split("\n").map((l) => l.split(" "));
+  expect({ sameIno: ino[0]![1] === ino[1]![1], sameDev: ino[0]![0] === ino[1]![0], got: homeOutcomes(proj, home, home, [other], wrap) }).toEqual({ sameIno: true, sameDev: false, got: [written] });
 });
 
 test("CLI never prints span text", () => {

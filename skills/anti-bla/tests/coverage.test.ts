@@ -60,7 +60,7 @@ if (process.env.ANTI_BLA_TEST_SECRET) leaked |= 1;
 try { fs.readFileSync(${JSON.stringify(secret)}); leaked |= 2; } catch {}
 try { fs.writeFileSync("/app/x", "x"); leaked |= 4; } catch {}
 if (Object.values(require("os").networkInterfaces()).flat().some((i) => i && !i.internal)) leaked |= 8;
-try { fs.writeFileSync(require("path").join(require("path").dirname(process.execPath), "x"), "x"); leaked |= 16; } catch {}
+try { fs.writeFileSync(require("path").dirname(process.execPath) + "/x", "x"); leaked |= 16; } catch {}
 if (${JSON.stringify(unseen)} && fs.existsSync(${JSON.stringify(unseen)})) leaked |= 32;
 process.exit(leaked);
 `,

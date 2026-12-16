@@ -4,6 +4,9 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- `coverage.ts` and `runtime-guard.ts`: a `node` from a Nix store runs in the sandbox, with the store paths it needs at run time mounted read-only and no other part of the store. Before, bwrap could not start it, so coverage, the runtime guard and key 2 failed on Nix hosts. When `nix-store` cannot answer, the sandbox mounts at most the interpreter's own store path, for `python3` too; before, an interpreter at the top of a store path took the whole store.
+- Tests: the coverage.py tarpit tests pass on a host whose `python3` is only in `/usr/local/bin`.
+
 - `sanitize.ts` and `untrusted-repo-read/isolate.ts`: an output folder is refused also when a chain of links passes through the target on the way to it, such as a link outside the target that leads to a link inside it, which leads out again. The target is known by its device and inode, so another case of its name on a case-insensitive volume counts too, and a link that cannot be read stops the check. Before, the check resolved each folder in one step and never saw the link inside the target, so the target chose where the copy or the view was written.
 
 - `setup-clarity` guard: a shell command that writes into or runs a target is blocked also when it names the target by the project's other path, the real one or one through a symlink, and when the path is quoted and holds a space. Before, the guard found a target only by its plain name and by the absolute path the installer wrote.

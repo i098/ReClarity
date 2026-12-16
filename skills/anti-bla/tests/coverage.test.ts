@@ -67,19 +67,23 @@ process.exit(leaked);
   });
 
   // Rule, from the read-only, closure-only isolation the Python sandbox has: of the Nix store, the node sandbox shows
-  // only node's runtime closure, and every mount there or holding node is read-only. Bounded check: every mount the
-  // sandbox shows on this host, against the closure nix-store gives for this host's node.
+  // only node's runtime closure, and every mount there or holding node is read-only. Bounded check: every store entry
+  // and every mount the sandbox shows on this host, against the closure nix-store gives for this host's node.
   test("the node sandbox shows only node's own Nix closure, all read-only", () => {
     const { node, args } = sandboxBase();
-    const r = Bun.spawnSync(["bwrap", ...args, "--proc", "/proc", node, "-e", "process.stdout.write(require('fs').readFileSync('/proc/self/mountinfo', 'utf8'))"], { stdout: "pipe" });
+    const look = "const fs = require('fs'); let store = []; try { store = fs.readdirSync('/nix/store'); } catch {} process.stdout.write(JSON.stringify({ store, mountinfo: fs.readFileSync('/proc/self/mountinfo', 'utf8') }));";
+    const r = Bun.spawnSync(["bwrap", ...args, "--proc", "/proc", node, "-e", look], { stdout: "pipe" });
     expect(r.exitCode).toBe(0);
-    const mounts = r.stdout.toString().trim().split("\n").map((l) => l.split(" ")).map((f) => ({ point: f[4]!, ro: f[5]!.split(",").includes("ro") }));
-    const within = (p: string, root: string): boolean => p === root || p.startsWith(`${root.replace(/\/$/, "")}/`);
+    const seen: { store: string[]; mountinfo: string } = JSON.parse(r.stdout.toString());
+    // Listing the store, not its mounts, also catches a parent such as /nix bound over a store that is a plain folder.
     const closure = nixClosureOf(node);
-    const store = mounts.filter((m) => within(m.point, "/nix/store"));
-    expect(store.filter((m) => !closure.some((c) => within(m.point, c))).map((m) => m.point)).toEqual([]);
+    expect(seen.store.map((e) => `/nix/store/${e}`).filter((p) => !closure.includes(p))).toEqual([]);
+    // mountinfo writes a space, tab, newline or backslash in a path as a 3-digit octal escape
+    const unescape = (p: string): string => p.replace(/\\([0-7]{3})/g, (_, o: string) => String.fromCharCode(parseInt(o, 8)));
+    const mounts = seen.mountinfo.trim().split("\n").map((l) => l.split(" ")).map((f) => ({ point: unescape(f[4]!), ro: f[5]!.split(",").includes("ro") }));
+    const within = (p: string, root: string): boolean => p === root || p.startsWith(`${root.replace(/\/$/, "")}/`);
     const holder = mounts.filter((m) => within(node, m.point)).sort((a, b) => b.point.length - a.point.length)[0]!;
-    expect([...store, holder].filter((m) => !m.ro).map((m) => m.point)).toEqual([]);
+    expect([...mounts.filter((m) => within(m.point, "/nix/store")), holder].filter((m) => !m.ro).map((m) => m.point)).toEqual([]);
   });
 
   test("coverage files the target plants are ignored: a link to valid coverage JSON cannot mark a decoy as run", () => {

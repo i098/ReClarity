@@ -123,10 +123,10 @@ describe.skipIf(!sandboxWorks)("coverage.py tarpit", () => {
     const secret = join(tmp, "py-secret.txt");
     writeFileSync(secret, "s3cret");
     // Of the Nix store, the target sees only the interpreter's runtime closure, and every mount there or holding the
-    // venv's python or the interpreter is read-only: checked on every mount the sandbox shows.
+    // venv's python or the interpreter is read-only: checked on every store entry and mount the sandbox shows.
     const closure = nixClosureOf(join(realpathSync(coverageVenv()), "bin", "python"));
     const app = pyDir("jail", {
-      "main.py": `import os, socket, sys
+      "main.py": `import os, re, socket, sys
 leaked = 0
 if os.environ.get("ANTI_BLA_TEST_SECRET"): leaked |= 1
 try:
@@ -138,11 +138,14 @@ except OSError: pass
 try:
     socket.create_connection(("1.1.1.1", 80), timeout=1); leaked |= 8
 except OSError: pass
-mounts = [(f[4], "ro" in f[5].split(",")) for f in (l.split() for l in open("/proc/self/mountinfo"))]
+store = os.listdir("/nix/store") if os.path.isdir("/nix/store") else []
+if any("/nix/store/" + e not in ${JSON.stringify(closure)} for e in store): leaked |= 32
+unescape = lambda p: re.sub(r"\\\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), p)
+mounts = [(unescape(f[4]), "ro" in f[5].split(",")) for f in (l.split() for l in open("/proc/self/mountinfo"))]
 within = lambda p, root: p == root or p.startswith(root.rstrip("/") + "/")
 for exe in (sys.executable, os.path.realpath(sys.executable)):
     if not max((m for m in mounts if within(exe, m[0])), key=lambda m: len(m[0]))[1]: leaked |= 16
-if any(within(p, "/nix/store") and not (ro and any(within(p, c) for c in ${JSON.stringify(closure)})) for p, ro in mounts): leaked |= 32
+if any(within(p, "/nix/store") and not ro for p, ro in mounts): leaked |= 32
 sys.exit(leaked)
 `,
     });

@@ -4,7 +4,8 @@
 // files, and clean the data formats (SQLite, models, PCAP, EVM, Dart pools). The original is never written.
 // Code is never deleted here: logic that only looks like a decoy is handled by coverage.ts ("not run").
 // The one exception is a .pyc: BLA's woven decoy code objects are provably unused there (nothing points at them), so they go. So is a tarpit that bytecode shows no one reads (lib/pycclean.py).
-import { type BigIntStats, copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
+import { type BigIntStats, copyFileSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmdirSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { buildAsar, openAsar, type OpenAsar } from "./lib/asar.ts";
 import { cleanApk, findDartDecoys, zeroDecoys } from "./lib/dart.ts";
@@ -454,12 +455,12 @@ export const within = (p: string, dir: string): boolean => join(p, sep).startsWi
 const MAX_LINKS = 40;
 
 /**
- * `place` as lstat sees it, or undefined when it is not there yet: such a name stays as written, as in `realish`.
- * Any other error stops the check, since the place may be a link that could not be read.
+ * `place` as lstat (or the `stat` given) sees it, or undefined when it is not there yet: such a name stays as written, as in
+ * `realish`. Any other error stops the check, since the place may be a link that could not be read.
  */
-function look(place: string): BigIntStats | undefined {
+function look(place: string, stat = lstatSync): BigIntStats | undefined {
   try {
-    return lstatSync(place, { bigint: true });
+    return stat(place, { bigint: true });
   } catch (e) {
     const code = (e as NodeJS.ErrnoException).code;
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
@@ -499,11 +500,31 @@ export function through(p: string, dir: string): boolean {
   return false;
 }
 
+/**
+ * True when the folder `o` is the home folder, compared by device and inode. A home folder that is not there is not `o`;
+ * one that cannot be read, such as under a folder that is closed to this user, stops the check, since `o` may still be it.
+ */
+function isHome(o: string): boolean {
+  const home = look(homedir(), statSync);
+  const out = statSync(o, { bigint: true });
+  return home !== undefined && home.dev === out.dev && home.ino === out.ino;
+}
+
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);
   // resolved one time: the folder that is checked is the folder the copy goes to, also when a link changes in between
   const o = realish(resolve(out));
   if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
+  // The output is made before it is compared with the home folder, so the system decides every name of home: a link, a
+  // bind mount, other capital letters on a case-insensitive volume, also of a home folder that is not there yet.
+  const made = mkdirSync(o, { recursive: true });
+  try {
+    if (isHome(o)) throw new Error("refusing: output must not be the home folder");
+  } catch (e) {
+    // Only the folders this run made go, and none once a name on the way has become a link: that link may lead into home.
+    for (let d = o; made !== undefined && within(d, made) && realpathSync(d) === d; d = dirname(d)) rmdirSync(d);
+    throw e;
+  }
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

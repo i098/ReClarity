@@ -105,10 +105,8 @@ test("/ and a link to it are refused as the output", () => {
   expect(outs.map((o) => ({ out: o, got: outcome(o) }))).toEqual(outs.map((o) => ({ out: o, got: refusal })));
 });
 
-// SKILL.md rule 3: `<out>` must not be "`/` or the home folder, by any name of it: a link, a bind mount, or other capital
-// letters on a case-insensitive volume, also before it is there." A run into the home folder would put `view` and
-// `isolation.json` there. Bun reads the home folder from HOME, or from USERPROFILE on Windows, once when it starts, so each
-// home runs in its own process. Its transpiler cache is off: Bun keeps it in the home folder and would make a missing one.
+// Bun reads HOME or USERPROFILE once at startup. Each home needs a fresh process with the transpiler cache off,
+// or Bun would create a missing home before the output check.
 const homeTree = () => {
   const root = realpathSync(mkdtempSync(join(tmp, "home-")));
   const [proj, home, away] = ["proj", "home", "away"].map((d) => join(root, d)) as [string, string, string];

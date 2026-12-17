@@ -7,10 +7,10 @@
 // shortcut: acorn cannot lex all TS or JSX; such a file is copied unchanged and listed as "unparsed". Upgrade with a TS lexer.
 import { Parser, tokenizer } from "acorn";
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmdirSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { asData } from "../../anti-bla/scripts/guard.ts";
-import { isHome, realish, through, within } from "../../anti-bla/scripts/sanitize.ts";
+import { makeCheckedOutput, realish, removeMadeFolders, through, within } from "../../anti-bla/scripts/sanitize.ts";
 
 export const PATTERNS_VERSION = 1;
 export const MAX_SPANS = 50;
@@ -201,16 +201,9 @@ export function outputFor(t: string, out: string): string {
   const rootOrHome = "refusing: output must not be / or the home folder";
   if (o === sep) throw new Error(rootOrHome);
   if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
-  // The output is made before it is compared with the home folder, so the system decides every name of home: a link, a
-  // bind mount, other capital letters on a case-insensitive volume, also of a home folder that is not there yet. The folders
-  // made here are removed again in every case: the view is written only after the cap, and a run that stops writes nothing.
-  // None goes once a name on the way has become a link: that link may lead into home.
-  const made = mkdirSync(o, { recursive: true });
-  try {
-    if (isHome(o)) throw new Error(rootOrHome);
-  } finally {
-    for (let d = o; made !== undefined && within(d, made) && realpathSync(d) === d; d = dirname(d)) rmdirSync(d);
-  }
+  // The view must wait for the cap check. Even an empty output folder must not survive a stopped run.
+  const made = makeCheckedOutput(o, rootOrHome);
+  removeMadeFolders(o, made);
   return o;
 }
 

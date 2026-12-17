@@ -475,7 +475,10 @@ function look(place: string, stat = lstatSync): BigIntStats | undefined {
  * case-insensitive volume (the macOS default) `Repo` is `repo`, and on a case-sensitive one they stay two folders.
  */
 export function through(p: string, dir: string): boolean {
-  const target = lstatSync(dir, { bigint: true });
+  return meets(p, lstatSync(dir, { bigint: true }));
+}
+
+function meets(p: string, target: BigIntStats): boolean {
   const names: string[] = [];
   // An absolute path, or absolute link text, starts again at its own root: `/`, a drive such as `C:\` or a share.
   const take = (path: string) => {
@@ -500,31 +503,35 @@ export function through(p: string, dir: string): boolean {
   return false;
 }
 
-/**
- * True when the folder `o` is the home folder, compared by device and inode. A home folder that is not there is not `o`;
- * one that cannot be read, such as under a folder that is closed to this user, stops the check, since `o` may still be it.
- */
-export function isHome(o: string): boolean {
-  const home = look(homedir(), statSync);
-  const out = statSync(o, { bigint: true });
-  return home !== undefined && home.dev === out.dev && home.ino === out.ino;
+/** Return the first folder made, so a caller that only needed a probe can undo it before scanning. */
+export function makeCheckedOutput(o: string, homeRefusal: string): string | undefined {
+  // Make the folder first so the system decides whether even a missing home has this name, including case aliases.
+  const made = mkdirSync(o, { recursive: true });
+  try {
+    const path = homedir();
+    const home = look(path, statSync);
+    const out = statSync(o, { bigint: true });
+    if (home && home.dev === out.dev && home.ino === out.ino) throw new Error(homeRefusal);
+    // A copy can create a missing home. Walk even a dangling link, without folding `..` across a link first.
+    if (meets(isAbsolute(path) ? path : `${process.cwd()}${sep}${path}`, out)) throw new Error("refusing: output must not contain the home folder");
+    return made;
+  } catch (e) {
+    removeMadeFolders(o, made);
+    throw e;
+  }
+}
+
+export function removeMadeFolders(o: string, made: string | undefined): void {
+  // Stop at a replaced parent: even an empty folder beneath it may now belong to someone else.
+  for (let d = o; made !== undefined && within(d, made) && realpathSync(d) === d; d = dirname(d)) rmdirSync(d);
 }
 
 export function sanitize(target: string, out: string): SanitizeReport {
   const t = realpathSync(target);
-  // resolved one time: the folder that is checked is the folder the copy goes to, also when a link changes in between
+  // Do not resolve the caller's link again for the copy: it could point elsewhere by then.
   const o = realish(resolve(out));
   if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
-  // The output is made before it is compared with the home folder, so the system decides every name of home: a link, a
-  // bind mount, other capital letters on a case-insensitive volume, also of a home folder that is not there yet.
-  const made = mkdirSync(o, { recursive: true });
-  try {
-    if (isHome(o)) throw new Error("refusing: output must not be the home folder");
-  } catch (e) {
-    // Only the folders this run made go, and none once a name on the way has become a link: that link may lead into home.
-    for (let d = o; made !== undefined && within(d, made) && realpathSync(d) === d; d = dirname(d)) rmdirSync(d);
-    throw e;
-  }
+  makeCheckedOutput(o, "refusing: output must not be the home folder");
   const r: SanitizeReport = { tool: "anti-bla/sanitize", target, out, actions: [], reaEnv: {}, suspects: [] };
   const isDir = statSync(t).isDirectory();
   copyTree(t, isDir ? o : join(o, basename(t)), r, glueReader(t));

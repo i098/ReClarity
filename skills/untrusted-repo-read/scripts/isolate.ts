@@ -7,11 +7,10 @@
 // shortcut: acorn cannot lex all TS or JSX; such a file is copied unchanged and listed as "unparsed". Upgrade with a TS lexer.
 import { Parser, tokenizer } from "acorn";
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmdirSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { asData } from "../../anti-bla/scripts/guard.ts";
-import { realish, through, within } from "../../anti-bla/scripts/sanitize.ts";
+import { isHome, realish, through, within } from "../../anti-bla/scripts/sanitize.ts";
 
 export const PATTERNS_VERSION = 1;
 export const MAX_SPANS = 50;
@@ -196,15 +195,6 @@ export interface Report { tool: string; patternsVersion: number; target: string;
 
 export class CapExceeded extends Error {}
 
-/** True when the folder `o` is the home folder, compared by device and inode. A home that cannot be reached is not `o`. */
-function isHome(o: string): boolean {
-  const home = homedir();
-  if (!existsSync(home)) return false;
-  const a = statSync(o, { bigint: true });
-  const b = statSync(home, { bigint: true });
-  return a.dev === b.dev && a.ino === b.ino;
-}
-
 /** The real output folder for `target`, or an error that says why it is refused. */
 export function outputFor(t: string, out: string): string {
   const o = realish(resolve(out));
@@ -214,10 +204,13 @@ export function outputFor(t: string, out: string): string {
   // The output is made before it is compared with the home folder, so the system decides every name of home: a link, a
   // bind mount, other capital letters on a case-insensitive volume, also of a home folder that is not there yet. The folders
   // made here are removed again in every case: the view is written only after the cap, and a run that stops writes nothing.
+  // None goes once a name on the way has become a link: that link may lead into home.
   const made = mkdirSync(o, { recursive: true });
-  const home = isHome(o);
-  for (let d = o; made !== undefined && within(d, made); d = dirname(d)) rmdirSync(d);
-  if (home) throw new Error(rootOrHome);
+  try {
+    if (isHome(o)) throw new Error(rootOrHome);
+  } finally {
+    for (let d = o; made !== undefined && within(d, made) && realpathSync(d) === d; d = dirname(d)) rmdirSync(d);
+  }
   return o;
 }
 

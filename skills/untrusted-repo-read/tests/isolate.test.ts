@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { sandboxWorks } from "../../anti-bla/tests/fixtures/make.ts";
@@ -171,20 +171,46 @@ test("the home folder is refused as the output by every chain of links to it, an
 });
 
 // A home folder that is not there yet is compared once the output is made, so HOME may reach it by a link that leads nowhere
-// yet. An output that is such a link stops with the system's error, as an output link to any missing folder does. The
-// folders made for a refused output are removed, also the missing folder above it. Another new folder is written.
-test("a home folder that is not there yet is refused as the output, also when HOME is a link to it, and is not made", () => {
-  const { root, proj } = homeTree();
-  const [gone, link, relLink] = [join(root, "gone"), join(root, "gone-link"), join(root, "gone-rel")];
+// yet, also one whose text `../gone` sits behind a link to its folder (`away/sub-link/h` is `gone`, where reading `..` as
+// text would give `away/gone`), or hold that `..` itself. An output that is such a link stops with the system's error, as an
+// output link to any missing folder does. The folders made for a refused output are removed, also the missing folder above
+// it. Another new folder is written.
+test("a home folder that is not there yet is refused as the output, also through a link to it, and is not made", () => {
+  const { root, proj, away } = homeTree();
+  const gone = join(root, "gone");
+  const [link, relLink, linkedParent] = [join(root, "gone-link"), join(root, "gone-rel"), join(away, "sub-link", "h")];
   symlinkSync(gone, link);
   symlinkSync("gone", relLink);
+  mkdirSync(join(root, "sub"));
+  symlinkSync("../gone", join(root, "sub", "h"));
+  symlinkSync(join(root, "sub"), join(away, "sub-link"));
   const exists = (at: string) => ({ outcome: `EEXIST: file already exists, mkdir '${at}'`, home: "untouched", view: "none" });
-  const homes = [gone, link, relLink];
-  const got = homes.map((HOME) => ({ HOME, got: homeOutcomes(proj, gone, HOME, [gone, `${gone}/`, link, relLink]) }));
-  expect(got).toEqual(homes.map((HOME) => ({ HOME, got: [refused, refused, exists(link), exists(relLink)] })));
+  const outs = [gone, `${gone}/`, link, relLink, linkedParent];
+  const want = [refused, refused, exists(link), exists(relLink), exists(join(root, "sub", "h"))];
+  const homes = [gone, link, relLink, linkedParent, `${join(away, "sub-link")}/../gone`];
+  const got = homes.map((HOME) => ({ HOME, got: homeOutcomes(proj, gone, HOME, outs) }));
+  expect(got).toEqual(homes.map((HOME) => ({ HOME, got: want })));
   expect(homeOutcomes(proj, gone, link, [join(root, "other")])).toEqual([written]);
   const deep = join(root, "deep", "gone");
   expect({ got: homeOutcomes(proj, deep, deep, [deep]), deep: existsSync(join(root, "deep")) }).toEqual({ got: [refused], deep: false });
+});
+
+// A home folder that cannot be read may still be the output by another name, so the run stops with the system's error.
+// HOME is `locked/me`, a link to the home folder inside a folder closed to this user, and the home folder's own name stays
+// writable. A new output folder made for the check is removed. Only a POSIX process that is not root can be kept out.
+test.skipIf(typeof process.getuid !== "function" || process.getuid() === 0)("a home folder that cannot be read stops the run, writing nothing there and leaving no output folder", () => {
+  const { root, proj, home } = homeTree();
+  const HOME = join(root, "locked", "me");
+  mkdirSync(join(root, "locked"));
+  symlinkSync(home, HOME);
+  chmodSync(join(root, "locked"), 0);
+  const out = join(root, "out");
+  const stopped = { outcome: `EACCES: permission denied, stat '${HOME}'`, home: "untouched", view: "none" };
+  try {
+    expect({ got: homeOutcomes(proj, home, HOME, [home, out]), out: existsSync(out) }).toEqual({ got: [stopped, stopped], out: false });
+  } finally {
+    chmodSync(join(root, "locked"), 0o755);
+  }
 });
 
 // A volume that finds `A` after `a` was made ignores case, as the macOS default does.

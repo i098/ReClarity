@@ -504,7 +504,7 @@ export function through(p: string, dir: string): boolean {
  * True when the folder `o` is the home folder, compared by device and inode. A home folder that is not there is not `o`;
  * one that cannot be read, such as under a folder that is closed to this user, stops the check, since `o` may still be it.
  */
-function isHome(o: string): boolean {
+export function isHome(o: string): boolean {
   const home = look(homedir(), statSync);
   const out = statSync(o, { bigint: true });
   return home !== undefined && home.dev === out.dev && home.ino === out.ino;

@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.10.15 measured (`docs/benchmark/results/bla-3.10.15.json`); the patch version was bumped.
+
 - `sanitize.ts` and `untrusted-repo-read/isolate.ts` now refuse an output folder that contains the home folder, even through a link or bind mount. This prevents a matching folder in the target from putting files into home. A folder inside home is still a valid output.
 
 - `untrusted-repo-read/isolate.ts`: the home folder is refused as the output folder by any name of it, such as a bind mount, or other capital letters on a case-insensitive volume for a home folder that is not there yet. The script makes the output folder, compares it with the home folder by device and inode, and removes the folders it made before it goes on, so a refused run or a run the cap stops still writes nothing; none is removed once a name on the way has become a link. A home folder that cannot be read stops the run. Before, the check compared the two paths as text, and such a second name of the home folder took a loose `view` folder and `isolation.json`. When the home folder holds the repository, the run now stops with the message that the output must be outside the repository; an output that is a link to a home folder not there yet stops with the system's error, as an output link to any missing folder does.

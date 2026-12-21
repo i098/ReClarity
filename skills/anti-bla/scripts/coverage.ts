@@ -59,7 +59,7 @@ export const SANDBOX_DIR = "/app";
 /** bwrap prefix every sandboxed run shares: no network, read-only system with a shell and node tree (its Nix closure for a Nix node), no env. */
 export function sandboxBase(): { node: string; args: string[] } {
   const node = realpathSync(process.execPath.endsWith("bun") ? Bun.which("node") ?? "" : process.execPath);
-  return { node, args: [...systemArgs(), "--ro-bind", node, node] };
+  return { node, args: [...systemArgs(), ...interpreterBinds(node)] };
 }
 
 function bwrapArgs(app: string, cov: string, driver: string | undefined, entry: string): string[] {

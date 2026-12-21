@@ -1,9 +1,11 @@
-// Shared by fence.ts, guard.ts and session.ts. No dependencies: the hooks run from a copy in the project.
+// Shared by fence.ts, guard.ts and session.ts. The hooks run from a copy in the project: install.ts copies anti-bla's
+// path-guard.ts beside this file and points the import below at that copy.
 // Claude Code, Codex and Gemini CLI send the same fields on stdin and read the same `additionalContext`;
 // exit code 2 plus stderr blocks a call in all three.
 // Optional hooks only (setup-clarity). The current route (`rea` shim, `decide.ts`) does not import this file.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { reaches } from "../../anti-bla/scripts/lib/path-guard.ts";
 
 export interface HookInput {
   hook_event_name?: string;
@@ -45,32 +47,12 @@ export function loadConfig(): Config {
 }
 
 /**
- * `p` with its symlinks resolved. A file that a tool is about to make does not exist yet, so the missing end of the path stays as written.
- * Kept per path for the life of the hook: the guard checks each path-like word of a command, and the words share their folders.
- */
-const resolved = new Map<string, string>();
-const realish = (p: string): string => {
-  let r = resolved.get(p);
-  if (r === undefined) resolved.set(p, (r = existsSync(p) ? realpathSync(p) : join(realish(dirname(p)), basename(p))));
-  return r;
-};
-
-/** Where `p` sits: the symlinks before its last name resolved, a link at its end not. */
-const place = (p: string): string => join(realish(dirname(p)), basename(p));
-/** The place of `p`, then of its parents: a link in a target can lead out of it, and then only a parent shows that the path goes through the target. */
-const places = (p: string): string[] => (p === dirname(p) ? [p] : [place(p), ...places(dirname(p))]);
-
-/**
- * True when `path` is a target, is inside one or goes through one. Places are compared, not the paths as written: git and a process's cwd
- * name a project by its real path, and `root` can hold a symlink (on macOS, `/tmp` and `/var` are links). A target that is itself a link
- * counts twice, as the link and as the folder it points to.
+ * True when `path` is a target, is inside one or goes through one, by the walk the system takes: git and a process's cwd name
+ * a project by its real path, and `root` can hold a symlink (on macOS, `/tmp` and `/var` are links).
  */
 export function inTarget(path: string, cfg: Config, rootDir: string): boolean {
-  const way = places(resolve(rootDir, path));
-  return cfg.targets.some((t) => {
-    const dir = resolve(cfg.root ?? rootDir, t);
-    return [place(dir), realish(dir)].some((d) => way.map((w) => relative(d, w)).some((r) => r.split(sep)[0] !== ".." && !isAbsolute(r)));
-  });
+  const p = resolve(rootDir, path);
+  return cfg.targets.some((t) => reaches(p, resolve(cfg.root ?? rootDir, t)));
 }
 
 /** Text a tool returned, flattened. JSON escapes stay, which is why the patterns accept a literal `\n`. */

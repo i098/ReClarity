@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { buildAsar, openAsar } from "../scripts/lib/asar.ts";
 import { findSentinels } from "../scripts/lib/fuses.ts";
-import { sanitize, through } from "../scripts/sanitize.ts";
+import { through } from "../scripts/lib/path-guard.ts";
+import { sanitize } from "../scripts/sanitize.ts";
 import { scan } from "../scripts/scan.ts";
 import { floodAsar, fuseBinary, plainAsar, readFixture, sandboxWorks } from "./fixtures/make.ts";
 

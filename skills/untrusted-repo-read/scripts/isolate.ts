@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { asData } from "../../anti-bla/scripts/guard.ts";
-import { makeCheckedOutput, realish, removeMadeFolders, through, within } from "../../anti-bla/scripts/sanitize.ts";
+import { checkOutput, removeMadeFolders } from "../../anti-bla/scripts/lib/path-guard.ts";
 
 export const PATTERNS_VERSION = 1;
 export const MAX_SPANS = 50;
@@ -197,12 +197,8 @@ export class CapExceeded extends Error {}
 
 /** The real output folder for `target`, or an error that says why it is refused. */
 export function outputFor(t: string, out: string): string {
-  const o = realish(resolve(out));
-  const rootOrHome = "refusing: output must not be / or the home folder";
-  if (o === sep) throw new Error(rootOrHome);
-  if (within(o, t) || within(t, o) || through(resolve(out), t)) throw new Error("refusing: output must be outside the target and not contain it");
+  const { o, made } = checkOutput(t, out, "refusing: output must not be / or the home folder", true);
   // The view must wait for the cap check. Even an empty output folder must not survive a stopped run.
-  const made = makeCheckedOutput(o, rootOrHome);
   removeMadeFolders(o, made);
   return o;
 }

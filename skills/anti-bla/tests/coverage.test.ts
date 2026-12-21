@@ -4,9 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { coverage, quarantineCopy, sandboxBase } from "../scripts/coverage.ts";
 import { fixtureTargets } from "../scripts/guard.ts";
-import { nixClosureOf } from "./fixtures/make.ts";
+import { nixClosureOf, sandboxWorks } from "./fixtures/make.ts";
 
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-covtest-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 

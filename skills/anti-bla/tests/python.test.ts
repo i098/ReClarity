@@ -12,9 +12,8 @@ import { cleanPyc, coverageVenv, pycMagic, pythonForMagic } from "../scripts/lib
 import { prepare } from "../scripts/run.ts";
 import { sanitize } from "../scripts/sanitize.ts";
 import { scan } from "../scripts/scan.ts";
-import { FIXTURES, nixClosureOf, readFixture } from "./fixtures/make.ts";
+import { FIXTURES, nixClosureOf, readFixture, sandboxWorks } from "./fixtures/make.ts";
 
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-py-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 

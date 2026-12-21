@@ -5,10 +5,9 @@ import { join } from "node:path";
 import { run } from "../scripts/run.ts";
 import { runtimeGuard, type GuardReport, type Probe, type ProbeResult } from "../scripts/runtime-guard.ts";
 import { scan } from "../scripts/scan.ts";
-import { FIXTURES, readFixture } from "./fixtures/make.ts";
+import { FIXTURES, readFixture, sandboxWorks } from "./fixtures/make.ts";
 import { guardedAsar, writeGuardedApp } from "./fixtures/guard.ts";
 
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-guardtest-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 

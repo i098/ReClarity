@@ -9,8 +9,13 @@ import { SENTINEL } from "../../scripts/lib/fuses.ts";
 export const FIXTURES = import.meta.dir;
 export const readFixture = (name: string): Buffer => readFileSync(join(FIXTURES, name));
 
-/** False where bwrap is missing, and where it is installed but the host does not let it start a sandbox. */
+/**
+ * False where bwrap is missing, and where it is installed but the host does not let it start a sandbox. With
+ * ANTI_BLA_REQUIRE_SANDBOX=1, as the Nix-host CI job sets it, such a host throws here instead: there every sandbox test
+ * would skip, and a sandbox broken on Nix hosts would pass.
+ */
 export const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
+if (!sandboxWorks && process.env.ANTI_BLA_REQUIRE_SANDBOX === "1") throw new Error("ANTI_BLA_REQUIRE_SANDBOX=1, but bwrap cannot start a sandbox on this host");
 
 /** Every Nix store path `exe` needs at run time, asked of nix-store here rather than through the code under test; [] without nix-store or outside the store. */
 export function nixClosureOf(exe: string): string[] {

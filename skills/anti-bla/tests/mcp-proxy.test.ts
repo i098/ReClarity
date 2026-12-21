@@ -2,12 +2,11 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FIXTURES, readFixture } from "./fixtures/make.ts";
+import { FIXTURES, readFixture, sandboxWorks } from "./fixtures/make.ts";
 
 const SKILL = join(import.meta.dir, "..");
 const PROXY = join(SKILL, "scripts", "mcp-proxy.ts");
 const FAKE = join(import.meta.dir, "fixtures", "fake-rea.ts");
-const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0;
 const tmp = mkdtempSync(join(tmpdir(), "antibla-proxy-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 

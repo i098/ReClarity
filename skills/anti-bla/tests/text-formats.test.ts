@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { cleanClass } from "../scripts/lib/jvm.ts";
 import { sanitize, type SanitizeReport } from "../scripts/sanitize.ts";
 import { scan } from "../scripts/scan.ts";
+import { sandboxWorks } from "./fixtures/make.ts";
 
 // Hand-written small files in the shape of BLA 3.2 to 3.6 output (source map, plist, PTX, UF2, JVM class, .pyc honey trailer).
 const tmp = mkdtempSync(join(tmpdir(), "antibla-textfmt-"));
@@ -199,10 +200,10 @@ describe("JVM class", () => {
 });
 
 describe("a .pyc honey trailer of 'a' and 'u' string records", () => {
-  const sandboxWorks = !!Bun.which("bwrap") && Bun.spawnSync(["bwrap", "--ro-bind", "/", "/", "true"]).exitCode === 0 && !!Bun.which("python3");
+  const pyboxWorks = sandboxWorks && !!Bun.which("python3");
   const record = (type: string, s: string): Buffer => Buffer.concat([Buffer.from(type, "latin1"), Buffer.from(new Uint32Array([Buffer.byteLength(s)]).buffer), Buffer.from(s)]);
 
-  test.skipIf(!sandboxWorks)("the trailer goes, the code stays and imports", () => {
+  test.skipIf(!pyboxWorks)("the trailer goes, the code stays and imports", () => {
     const base = join(tmp, "eng-base.pyc");
     const made = Bun.spawnSync(["python3", "-c", "import importlib.util,marshal,sys;open(sys.argv[1],'wb').write(importlib.util.MAGIC_NUMBER+bytes(12)+marshal.dumps(compile('def total(x):\\n    return sum(x)\\n','eng.py','exec')))", base]);
     expect(made.exitCode).toBe(0);

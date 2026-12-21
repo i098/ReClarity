@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs every test file that uses the bwrap sandbox on a Nix layout: /bin is a folder, and /bin/sh, node, python3 and
+# bwrap come from the Nix store. CI runs it inside the nixos/nix image (job sandbox-nix in .github/workflows/ci.yml).
+# ANTI_BLA_REQUIRE_SANDBOX=1 makes a host where bwrap cannot start fail instead of skipping those tests.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for exe in /bin/sh "$(command -v node)" "$(command -v python3)" "$(command -v bwrap)"; do
+  [[ $(readlink -f "$exe") == /nix/store/* ]] || { echo "sandbox-nix: $exe is not in the Nix store; this is not a Nix layout" >&2; exit 1; }
+done
+[[ -d /bin && ! -L /bin ]] || { echo "sandbox-nix: /bin is not a folder of its own" >&2; exit 1; }
+export ANTI_BLA_REQUIRE_SANDBOX=1
+bun install --frozen-lockfile
+(cd skills/anti-bla && bun install --frozen-lockfile)
+for skill in skills/anti-bla skills/untrusted-repo-read; do
+  (cd "$skill" && grep -l sandboxWorks tests/*.test.ts | xargs bun test --timeout 120000)
+done

@@ -37,6 +37,26 @@ jobs:
       - run: bun test --timeout 60000
         working-directory: skills/untrusted-repo-read
 
+  # ubuntu-latest has an FHS layout, so the sandbox mounts a Nix host needs go untested there. This job runs the
+  # sandbox tests in the NixOS image instead; --privileged lets bwrap make its namespaces inside the container.
+  # Bump NIXPKGS together with NIX_IMAGE.
+  sandbox-nix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NIX_IMAGE: nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
+      NIXPKGS: github:NixOS/nixpkgs/1fbe61b5b2777efca71359c92e61e1a638760997
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Sandbox tests on a Nix layout
+        run: >-
+          docker run --rm --privileged -v "$PWD:/src" -w /src "$NIX_IMAGE"
+          nix --extra-experimental-features "nix-command flakes" shell
+          "$NIXPKGS#bun" "$NIXPKGS#nodejs" "$NIXPKGS#python3" "$NIXPKGS#bubblewrap"
+          -c scripts/sandbox-nix
+
   guards:
     runs-on: ubuntu-latest
     timeout-minutes: 15

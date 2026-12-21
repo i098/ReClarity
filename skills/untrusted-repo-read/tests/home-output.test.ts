@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { removeMadeFolders } from "../../anti-bla/scripts/sanitize.ts";
+import { removeMadeFolders } from "../../anti-bla/scripts/lib/path-guard.ts";
 import { sandboxWorks } from "../../anti-bla/tests/fixtures/make.ts";
 
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "home-output-")));

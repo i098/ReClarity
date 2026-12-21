@@ -10,6 +10,7 @@ type Entry = { matcher?: string; hooks: { type: "command"; command: string; time
 type Settings = { hooks?: Record<string, Entry[]> } & Record<string, unknown>;
 
 const FILES = ["lib.ts", "fence.ts", "guard.ts", "session.ts", "pre-commit.ts"];
+const PATH_GUARD = "scripts/lib/path-guard.ts";
 const WRITES = "Write|Edit|MultiEdit|NotebookEdit|Bash|apply_patch";
 
 const AGENTS = {
@@ -61,7 +62,16 @@ const antiBla =
 const generic = agentName === "generic";
 const hooksDir = generic ? join(project, agent.dir, "hooks") : join(project, agent.dir, "hooks", "reclarity");
 mkdirSync(hooksDir, { recursive: true });
+// The hooks share anti-bla's path rule. The copy in the project imports it from beside itself, so it keeps working when
+// the skill folders move or are removed.
+const guardFrom = [join(import.meta.dir, "../../anti-bla"), join(project, antiBla)].map((d) => join(d, PATH_GUARD)).find(existsSync);
+if (!guardFrom) {
+  console.error(`setup-clarity: anti-bla's ${PATH_GUARD} was not found. Add the anti-bla skill to the project first.`);
+  process.exit(1);
+}
 for (const f of FILES) copyFileSync(join(import.meta.dir, f), join(hooksDir, f));
+copyFileSync(guardFrom, join(hooksDir, "path-guard.ts"));
+writeFileSync(join(hooksDir, "lib.ts"), readFileSync(join(hooksDir, "lib.ts"), "utf8").replace(`"../../anti-bla/${PATH_GUARD}"`, '"./path-guard.ts"'));
 writeFileSync(join(hooksDir, "config.json"), JSON.stringify({ targets, antiBla, root: project }, null, 2) + "\n");
 const cfgPath = join(project, agent.dir, agent.file);
 

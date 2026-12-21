@@ -14,6 +14,8 @@ bun run typecheck
 
 CI also runs a `guards` job that stops pull requests on new faults from three tools: `bunx fallow audit --base origin/main` (dead code, complexity, and duplication), `ratchet check --ci --base origin/main` (rules in `.ratchet/checks.yaml`, such as skipped tests and type suppressions), and `sentrux gate .` (structural regression against `.sentrux/baseline.json`). For an intended structural change, re-save the baseline with `sentrux gate --save .` and explain why in the PR. CI also runs `bunx fallow mutation --base origin/main --min-score 70` as a warn-only check on changed TypeScript code.
 
+CI also runs a `sandbox-nix` job: `scripts/sandbox-nix` runs every test file that uses the bwrap sandbox inside the NixOS image, where `/bin/sh`, `node`, `python3` and `bwrap` come from the Nix store. There `ANTI_BLA_REQUIRE_SANDBOX=1` makes a sandbox that cannot start fail the job instead of skipping those tests. On a Nix host you can run `scripts/sandbox-nix` yourself.
+
 ## Branch and PR flow
 
 1. Fork the repository and branch from `main`.

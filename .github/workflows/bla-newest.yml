@@ -3,7 +3,8 @@ name: bla-newest
 # Patch/bump flow for a new `bla-agents` release. This workflow is started by the frequent poller
 # (`bla-check.yml`) or by hand (`workflow_dispatch`), or by an external actor that dispatches the
 # `bla-release` event. It runs the benchmark against the newest release, records the result, bumps the
-# patch version, and opens an issue plus a PR. It does not run on a schedule itself.
+# patch version, and opens an issue plus a PR, then closes the issues and PRs of older versions that
+# nobody touched (docs/benchmark/close-superseded.ts). It does not run on a schedule itself.
 on:
   workflow_dispatch:
     inputs:
@@ -131,6 +132,7 @@ jobs:
           pr_body="Closes $issue
 
           $body"
-          gh pr create --base main --head "$branch" --title "BLA $ver: record the benchmark and bump the patch version" \
-            --body "$pr_body"
+          pr="$(gh pr create --base main --head "$branch" --title "BLA $ver: record the benchmark and bump the patch version" \
+            --body "$pr_body")"
+          bun docs/benchmark/close-superseded.ts "$ver" "$issue" "$pr"
           exit $failed

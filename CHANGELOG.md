@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.13.0 measured (`docs/benchmark/results/bla-3.13.0.json`); the patch version was bumped.
+
 - `bla-newest.yml` closes the issues and PRs of older BLA versions, and deletes their `auto/bla-*` branches, after it opens the ones for a new version (`docs/benchmark/close-superseded.ts`). Each gets a comment that names the newer item. An item a person opened, commented on or pushed to stays open. Before, every version left one more issue and PR open.
 
 - `sanitize.ts`, `untrusted-repo-read/isolate.ts` and the `setup-clarity` hooks now take their path rule from one file, `anti-bla/scripts/lib/path-guard.ts`. The hooks follow links one at a time, as the system does, so a write through a chain of links into a target is blocked as the output checks already refuse it. The hook installer copies `path-guard.ts` beside the hooks and stops when it cannot find the anti-bla skill. A new bounded test tries every chain of up to 3 links between the target, the home folder and a third folder against both checks.

@@ -191,7 +191,13 @@ try {
 for (const r of regs) {
   if (mode === "remove") {
     if (!proxied(r)) continue;
-    const why = mcpAdd(real!, r.client, r.command.slice(r.command.indexOf("--") + 1));
+    const sep = r.command.indexOf("--");
+    if (sep === -1) {
+      ok = false;
+      say(`mcp: ${r.client} NOT restored: missing -- separator`);
+      continue;
+    }
+    const why = mcpAdd(real!, r.client, r.command.slice(sep + 1));
     if (why) ok = false;
     say(`mcp: ${r.client} ${why ? `NOT restored: ${why}` : "restored"}`);
   } else if (proxied(r)) say(`mcp: ${r.client} wrapped`);

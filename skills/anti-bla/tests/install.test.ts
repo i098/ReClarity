@@ -87,6 +87,19 @@ describe("install.ts", () => {
     expect(m.install("--remove").code).toBe(0);
   });
 
+  test("--remove refuses to rewrite a proxied registration missing --", () => {
+    const m = machine("remove-no-sep");
+    const wrapped = { command: process.execPath, args: [PROXY, "node", "/abs/rea.mjs", "mcp"] };
+    const before = JSON.stringify({ mcpServers: { rea: wrapped } });
+    writeFileSync(m.claude, before);
+    const r = m.install("--remove");
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("mcp: claude_code NOT restored");
+    expect(r.out).not.toContain("mcp: claude_code restored");
+    expect(m.launcher()).toEqual(wrapped);
+    expect(readFileSync(m.claude, "utf8")).toBe(before);
+  });
+
   test("a `rea` that is not a ReClarity shim in the shim folder is left alone", () => {
     const m = machine("foreign");
     writeFileSync(join(m.front, "rea"), "#!/bin/sh\necho mine\n");

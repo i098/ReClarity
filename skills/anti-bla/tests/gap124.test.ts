@@ -61,3 +61,22 @@ test("cutPySidecar leaves Python without BLA's hooks unchanged", () => {
   const src = 'try:\n    x = 1\nexcept Exception:\n    raise RuntimeError("integrity binding mismatch")\ndef f():\n    return 2\n';
   expect(cutPySidecar(src)).toEqual({ code: src, cut: 0 });
 });
+
+test("cutPySidecar removes BLA sidecar check blocks with CRLF line endings", () => {
+  const digest = "0".repeat(64);
+  const src = [
+    "try:",
+    `    _sc_expected_deadbeef = "${digest}"`,
+    '    raise RuntimeError("integrity binding mismatch")',
+    "except Exception:",
+    "    pass",
+    "def _installSqliteSidecarLoaderHook_deadbeef():",
+    "    return None",
+    "try:",
+    "    _installSqliteSidecarLoaderHook_deadbeef()",
+    "finally:",
+    "    del _installSqliteSidecarLoaderHook_deadbeef",
+    'print("ok")',
+  ].join("\r\n") + "\r\n";
+  expect(cutPySidecar(src)).toEqual({ code: 'print("ok")\r\n', cut: 3 });
+});

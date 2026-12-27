@@ -281,6 +281,23 @@ describe("APK", () => {
     expect(scan(out).score).toBe(0);
   });
 
+  test("a central directory entry whose name or extra fields run past EOF is rejected", () => {
+    const corrupt = (nameLen: number, skip: number): Buffer => {
+      const buf = Buffer.alloc(30 + 46 + 22);
+      buf.writeUInt32LE(0x04034b50, 0);
+      buf.writeUInt32LE(0x02014b50, 30);
+      buf.writeUInt16LE(nameLen, 30 + 28);
+      buf.writeUInt16LE(skip, 30 + 30);
+      buf.writeUInt32LE(0, 30 + 42);
+      buf.writeUInt32LE(0x06054b50, 76);
+      buf.writeUInt16LE(1, 76 + 10);
+      buf.writeUInt32LE(30, 76 + 16);
+      return buf;
+    };
+    expect(() => readZip(corrupt(500, 0))).toThrow("corrupt ZIP central directory");
+    expect(() => readZip(corrupt(0, 500))).toThrow("corrupt ZIP central directory");
+  });
+
   test("a file that is not a ZIP is a note in the scan, not a crash", () => {
     put("bad/app.apk", "not a zip");
     expect(scan(join(tmp, "bad")).notes.some((n) => n.includes("not a ZIP"))).toBe(true);

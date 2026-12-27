@@ -43,6 +43,7 @@ export function readZip(buf: Buffer): ZipEntry[] {
     const csize = buf.readUInt32LE(at + 20);
     const nameLen = buf.readUInt16LE(at + 28);
     const skip = buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+    if (at + 46 + nameLen + skip > buf.length) throw new Error("corrupt ZIP central directory");
     const lho = buf.readUInt32LE(at + 42);
     if (csize === 0xffffffff || buf.readUInt32LE(at + 24) === 0xffffffff || lho === 0xffffffff) throw new Error("ZIP64 is not supported");
     if (lho + 30 > buf.length || buf.readUInt32LE(lho) !== LOC) throw new Error("corrupt ZIP local header");

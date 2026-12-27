@@ -30,9 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
@@ -59,7 +59,7 @@ jobs:
           export PATH="$RUNNER_TEMP/tools/node_modules/.bin:$PATH"
           bun docs/benchmark/bench-lasik.ts --bla "$(bla --version)=$(command -v bla)" --lasik "$RUNNER_TEMP/tools/lasik/dist/cli.js" \
             --work "$RUNNER_TEMP/bench" --rea "rea analyze-javascript-application {target}" --rea-seconds 1500 --out "$RUNNER_TEMP/new.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bench-result

@@ -65,11 +65,13 @@ const TARPIT_KERNEL = /\.visible \.entry bla_tarpit_kernel_\w+\([^)]*\)\s*\{[^{}
 
 /** A PTX file without the trailer BLA appends at its `// [BLA-PTX-SHIELD]` line. The cut is made only when the rest of the file is comments and `bla_tarpit_kernel_*` entries and nothing else. */
 export function cleanPtx(text: string): { text: string; cut: number } | undefined {
-  const at = text.indexOf(PTX_SHIELD);
-  if (at < 0 || (at > 0 && text[at - 1] !== "\n")) return undefined;
-  const rest = text.slice(at).replace(TARPIT_KERNEL, "").replace(/\/\/[^\n]*/g, "");
-  if (rest.trim() !== "") return undefined;
-  return { text: text.slice(0, at), cut: text.length - at };
+  for (let at = text.indexOf(PTX_SHIELD); at >= 0; at = text.indexOf(PTX_SHIELD, at + 1)) {
+    if (at > 0 && text[at - 1] !== "\n") continue;
+    const rest = text.slice(at).replace(TARPIT_KERNEL, "").replace(/\/\/[^\n]*/g, "");
+    if (rest.trim() !== "") continue;
+    return { text: text.slice(0, at), cut: text.length - at };
+  }
+  return undefined;
 }
 
 const UF2_BLOCK = 512;

@@ -289,8 +289,9 @@ function reportPython(_ext: string, src: string, dst: string, r: SanitizeReport)
   if (side.cut) r.actions.push({ kind: "copied", path: src, detail: `${side.cut} BLA sidecar load-time check blocks cut (they raise "integrity binding mismatch" once a hashed sibling is cleaned)` });
   const inlined = inlineWovenDecodes(code) ?? code;
   const restored = cutPySourcePreamble(inlined);
+  if (inlined !== code) r.actions.push({ kind: "copied", path: src, detail: "BLA Python woven decoder calls inlined" });
   if (restored !== undefined) r.actions.push({ kind: "copied", path: src, detail: "BLA Python source preamble (builtins alias, tarpit, canary block) cut: no customer line names it" });
-  if (side.cut || restored !== undefined) writeFileSync(dst, Buffer.from(restored ?? code, "latin1"));
+  if (side.cut || inlined !== code || restored !== undefined) writeFileSync(dst, Buffer.from(restored ?? inlined, "latin1"));
   if (restored === undefined && (tarpitDecoyCount(code) || LURE.test(code))) reportKept(src, r, "Python source: a decoy is proved unused only by a run, so use `coverage.ts` (it removes the tarpit from its own copy)");
 }
 

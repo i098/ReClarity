@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanClass } from "../scripts/lib/jvm.ts";
+import { cleanPtx } from "../scripts/lib/textfmt.ts";
 import { sanitize, type SanitizeReport } from "../scripts/sanitize.ts";
 import { scan } from "../scripts/scan.ts";
 import { sandboxWorks } from "./fixtures/make.ts";
@@ -109,6 +110,18 @@ describe("PTX", () => {
     const { out, report } = cleaned({ "k.ptx": mixed });
     expect(read(out, "k.ptx")).toBe(mixed);
     expect(report.actions[0]?.detail).toContain("reported, not cleaned");
+  });
+
+  test("an earlier comment that mentions the marker keeps the earlier PTX and cuts at the trailer", () => {
+    const head = "// note: strips // [BLA-PTX-SHIELD] markers\n.version 7.0\n";
+    const trailer = "// [BLA-PTX-SHIELD]\n.visible .entry bla_tarpit_kernel_1() { ret; }\n";
+    expect(cleanPtx(head + trailer)).toEqual({ text: head, cut: trailer.length });
+  });
+
+  test("an earlier line that starts with the marker and has PTX after it is kept", () => {
+    const head = "// [BLA-PTX-SHIELD] in docs\n.version 7.0\n";
+    const trailer = "// [BLA-PTX-SHIELD]\n.visible .entry bla_tarpit_kernel_1() { ret; }\n";
+    expect(cleanPtx(head + trailer)).toEqual({ text: head, cut: trailer.length });
   });
 });
 

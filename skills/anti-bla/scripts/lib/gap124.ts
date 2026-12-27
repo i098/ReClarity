@@ -5,7 +5,7 @@
 // Both only raise; nothing reads what they compute (`_verify_sibling_digest_<tag>` keeps its `= 0` line). The cut removes the blocks.
 
 const MISMATCH = "integrity binding mismatch";
-const HOOK = /^(?:def |try:\n {4})_install\w+SidecarLoaderHook_[0-9a-f]+\(\)/;
+const HOOK = /^(?:def |try:\r?\n {4})_install\w+SidecarLoaderHook_[0-9a-f]+\(\)/;
 
 /** Split `src` into top-level blocks: a line with no indent starts one; `except`, `finally`, `else` and `elif` join the block before. */
 function blocks(src: string): string[] {
@@ -21,7 +21,7 @@ function blocks(src: string): string[] {
 /** True for a block that is one of BLA's Python sidecar checks. */
 function isSidecarCheck(b: string): boolean {
   if (HOOK.test(b)) return true;
-  return b.startsWith("try:\n") && b.includes(MISMATCH) && /\b_sc_expected_[0-9a-f]+ = "[0-9a-f]{64}"/.test(b);
+  return /^try:\r?\n/.test(b) && b.includes(MISMATCH) && /\b_sc_expected_[0-9a-f]+ = "[0-9a-f]{64}"/.test(b);
 }
 
 /** Cut BLA's Python sidecar checks from `src`; `cut` counts the blocks removed. */

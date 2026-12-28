@@ -4,6 +4,8 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and u
 
 ## [Unreleased]
 
+- BLA 3.15.0 measured (`docs/benchmark/results/bla-3.15.0.json`); the patch version was bumped.
+
 - BLA 3.14.0 measured (`docs/benchmark/results/bla-3.14.0.json`); the patch version was bumped.
 
 - `bla-newest.yml` closes the issues and PRs of older BLA versions, and deletes their `auto/bla-*` branches, after it opens the ones for a new version (`docs/benchmark/close-superseded.ts`). Each gets a comment that names the newer item. An item a person opened, commented on or pushed to stays open. Before, every version left one more issue and PR open.

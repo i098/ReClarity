@@ -38,12 +38,23 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
         working-directory: skills/anti-bla
-      - name: Exit early when the newest release already has a recorded result
+      - name: Exit early when the newest release is recorded or pending
         id: early
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_PREFIX: ${{ inputs.branch_prefix }}
         run: |
           ver="$(bun docs/benchmark/check-new.ts | sed -n 's/^latest: //p')"
           [ -n "$ver" ] || { echo "::error::could not determine the latest BLA version from check-new.ts"; exit 1; }
-          [ -f "docs/benchmark/results/bla-$ver.json" ] && exit 0
+          prefix="${BRANCH_PREFIX:-auto/bla}"
+          if out="$(bun docs/benchmark/pending-version.ts --version "$ver" --prefix "$prefix" --repo "$GITHUB_REPOSITORY")"; then
+            echo "$out"
+            exit 0
+          else
+            code=$?
+            [ "$code" -eq 2 ] || { echo "$out"; exit "$code"; }
+            echo "$out"
+          fi
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
           bun add bla-agents@latest rea-agents@7.0.0
@@ -52,6 +63,7 @@ jobs:
           # LASIK ships a package-lock.json and no bun lockfile, so it is built with npm
           (cd lasik && npm ci --ignore-scripts && npm run build)
       - name: Benchmark
+        if: steps.early.outputs.version != ''
         env:
           # two REA runs of up to 1500 s each must fit in the run.ts time cap (default 1800 s)
           ANTI_BLA_MAX_SECONDS: "3600"
@@ -60,12 +72,13 @@ jobs:
           bun docs/benchmark/bench-lasik.ts --bla "$(bla --version)=$(command -v bla)" --lasik "$RUNNER_TEMP/tools/lasik/dist/cli.js" \
             --work "$RUNNER_TEMP/bench" --rea "rea analyze-javascript-application {target}" --rea-seconds 1500 --out "$RUNNER_TEMP/new.json"
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.early.outputs.version != ''
         with:
           name: bench-result
           path: ${{ runner.temp }}/new.json
       - name: Compare with the newest recorded result
         id: compare
+        if: steps.early.outputs.version != ''
         run: |
           set +e
           bun docs/benchmark/compare.ts "$RUNNER_TEMP/new.json"
@@ -73,6 +86,7 @@ jobs:
           set -e
           echo "regressed=$([ $code -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Record the results, bump the patch version, open an issue and a PR
+        if: steps.early.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH_PREFIX: ${{ inputs.branch_prefix }}
@@ -105,7 +119,15 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          branch="${BRANCH_PREFIX:-auto/bla}-$ver"
+          prefix="${BRANCH_PREFIX:-auto/bla}"
+          if out="$(bun docs/benchmark/pending-version.ts --version "$ver" --prefix "$prefix" --repo "$GITHUB_REPOSITORY")"; then
+            echo "$out"
+            exit 0
+          else
+            code=$?
+            [ "$code" -eq 2 ] || { echo "$out"; exit "$code"; }
+          fi
+          branch="$prefix-$ver"
           git checkout -b "$branch"
           git add "$file" package.json skills/anti-bla/package.json CHANGELOG.md
           git commit -m "chore(bench): record BLA $ver and bump the patch version"
@@ -135,4 +157,5 @@ jobs:
           pr="$(gh pr create --base main --head "$branch" --title "BLA $ver: record the benchmark and bump the patch version" \
             --body "$pr_body")"
           bun docs/benchmark/close-superseded.ts "$ver" "$issue" "$pr"
+          bun docs/benchmark/pending-version.ts --prune --prefix "$prefix" --repo "$GITHUB_REPOSITORY"
           exit $failed

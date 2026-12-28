@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
   actions: write
 
 jobs:
@@ -20,6 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - name: Read the newest bla-agents from npm and GitHub releases
         id: versions
         env:
@@ -31,19 +37,27 @@ jobs:
           latest="$npm_ver"
           if [ -n "$rel_ver" ] && python3 -c "import sys; a=list(map(int,sys.argv[1].split('.'))); b=list(map(int,sys.argv[2].split('.'))); sys.exit(0 if a>b else 1)" "$rel_ver" "$npm_ver"; then latest="$rel_ver"; fi
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
-      - name: Exit when that version already has a recorded result
-        id: has
+      - name: Skip when that version is recorded or pending
+        id: guard
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ver="${{ steps.versions.outputs.latest }}"
-          if gh api repos/i098/ReClarity/contents/docs/benchmark/results --jq '.[] | .name' | grep -qx "bla-$ver.json"; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
+          if out="$(bun docs/benchmark/pending-version.ts --version "$ver" --repo "$GITHUB_REPOSITORY")"; then
+            echo "$out"
+            echo "run=false" >> "$GITHUB_OUTPUT"
           else
-            echo "found=false" >> "$GITHUB_OUTPUT"
+            code=$?
+            if [ "$code" -eq 2 ]; then
+              echo "$out"
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$out"
+              exit "$code"
+            fi
           fi
       - name: Dispatch the patch/bump flow
-        if: steps.has.outputs.found == 'false'
+        if: steps.guard.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run bla-newest.yml --repo "$GITHUB_REPOSITORY" --ref main

@@ -1,0 +1,22 @@
+name: setup
+description: Install Bun, locked dependencies, and optional guard tools.
+inputs:
+  install-guards:
+    description: Install pinned ratchet and sentrux binaries from .github/ci-tools.json.
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+    - name: Install dependencies
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: '"$ACTION_PATH/../../../scripts/install-deps"'
+    - name: Install guard tools
+      if: inputs.install-guards == 'true'
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: bun "$ACTION_PATH/../../../scripts/ci-tools.ts" install --manifest "$ACTION_PATH/../../ci-tools.json" --dest "$RUNNER_TEMP/reclarity-ci-tools"

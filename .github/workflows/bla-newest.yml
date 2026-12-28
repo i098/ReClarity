@@ -30,14 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: bun install --frozen-lockfile
-      - run: bun install --frozen-lockfile
-        working-directory: skills/anti-bla
+      - uses: ./.github/actions/setup
       - name: Exit early when the newest release is recorded or pending
         id: early
         env:
@@ -71,7 +68,7 @@ jobs:
           export PATH="$RUNNER_TEMP/tools/node_modules/.bin:$PATH"
           bun docs/benchmark/bench-lasik.ts --bla "$(bla --version)=$(command -v bla)" --lasik "$RUNNER_TEMP/tools/lasik/dist/cli.js" \
             --work "$RUNNER_TEMP/bench" --rea "rea analyze-javascript-application {target}" --rea-seconds 1500 --out "$RUNNER_TEMP/new.json"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.early.outputs.version != ''
         with:
           name: bench-result

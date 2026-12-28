@@ -9,8 +9,7 @@ for exe in /bin/sh "$(command -v node)" "$(command -v python3)" "$(command -v bw
 done
 [[ -d /bin && ! -L /bin ]] || { echo "sandbox-nix: /bin is not a folder of its own" >&2; exit 1; }
 export ANTI_BLA_REQUIRE_SANDBOX=1
-bun install --frozen-lockfile
-(cd skills/anti-bla && bun install --frozen-lockfile)
+./scripts/install-deps
 for skill in skills/anti-bla skills/untrusted-repo-read; do
   (cd "$skill" && grep -l sandboxWorks tests/*.test.ts | xargs bun test --timeout 120000)
 done

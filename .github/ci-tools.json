@@ -1,0 +1,33 @@
+{
+  "ratchet": {
+    "repo": "itsthecsguy/ratchet",
+    "version": "v0.7.0",
+    "assets": [
+      {
+        "name": "ratchet-v0.7.0-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "3283b39c0f2a55be7920991be9bd52fd7ba4c1168b3b302e32e3ba7ad5c6bb69",
+        "archiveMember": "ratchet-v0.7.0-x86_64-unknown-linux-gnu/ratchet",
+        "bin": "ratchet"
+      }
+    ]
+  },
+  "sentrux": {
+    "repo": "sentrux/sentrux",
+    "version": "v0.5.7",
+    "assets": [
+      {
+        "name": "sentrux-linux-x86_64",
+        "sha256": "3237f80fe20d54aad4deefa8a143f0d60543bb5d2d6ad891eb42432f155725a6",
+        "bin": "sentrux"
+      },
+      {
+        "name": "grammars-linux-x86_64.tar.gz",
+        "sha256": "8849f1eb07df3f6d4ea1ed422d8dee4b9b79a250682fa5646675dae466554454",
+        "extractHomeSubdir": ".sentrux/plugins"
+      }
+    ],
+    "homeFiles": [
+      ".sentrux/telemetry_opt_out"
+    ]
+  }
+}

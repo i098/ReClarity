@@ -14,22 +14,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: bun install --frozen-lockfile
-        working-directory: skills/anti-bla
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
       - run: bun run typecheck
 
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: bun install --frozen-lockfile
-        working-directory: skills/anti-bla
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: bun test --timeout 60000 scripts
       - run: bun test --timeout 60000
         working-directory: skills/anti-bla
       - run: bun test --timeout 60000
@@ -70,36 +65,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - run: bun install --frozen-lockfile
-      - run: bun install --frozen-lockfile
-        working-directory: skills/anti-bla
+      - uses: ./.github/actions/setup
+        with:
+          install-guards: "true"
       - name: Fallow audit (new faults only)
         run: bunx fallow audit --base "$BASE_REF"
-      - name: Install Ratchet 0.7.0
-        shell: bash
-        run: |
-          url=https://github.com/itsthecsguy/ratchet/releases/download/v0.7.0/ratchet-v0.7.0-x86_64-unknown-linux-gnu.tar.gz
-          curl --fail --silent --show-error --location "$url" -o "$RUNNER_TEMP/ratchet.tar.gz"
-          echo "3283b39c0f2a55be7920991be9bd52fd7ba4c1168b3b302e32e3ba7ad5c6bb69  $RUNNER_TEMP/ratchet.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/ratchet.tar.gz" -C "$RUNNER_TEMP"
-          chmod +x "$RUNNER_TEMP/ratchet-v0.7.0-x86_64-unknown-linux-gnu/ratchet"
       - name: Ratchet check
-        run: '"$RUNNER_TEMP/ratchet-v0.7.0-x86_64-unknown-linux-gnu/ratchet" check --ci --base "$BASE_REF"'
-      - name: Install Sentrux 0.5.7
-        shell: bash
-        run: |
-          base=https://github.com/sentrux/sentrux/releases/download/v0.5.7
-          curl --fail --silent --show-error --location "$base/sentrux-linux-x86_64" -o "$RUNNER_TEMP/sentrux"
-          curl --fail --silent --show-error --location "$base/grammars-linux-x86_64.tar.gz" -o "$RUNNER_TEMP/grammars.tar.gz"
-          echo "3237f80fe20d54aad4deefa8a143f0d60543bb5d2d6ad891eb42432f155725a6  $RUNNER_TEMP/sentrux" | sha256sum -c -
-          echo "8849f1eb07df3f6d4ea1ed422d8dee4b9b79a250682fa5646675dae466554454  $RUNNER_TEMP/grammars.tar.gz" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/sentrux"
-          mkdir -p "$HOME/.sentrux/plugins"
-          touch "$HOME/.sentrux/telemetry_opt_out"
-          tar -xzf "$RUNNER_TEMP/grammars.tar.gz" -C "$HOME/.sentrux/plugins"
+        run: ratchet check --ci --base "$BASE_REF"
       - name: Sentrux gate
-        run: '"$RUNNER_TEMP/sentrux" gate .'
+        run: sentrux gate .
       - name: Fallow mutation (warn only)
         continue-on-error: true
         timeout-minutes: 5

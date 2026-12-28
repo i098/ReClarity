@@ -17,7 +17,7 @@ export interface Item {
 }
 
 // gh reports the Actions app as `app/github-actions` on items and as `github-actions[bot]` on commits and comments.
-const isBot = (login: string) => ["github-actions[bot]", "app/github-actions", "github-actions"].includes(login);
+export const isBot = (login: string) => ["github-actions[bot]", "app/github-actions", "github-actions"].includes(login);
 
 /** The items that `version` replaces: bot-made, titled for an older BLA version, and touched by no person. */
 export function superseded(items: Item[], version: string): Item[] {

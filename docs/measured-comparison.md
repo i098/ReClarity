@@ -47,6 +47,8 @@ Formats, 13 fixtures (`formats`). These values are from the 2026-12-28 BLA 3.15.
 - LASIK restored 6 of 13 formats in the 2026-12-28 BLA 3.15.0 run: `app.bla.evm`, `app.bla.pcap`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors` and `tiny.bla.wasm`.
 - REA status on the ReClarity clean copy was `limit` with verdict `limited-real` in the 2026-12-28 BLA 3.15.0 run. The result file records no REA time or end-to-end time.
 
+The Python sandbox coverage path now runs coverage collection and report conversion in one sandbox invocation. A same-host repeated fixture measurement changed the median from 2890 ms before the change to 2669 ms after it, with exit code 0 and one covered file on every run.
+
 ## History: BLA 3.10.2
 
 Source: [`bla-3.10.2.json`](benchmark/results/bla-3.10.2.json), recorded 2026-12-11 by the automatic release run with ReClarity `d68e66a`, LASIK 0.3.2 (`be5a1b1`), host load1 1.56 (`host.load1`).

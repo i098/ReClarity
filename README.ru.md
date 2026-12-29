@@ -42,7 +42,7 @@ rea analyze-javascript-application app.asar
 
 Таблицы, метод и ограничения: [docs/measured-comparison.md](docs/measured-comparison.md).
 
-Полная таблица со временем и размерами вывода (BLA 3.6.1, seeds s1-s3): [README.md](README.md#measured-plain-rea-rea--lasik-rea--reclarity).
+Полная таблица со временем и размерами вывода: [docs/measured-comparison.md](docs/measured-comparison.md).
 
 ## Бок о бок: REA с BLA и REA с BLA + ReClarity
 

@@ -42,7 +42,7 @@ Le quatrième verdict, `sealed`, et le tableau complet sont dans [docs/usage.md]
 
 Tableaux, méthode et limites : [docs/measured-comparison.md](docs/measured-comparison.md).
 
-Tableau complet avec durées et tailles de sortie (BLA 3.6.1, graines s1-s3) : [README.md](README.md#measured-plain-rea-rea--lasik-rea--reclarity).
+Tableau complet avec durées et tailles de sortie : [docs/measured-comparison.md](docs/measured-comparison.md).
 
 ## Côte à côte : REA avec BLA, et REA avec BLA + ReClarity
 

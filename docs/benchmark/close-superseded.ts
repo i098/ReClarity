@@ -16,17 +16,23 @@ export interface Item {
   commits?: { authors: { login: string }[] }[];
 }
 
-// gh reports the Actions app as `app/github-actions` on items and as `github-actions[bot]` on commits and comments.
-export const isBot = (login: string) => ["github-actions[bot]", "app/github-actions", "github-actions"].includes(login);
+const DEFAULT_BOT_LOGINS = ["github-actions[bot]", "app/github-actions", "github-actions"];
 
-/** The items that `version` replaces: bot-made, titled for an older BLA version, and touched by no person. */
-export function superseded(items: Item[], version: string): Item[] {
+export function botLogins(appSlug: string | undefined = process.env.BOT_APP_SLUG): string[] {
+  const slug = appSlug?.trim().replace(/\[bot\]$/, "").replace(/^app\//, "");
+  if (!slug) return DEFAULT_BOT_LOGINS;
+  return [...new Set([...DEFAULT_BOT_LOGINS, `${slug}[bot]`, `app/${slug}`, slug])];
+}
+
+export const isBot = (login: string, logins: readonly string[] = botLogins()): boolean => logins.includes(login);
+
+export function superseded(items: Item[], version: string, logins: readonly string[] = botLogins()): Item[] {
   return items.filter((it) => {
     const v = /^BLA (\d+(?:\.\d+)*): /.exec(it.title)?.[1];
-    if (!v || !isNew(v, version) || !isBot(it.author.login)) return false;
-    if (it.comments.some((c) => !isBot(c.author.login))) return false;
+    if (!v || !isNew(v, version) || !isBot(it.author.login, logins)) return false;
+    if (it.comments.some((c) => !isBot(c.author.login, logins))) return false;
     if (it.headRefName !== undefined && !it.headRefName.startsWith("auto/bla-")) return false;
-    return (it.commits ?? []).every((c) => c.authors.every((a) => isBot(a.login)));
+    return (it.commits ?? []).every((c) => c.authors.every((a) => isBot(a.login, logins)));
   });
 }
 
@@ -37,12 +43,13 @@ if (import.meta.main) {
   // 40 PRs with their commits' authors stays under GitHub's GraphQL node limit; 50 already exceeds it.
   const list = async (kind: "issue" | "pr", fields: string) =>
     JSON.parse(await $`gh ${kind} list --state open --search ${"BLA in:title"} --limit 40 --json ${fields}`.text()) as Item[];
+  const logins = botLogins(process.env.BOT_APP_SLUG);
   const note = (what: string) => `Superseded by BLA ${version}: ${what}. Closed automatically by bla-newest.yml.`;
-  for (const it of superseded(await list("pr", "number,title,author,comments,headRefName,commits"), version)) {
+  for (const it of superseded(await list("pr", "number,title,author,comments,headRefName,commits"), version, logins)) {
     console.log(`close PR #${it.number} and delete ${it.headRefName}`);
     if (!dry) await $`gh pr close ${it.number} --delete-branch --comment ${note(pr)}`;
   }
-  for (const it of superseded(await list("issue", "number,title,author,comments"), version)) {
+  for (const it of superseded(await list("issue", "number,title,author,comments"), version, logins)) {
     console.log(`close issue #${it.number}`);
     if (!dry) await $`gh issue close ${it.number} --reason ${"not planned"} --comment ${note(issue)}`;
   }

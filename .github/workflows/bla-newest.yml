@@ -20,10 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
-  statuses: write
+  contents: read
 
 jobs:
   benchmark:
@@ -31,6 +28,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -59,6 +58,14 @@ jobs:
           git -C lasik checkout be5a1b1077dc86bb226d1e2ac3b78ba5b6f6825c
           # LASIK ships a package-lock.json and no bun lockfile, so it is built with npm
           (cd lasik && npm ci --ignore-scripts && npm run build)
+      - name: Verify GitHub App configuration
+        if: steps.early.outputs.version != ''
+        env:
+          APP_CLIENT_ID: ${{ vars.BLA_BOT_APP_CLIENT_ID }}
+          APP_KEY_SET: ${{ secrets.BLA_BOT_APP_PRIVATE_KEY != '' }}
+        run: |
+          [ -n "$APP_CLIENT_ID" ] || { echo "::error::repository variable BLA_BOT_APP_CLIENT_ID is not set"; exit 1; }
+          [ "$APP_KEY_SET" = "true" ] || { echo "::error::repository secret BLA_BOT_APP_PRIVATE_KEY is not set"; exit 1; }
       - name: Benchmark
         if: steps.early.outputs.version != ''
         env:
@@ -82,10 +89,21 @@ jobs:
           code=$?
           set -e
           echo "regressed=$([ $code -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Create GitHub App token
+        id: app-token
+        if: steps.early.outputs.version != ''
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          client-id: ${{ vars.BLA_BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BLA_BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
       - name: Record the results, bump the patch version, open an issue and a PR
         if: steps.early.outputs.version != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT_APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           BRANCH_PREFIX: ${{ inputs.branch_prefix }}
         run: |
           ver="${{ steps.early.outputs.version }}"
@@ -114,8 +132,11 @@ jobs:
           i = text.index(marker)
           open("CHANGELOG.md", "w").write(text[: i + len(marker)] + "\n" + bullet + text[i + len(marker):])
           PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bot_login="${BOT_APP_SLUG}[bot]"
+          bot_id="$(gh api "users/${BOT_APP_SLUG}%5Bbot%5D" --jq .id)"
+          [ -n "$bot_id" ] || { echo "::error::could not resolve user ID for $bot_login"; exit 1; }
+          git config user.name "$bot_login"
+          git config user.email "${bot_id}+${bot_login}@users.noreply.github.com"
           prefix="${BRANCH_PREFIX:-auto/bla}"
           if out="$(bun docs/benchmark/pending-version.ts --version "$ver" --prefix "$prefix" --repo "$GITHUB_REPOSITORY")"; then
             echo "$out"
@@ -128,19 +149,7 @@ jobs:
           git checkout -b "$branch"
           git add "$file" package.json skills/anti-bla/package.json CHANGELOG.md
           git commit -m "chore(bench): record BLA $ver and bump the patch version"
-          git push origin "$branch"
-          # GITHUB_TOKEN pushes do not trigger ci.yml, and check suites from a dispatched workflow do
-          # not attach to the PR, so run the required checks here and post their statuses on the head.
-          sha="$(git rev-parse HEAD)"
-          post() { gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state="$1" -f context="$2" -f description="ReClarity $2" >/dev/null; }
-          failed=0
-          if bun run typecheck; then post success typecheck; else post failure typecheck; failed=1; fi
-          (cd skills/anti-bla && bun test --timeout 60000) || failed=1
-          (cd skills/setup-clarity && bun test --timeout 60000) || failed=1
-          (cd skills/untrusted-repo-read && bun test --timeout 60000) || failed=1
-          if [ "$failed" = 1 ]; then post failure test; else post success test; fi
-          # Data-only PR (results JSON, version fields, CHANGELOG.md); post guards pass so main-checks does not strand it.
-          post success guards
+          git -c credential.helper='' -c credential.helper='!gh auth git-credential' push origin "$branch"
           regressed="${{ steps.compare.outputs.regressed }}"
           if [ "$regressed" = "true" ]; then
             body="BLA $ver is newer than the newest recorded result and the benchmark regressed. Keep this PR open until the regression is fixed."
@@ -155,4 +164,3 @@ jobs:
             --body "$pr_body")"
           bun docs/benchmark/close-superseded.ts "$ver" "$issue" "$pr"
           bun docs/benchmark/pending-version.ts --prune --prefix "$prefix" --repo "$GITHUB_REPOSITORY"
-          exit $failed

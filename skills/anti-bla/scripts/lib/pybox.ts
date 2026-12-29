@@ -133,11 +133,13 @@ export function runUnderCoveragePy(app: string, entry: string, driver: string | 
     const env = ["--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/tmp", "--setenv", "PYTHONDONTWRITEBYTECODE", "1", "--setenv", "PYTHONHASHSEED", "0", "--setenv", "ANTI_BLA_TARGET", `${SANDBOX_APP}/${entry}`];
     const mounts = [...baseArgs(), ...venvBinds(venv), "--ro-bind", app, SANDBOX_APP, "--bind", cov, "/cov", ...(driver ? ["--ro-bind", driver, "/driver.py"] : []), ...env, "--chdir", SANDBOX_APP];
     const data = ["--data-file=/cov/.coverage"];
-    const run = box([...mounts, join(venv, "bin", "python"), "-m", "coverage", "run", ...data, `--source=${SANDBOX_APP}`, driver ? "/driver.py" : `${SANDBOX_APP}/${entry}`], timeoutSec);
+    const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`;
+    const target = driver ? "/driver.py" : `${SANDBOX_APP}/${entry}`;
+    const command = `${shellQuote(join(venv, "bin", "python"))} -m coverage run --source=${SANDBOX_APP} ${data[0]} ${target}; status=$?; ${shellQuote(join(venv, "bin", "python"))} -m coverage json ${data[0]} -o /cov/out.json --quiet --ignore-errors; exit $status`;
+    const run = box([...mounts, "/bin/sh", "-c", command], timeoutSec);
     const executed = new Map<string, Set<number>>();
-    const json = box([...mounts, join(venv, "bin", "python"), "-m", "coverage", "json", ...data, "-o", "/cov/out.json", "--quiet", "--ignore-errors"], 60);
     const out = join(cov, "out.json");
-    if (json.exitCode === 0 && existsSync(out) && Bun.file(out).size < MAX_COV_JSON) {
+    if (existsSync(out) && Bun.file(out).size < MAX_COV_JSON) {
       try {
         const files: Record<string, { executed_lines?: unknown }> = JSON.parse(readFileSync(out, "utf8")).files ?? {};
         for (const [path, f] of Object.entries(files)) {
@@ -145,7 +147,6 @@ export function runUnderCoveragePy(app: string, entry: string, driver: string | 
           if (Array.isArray(f.executed_lines)) executed.set(rel, new Set(f.executed_lines.filter((n): n is number => Number.isInteger(n))));
         }
       } catch {
-        // coverage.py wrote nothing usable (the target may have killed it): no file counts as loaded
       }
     }
     return { exitCode: run.exitCode, timedOut: run.timedOut, stderr: run.stderr, executed };

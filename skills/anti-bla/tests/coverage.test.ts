@@ -18,6 +18,18 @@ const app = (name: string, src: string): string => {
 const kinds = (r: ReturnType<typeof coverage>) => Object.fromEntries(r.files[0]!.statements.map((s) => [s.head.match(/function (\w+)/)?.[1] ?? s.head, s.kind]));
 
 describe.skipIf(!sandboxWorks)("coverage", () => {
+  test("Python coverage keeps the executed source and produces a usable quarantine copy", () => {
+    const dir = join(tmp, "python");
+    mkdirSync(dir, { recursive: true });
+    const source = join(dir, "main.py");
+    writeFileSync(source, "value = 40 + 2\nprint(value)\n");
+    const report = coverage(source);
+    expect(report.exitCode).toBe(0);
+    expect(report.files.map((file) => file.file)).toEqual(["main.py"]);
+    const out = join(tmp, "python-out");
+    expect(quarantineCopy(source, report, out).removed).toBe(0);
+    expect(readFileSync(join(out, "main.py"), "utf8")).toBe(readFileSync(source, "utf8"));
+  });
   test("rare-input code is marked not run, never decoy", () => {
     const f = app("rare", "function common() { return 1; }\nfunction rare(x) { if (x === 42) return 'seldom'; return 0; }\nmodule.exports = { common, rare };\ncommon();\n");
     const k = kinds(coverage(f));

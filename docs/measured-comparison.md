@@ -8,9 +8,49 @@ A copy that crashes or answers differently is wrong, however small the differenc
 A format is *restored* when the output equals the unhardened file byte for byte.
 Times are single runs on one host, so they change with load.
 
-## BLA 3.10.2 (newest)
+## BLA 3.15.0 (newest)
+
+Source: [`bla-3.15.0.json`](benchmark/results/bla-3.15.0.json), recorded 2026-12-28 by the automatic release run with ReClarity `060e7ef` and LASIK 0.3.2 (`be5a1b1`). Host load1 was 0.75. Each cell is one recorded run.
+
+JS app, 5 seeds (`versions["3.15.0"].js`). The values below are from the 2026-12-28 BLA 3.15.0 run. Each cell lists behaviour, bytes after, preparation time and lure words left.
+
+| Seed | plain | LASIK | ReClarity |
+| --- | --- | --- | --- |
+| s1 | equal, 684180 (684180), 0 ms, 148 | **diff**, 624519, 5277 ms, 92 | equal, 98845, 1184 ms, 0 |
+| s2 | equal, 682254 (682254), 0 ms, 155 | **diff**, 619450, 5209 ms, 93 | equal, 99029, 896 ms, 0 |
+| s3 | equal, 686754 (686754), 0 ms, 150 | **diff**, 622938, 5245 ms, 95 | equal, 98816, 836 ms, 1 |
+| s4all | equal, 706708 (706708), 0 ms, 148 | **crash**, 647989, 5500 ms, 115 | equal, 347664, 816 ms, 93 |
+| s5bal | equal, 293979 (293979), 0 ms, 105 | **diff**, 270957, 2561 ms, 66 | equal, 53448, 401 ms, 1 |
+
+On the 2026-12-28 BLA 3.15.0 run, plain REA was correct on 5 of 5 seeds, LASIK on 0 of 5, and ReClarity on 5 of 5. ReClarity preparation was faster on every JS seed.
+
+Release files (`versions["3.15.0"].release`). These values are from the 2026-12-28 BLA 3.15.0 run.
+
+| File | plain | LASIK | ReClarity |
+| --- | --- | --- | --- |
+| ASAR (`asar`) | equal, 23792956, 0 ms; header 19813916 B | **diff**, 23585307, 3188 ms; header 19810623 B | equal, 98967, 1248 ms; header 683 B |
+| Python source (`python`) | equal, 47309, 0 ms, 44 | equal, 47309 (unchanged), 3188 ms, 44 | equal, 1189, 3578 ms, 0 |
+| SQLite (`sqlite`) | equal, 49152, 0 ms, 18 (6 non-user objects left) | equal, 49152 (unchanged), 3188 ms, 17 (4 left) | equal, 12288, 1248 ms, 0 (0 left) |
+
+On the 2026-12-28 BLA 3.15.0 run, ReClarity was correct on 3 of 3 release files and LASIK on 2 of 3. LASIK was faster to prepare Python (3188 ms against 3578 ms for ReClarity). ReClarity was faster to prepare ASAR and SQLite.
+
+Formats, 13 fixtures (`formats`). These values are from the 2026-12-28 BLA 3.15.0 run.
+
+| Arm | restored | changed | unchanged |
+| --- | --- | --- | --- |
+| plain | 0 | 0 | 13 |
+| LASIK | 6 | 6 | 1 |
+| ReClarity | 8 | 1 | 4 |
+
+- ReClarity restored 8 of 13 formats in the 2026-12-28 BLA 3.15.0 run: `app.bla.evm`, `app.bla.pcap`, `app.bla.sqlite`, `go.bla.elf`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors` and `tiny.bla.wasm`.
+- ReClarity changed `ledger.py314.bla.pyc` and left `app.bla.flutter.so`, `ledger.bla.py`, `ledger.py312.bla.pyc` and `ledger.py37.bla.pyc` unchanged in the 2026-12-28 BLA 3.15.0 run.
+- LASIK restored 6 of 13 formats in the 2026-12-28 BLA 3.15.0 run: `app.bla.evm`, `app.bla.pcap`, `tiny.bla.beam`, `tiny.bla.gguf`, `tiny.bla.safetensors` and `tiny.bla.wasm`.
+- REA status on the ReClarity clean copy was `limit` with verdict `limited-real` in the 2026-12-28 BLA 3.15.0 run. The result file records no REA time or end-to-end time.
+
+## History: BLA 3.10.2
 
 Source: [`bla-3.10.2.json`](benchmark/results/bla-3.10.2.json), recorded 2026-12-11 by the automatic release run with ReClarity `d68e66a`, LASIK 0.3.2 (`be5a1b1`), host load1 1.56 (`host.load1`).
+
 **This file has 1 run per cell: 5 JS seeds, 1 ASAR, 1 Python file, 1 SQLite file and 13 format files.**
 It has no repeated runs and no confidence intervals.
 

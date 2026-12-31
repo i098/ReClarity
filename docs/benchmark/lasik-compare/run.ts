@@ -8,13 +8,14 @@
 //   bun run.ts --bla <bla cli.js> --lasik <lasik cli.js> --rea '<rea cmd with {target}>' \
 //       --work <dir> --out results/before.json [--seeds s1,s2,s3] [--no-rea] [--rea-seconds N] [--md table.md]
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { loadavg } from "node:os";
 import { openAsar } from "../../../skills/anti-bla/scripts/lib/asar.ts";
 import { TRAP } from "../../../skills/anti-bla/scripts/lib/trap.ts";
 import { prepare, run } from "../../../skills/anti-bla/scripts/run.ts";
 import { reaLimit } from "../../../skills/anti-bla/scripts/decide.ts";
+import { baseline, jsOracle as checkJs } from "../bench-lasik.ts";
 
 const HERE = import.meta.dir;
 const FX = join(HERE, "../fixtures");
@@ -60,26 +61,11 @@ const git = (d: string) => {
 };
 
 // ---- oracles: ground truth from the unhardened program ----
-const baseline = (cmd: string): string => {
-  const r = sh(cmd, FX);
-  if (r.code !== 0 || !r.out.trim()) throw new Error(`baseline failed (${cmd}): exit ${r.code} ${r.err}`);
-  return r.out.trim();
-};
-const baseJs = baseline(`node check.cjs app`);
-const basePy = baseline(`python3 check_py.py release/engine.py`);
-
-export function jsOracle(root: string): "equal" | "diff" | "crash" {
-  const rt = join(work, `rt-${Math.random().toString(36).slice(2)}`);
-  mkdirSync(rt, { recursive: true });
-  symlinkSync(resolve(root, "src"), join(rt, "src"));
-  const r = sh(`node ${join(FX, "check.cjs")} ${rt}`, rt, 60_000);
-  rmSync(rt, { recursive: true, force: true });
-  if (r.code !== 0) return "crash";
-  return r.out.trim() === baseJs ? "equal" : "diff";
-}
+const reference = baseline(work, sh);
+export const jsOracle = (root: string) => checkJs(root, reference);
 const pyOracle = (file: string): "equal" | "diff" | "crash" => {
   const r = sh(`python3 ${join(FX, "check_py.py")} ${file}`, undefined, 60_000);
-  return r.code !== 0 ? "crash" : r.out.trim() === basePy ? "equal" : "diff";
+  return r.code !== 0 ? "crash" : r.out.trim() === reference.py ? "equal" : "diff";
 };
 function asarOracle(file: string): "equal" | "diff" | "crash" {
   const dir = join(work, `x-${Math.random().toString(36).slice(2)}`);

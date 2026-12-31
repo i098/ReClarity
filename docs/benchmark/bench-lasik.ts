@@ -27,11 +27,6 @@ const seedFilter = opts("--seeds")[0]?.split(",");
 const outFile = opts("--out")[0];
 const reaCmd = opts("--rea")[0];
 const reaSeconds = Number(opts("--rea-seconds")[0] ?? 600);
-if (!lasik || !blas.length) {
-  console.error("usage: bun bench-lasik.ts --bla <ver>=<bla bin> [--bla ...] --lasik <lasik dist/cli.js> --work <dir> [--seeds s1,s2] [--rea 'rea analyze-javascript-application {target}' [--rea-seconds 600: bound per REA run; a REA that does not end in time gives status failed]] [--out file.json]");
-  process.exit(64);
-}
-
 const SEEDS: Record<string, string[]> = {
   s1: ["--seed", "s1"],
   s2: ["--seed", "s2"],
@@ -66,26 +61,29 @@ export const treeBytes = (p: string) => (existsSync(p) ? walkFiles(p).reduce((n,
 export const trapCount = (p: string): number => (existsSync(p) ? walkFiles(p).filter((f) => !lstatSync(f).isSymbolicLink() && statSync(f).size < 64e6).reduce((n, f) => n + (readFileSync(f).toString("latin1").match(new RegExp(TRAP.source, "gi"))?.length ?? 0), 0) : 0);
 
 // ---- oracles ----
-const baseline = (cmd: string): string => {
-  const r = sh(cmd, FX);
-  if (r.code !== 0 || !r.out.trim()) throw new Error(`baseline failed (${cmd}): exit ${r.code} ${r.err}`);
-  return r.out.trim();
-};
-const baseJs = baseline(`node check.cjs app`);
-const basePy = baseline(`python3 check_py.py release/engine.py`);
+export function baseline(dir: string, exec: typeof sh) {
+  const output = (cmd: string) => {
+    const r = exec(cmd, FX);
+    if (r.code !== 0 || !r.out.trim()) throw new Error(`baseline failed (${cmd}): exit ${r.code} ${r.err}`);
+    return r.out.trim();
+  };
+  return { dir, exec, js: output(`node check.cjs app`), py: output(`python3 check_py.py release/engine.py`) };
+}
 
-export function jsOracle(root: string): "equal" | "diff" | "crash" {
-  const rt = join(work, `rt-${Math.random().toString(36).slice(2)}`);
+let reference: ReturnType<typeof baseline> | undefined;
+const benchmarkBaseline = () => reference ??= baseline(work, sh);
+export function jsOracle(root: string, expected = benchmarkBaseline()): "equal" | "diff" | "crash" {
+  const rt = join(expected.dir, `rt-${Math.random().toString(36).slice(2)}`);
   mkdirSync(rt, { recursive: true });
   symlinkSync(resolve(root, "src"), join(rt, "src"));
-  const r = sh(`node ${join(FX, "check.cjs")} ${rt}`, rt, 60_000);
+  const r = expected.exec(`node ${join(FX, "check.cjs")} ${rt}`, rt, 60_000);
   rmSync(rt, { recursive: true, force: true });
   if (r.code !== 0) return "crash";
-  return r.out.trim() === baseJs ? "equal" : "diff";
+  return r.out.trim() === expected.js ? "equal" : "diff";
 }
 const pyOracle = (file: string): "equal" | "diff" | "crash" => {
   const r = sh(`python3 ${join(FX, "check_py.py")} ${file}`, undefined, 60_000);
-  return r.code !== 0 ? "crash" : r.out.trim() === basePy ? "equal" : "diff";
+  return r.code !== 0 ? "crash" : r.out.trim() === benchmarkBaseline().py ? "equal" : "diff";
 };
 function asarOracle(file: string): "equal" | "diff" | "crash" {
   const dir = join(work, `x-${Math.random().toString(36).slice(2)}`);
@@ -271,11 +269,19 @@ function formatRows(): Record<string, { arm: Arm; result: "restored" | "changed"
   return rows;
 }
 
-mkdirSync(work, { recursive: true });
-// The repo's package.json says "type": "module"; a work folder inside the repo would make Node load the
-// hardened lib.js (CommonJS) as an ES module. Pin the work folder to CommonJS so the result does not
-// depend on where the work folder is.
-writeFileSync(join(work, "package.json"), JSON.stringify({ type: "commonjs" }));
+export function initBenchmark() {
+  if (!lasik || !blas.length) {
+    console.error("usage: bun bench-lasik.ts --bla <ver>=<bla bin> [--bla ...] --lasik <lasik dist/cli.js> --work <dir> [--seeds s1,s2] [--rea 'rea analyze-javascript-application {target}' [--rea-seconds 600: bound per REA run; a REA that does not end in time gives status failed]] [--out file.json]");
+    process.exit(64);
+  }
+  benchmarkBaseline();
+  mkdirSync(work, { recursive: true });
+  // The repo's package.json says "type": "module"; a work folder inside the repo would make Node load the
+  // hardened lib.js (CommonJS) as an ES module. Pin the work folder to CommonJS so the result does not
+  // depend on where the work folder is.
+  writeFileSync(join(work, "package.json"), JSON.stringify({ type: "commonjs" }));
+  return lasik;
+}
 export const git = (d: string) => {
   const h = sh(`git -C ${d} rev-parse HEAD`);
   const s = sh(`git -C ${d} status --porcelain`);
@@ -283,6 +289,7 @@ export const git = (d: string) => {
   return `${h.out.trim()}${s.out.trim() ? "+dirty" : ""}`;
 };
 if (import.meta.main) {
+const lasik = initBenchmark();
 const result = {
   date: new Date().toISOString(),
   host: { node: process.version, bun: Bun.version, load1: loadavg()[0] },

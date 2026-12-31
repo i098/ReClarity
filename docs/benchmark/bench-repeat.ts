@@ -7,8 +7,9 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { loadavg } from "node:os";
 import { dirname, join } from "node:path";
-import { REPO, buildJs, git, jsOracle, lasik, releaseRows, runLasik, runReclarity, sh, work } from "./bench-lasik.ts";
+import { REPO, buildJs, git, initBenchmark, jsOracle, releaseRows, runLasik, runReclarity, sh, work } from "./bench-lasik.ts";
 
+const lasik = initBenchmark();
 const args = process.argv.slice(2);
 const opt = (n: string) => args[args.indexOf(n) + 1];
 const [ver, bla] = opt("--bla")!.split("=") as [string, string];
@@ -102,7 +103,7 @@ const result = {
   date: new Date().toISOString(),
   host: { node: process.version, bun: Bun.version, load1: loadavg()[0] },
   reclarity: git(REPO),
-  lasik: git(dirname(dirname(lasik!))),
+  lasik: git(dirname(dirname(lasik))),
   bla: sh(`${bla} --version`).out.trim(),
   runsPerType: runs,
   summary,
